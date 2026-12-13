@@ -91,6 +91,7 @@ body.cine #hud{opacity:0;pointer-events:none;transition:opacity .6s}#cineBox{pos
 #target.tf{left:330px;top:12px}#target.tf .uinfo{margin:0 -14px 0 0;padding:7px 22px 8px 12px;border-left:2px solid #6a5226;border-right:0;border-radius:12px 0 0 12px}#target.tf .pring{order:2}
 #target.tf.elite .pring{background:conic-gradient(from 210deg,#ffe48a,#c88a10,#fff0b0,#9a5a08,#ffe48a);box-shadow:0 0 0 3px #3a2404,0 0 16px rgba(255,200,60,.55)}#target.tf.rare .pring{background:conic-gradient(from 210deg,#f4f8ff,#8a9ab0,#ffffff,#5a6a80,#f4f8ff)}
 #target.tf .uname b{color:var(--tc,#fff)}
+#quest .qwhere{display:block;color:#ffd86a;font-size:11.5px;margin-top:2px;font-weight:600}
 #buffBar{position:absolute;right:182px;top:58px;display:flex;flex-direction:row-reverse;flex-wrap:wrap;gap:5px;max-width:420px;pointer-events:auto}
 .bf{position:relative;width:34px;text-align:center;cursor:default}.bf img{width:34px;height:34px;border-radius:6px;display:block;box-shadow:0 0 0 1px rgba(0,0,0,.8),0 0 0 2px var(--bc,#8a7a4a),0 3px 8px rgba(0,0,0,.5)}
 .bf span{display:block;font:700 11px/1.2 system-ui,sans-serif;color:#ffe9a8;text-shadow:0 1px 2px #000,0 0 3px #000;margin-top:2px}.bf.low span{color:#ff8a6a;animation:bfb 1s infinite}.bf.low img{animation:bfb 1s infinite}
@@ -3777,7 +3778,7 @@ function drawPortrait2D(){const g=$('portrait').getContext('2d'),f=FAC[P.f],sk=s
 function clockText(){const night=isNight();let tt=0;for(let s=1;s<DAYLEN;s+=2){const p2=((dayT+s)%DAYLEN)/DAYLEN,th=p2*Math.PI*2,sy=Math.sin(th)+.18,d=clamp((sy+.12)/.42,0,1);if((d<.3)!==night){tt=s;break}}
   return(night?'Night \u00b7 dawn in ':'Day \u00b7 dusk in ')+Math.floor(tt/60)+':'+String(Math.floor(tt%60)).padStart(2,'0')}
 const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-function hud(){if(!P||!started)return;buildHotbar();renderBuffs();targetBuffs();
+function hud(){if(!P||!started)return;buildHotbar();renderBuffs();targetBuffs();if(performance.now()-QT.t>900){updQuestTargets();hudQuest()}
   const mh=maxHp(),mr=maxRes(),rage=cls().res==='rage';P.hp=Math.min(P.hp,mh);P.res=clamp(P.res,0,mr);
   $('uName').textContent=P.name;$('uLvl').textContent=P.lvl;
   $('hpFill').style.width=(P.hp/mh*100)+'%';$('hpTxt').textContent=`${Math.ceil(P.hp)} / ${mh}`;
@@ -3806,14 +3807,28 @@ function hud(){if(!P||!started)return;buildHotbar();renderBuffs();targetBuffs();
     $('bgHud').innerHTML=`<b class="cv">${FAC[0].short} ${I.score[0]}</b> \u00b7 ${fmtT(Math.max(0,I.time))} \u00b7 <b class="wb">${I.score[1]} ${FAC[1].short}</b><small>Your flag: ${fs(P.f)} \u00b7 Enemy flag: ${fs(1-P.f)}</small>`}
   $('lockHint').hidden=locked()||rmbUsed||panelOpen||dead||typing()||touch||padActive||(performance.now()-startT>30000);
   partyFrames();drawMini()}
+// ---- quest helper: where to go for each quest ----
+const QT={t:0,L:[]};
+function nearNpc2(f){let b=null,bd=1e9;for(const n of allNpcs())if(n.f===P.f&&f(n)){const d=Math.hypot(n.x-P.x,n.z-P.z);if(d<bd){bd=d;b=n}}return b}
+function questTarget(q,a){if(!q)return null;
+  if(a.p>=q.need){const n=nearNpc2(n=>n.t==='Quests'||n.k==='cap'||n.k==='scout');return n&&{x:n.x,z:n.z,lab:'Turn in: '+n.n,done:1}}
+  if(q.t==='explore')return{x:q.x+.5,z:q.z+.5,lab:q.k};
+  if(q.t==='talk'){const n=nearNpc2(n=>n.k===q.k);return n&&{x:n.x,z:n.z,lab:n.n}}
+  if(q.t==='kill'||q.t==='collect'){let b=null,bd=1e9;if(!INST)for(const m of mobs){if(m.t!==q.k)continue;const x=m.dead?m.hx:m.x,z=m.dead?m.hz:m.z,d=Math.hypot(x-P.x,z-P.z);if(d<bd){bd=d;b={x,z}}}return b&&{x:b.x,z:b.z,lab:MOBS[q.k].n,hunt:1}}
+  return null}
+function updQuestTargets(){QT.t=performance.now();QT.L=P.quests.a.map(a=>{const q=qById(a.id);const T=questTarget(q,a);return T?{...T,id:a.id}:null}).filter(Boolean)}
+const compass=(dx,dz)=>['E','SE','S','SW','W','NW','N','NE'][(Math.round(Math.atan2(dz,dx)/(Math.PI/4))+8)%8];
+function qWhere(id){const T=QT.L.find(t=>t.id===id);if(!T)return'';const dx=T.x-P.x,dz=T.z-P.z,d=Math.hypot(dx,dz),zn=ZONES[zoneAt(T.x,T.z)];
+  return`<small class="qwhere">➤ ${d<6?'here':Math.round(d)+' yd '+compass(dx,dz)}${zn&&!T.done&&d>=6?' · '+esc(zn.n):''}${T.done?' · '+esc(T.lab.replace('Turn in: ','')):''}</small>`}
 function hudQuest(){if(!P)return;const el=$('quest');const A=P.quests.a.map(a=>[qById(a.id),a]).filter(x=>x[0]);
   if(!A.length){const av=availQuests().length;el.innerHTML=av?`<h3>${av} quest${av>1?'s':''} available</h3><p>Visit a ${esc(FAC[P.f].short)} quest giver (gold <b>!</b>). Press L for your quest log.</p>`:'<h3>No quests right now</h3><p>Level up to unlock more.</p>';return}
-  el.innerHTML=A.slice(0,4).map(([q,a])=>`<h3>${esc(q.n)} <small>[${q.lvl}]</small></h3><p>${a.p>=q.need?'Complete! Turn it in.':q.t==='kill'?esc(MOBS[q.k].n)+': '+a.p+'/'+q.need:q.t==='collect'?esc(q.i)+': '+a.p+'/'+q.need:q.t==='explore'?'Find '+esc(q.k):'Talk to them'}</p>`).join('')}
+  const html=A.slice(0,4).map(([q,a])=>`<h3>${esc(q.n)} <small>[${q.lvl}]</small></h3><p>${a.p>=q.need?'Complete! Turn it in.':q.t==='kill'?esc(MOBS[q.k].n)+': '+a.p+'/'+q.need:q.t==='collect'?esc(q.i)+': '+a.p+'/'+q.need:q.t==='explore'?'Find '+esc(q.k):'Talk to '+esc((QT.L.find(t=>t.id===a.id)||{}).lab||'them')}${qWhere(a.id)}</p>`).join('');if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}}
 function drawMini(){const m=$('mini'),g=m.getContext('2d'),S=m.width,sc=2.2;g.imageSmoothingEnabled=false;g.fillStyle='#0a1c1e';g.fillRect(0,0,S,S);
   g.save();g.beginPath();g.arc(S/2,S/2,S/2,0,7);g.clip();g.drawImage(mapCv,S/2-P.x*sc,S/2-P.z*sc,X*sc,Z*sc);
   const dot=(x,z,c,r)=>{const px=S/2+(x-P.x)*sc,py=S/2+(z-P.z)*sc;if(Math.hypot(px-S/2,py-S/2)>S/2)return;g.fillStyle='#000';g.fillRect(px-r-1,py-r-1,r*2+2,r*2+2);g.fillStyle=c;g.fillRect(px-r,py-r,r*2,r*2)};
   if(P.profs.mining!==undefined||P.profs.herbalism!==undefined)for(const n of nodes){if(n.cd>0)continue;const N=NODES[n.k];if(P.profs[N.p]===undefined)continue;dot(n.x,n.z,N.c,1.5)}
   if(!INST)for(const b of WAI)if(!b.dead&&Math.abs(b.x-P.x)<34&&Math.abs(b.z-P.z)<34)dot(b.x,b.z,b.f===P.f?'#5fe3ff':'#ff6a4a',1.6);
+  {const R0=S/2-7;for(const T of QT.L){let px=(T.x-P.x)*sc,py=(T.z-P.z)*sc;const d=Math.hypot(px,py);if(d>R0){px=px/d*R0;py=py/d*R0}px+=S/2;py+=S/2;g.save();g.translate(px,py);g.rotate(Math.PI/4);g.fillStyle='#000';g.fillRect(-5,-5,10,10);g.fillStyle=T.done?'#7affb0':'#ffd23a';g.fillRect(-3.8,-3.8,7.6,7.6);g.restore()}}
   for(const mo of mobs)if(!mo.dead&&Math.abs(mo.x-P.x)<34&&Math.abs(mo.z-P.z)<34)dot(mo.x,mo.z,mo.t==='wyrm'?'#ff2a1a':MOBS[mo.t].rare?'#e8eef8':'#e0503a',mo.t==='wyrm'||MOBS[mo.t].rare?3:1.5);
   for(const b of bots)if(!b.dead)dot(b.x,b.z,b.team===P.f?'#5fe3ff':'#ff6a4a',2);
   for(const n of allNpcs())if(n.f===P.f)dot(n.x,n.z,'#ffd84a',2);for(const o of peers.values())dot(o.x,o.z,o.f===P.f?'#5fe3ff':'#ff6a4a',2.5);
@@ -3919,7 +3934,7 @@ function openGroup(){if(INST&&INST.kind!=='realm'){openPanel('Leave?',`<p>Leave 
 function openLegendary(){if(P.leg)return;const opts=[0,1,2].map(i=>legendary(P.cls,i));
   openPanel('Choose your Legendary',`<p>You have reached level ${MAXL}. The world offers you one Legendary item for your class. Choose carefully: you only get one.</p>`+opts.map((it,i)=>`<div class="item"><img class="r5" src="${iconOf(it)}" alt=""><div>${itemHTML(it,true)}</div><div class="acts"><button class="btn" data-act="pickleg:${i}">Choose</button></div></div>`).join(''),true)}
 function showLore(){const R=race();openPanel(P.f?'The Ashen Warband':'The Covenant of Dawn',`<p class="lore">${esc(LORE[P.f])}</p><p class="lore">${esc(R.lore)}</p><p><small>${esc(P.name)}, Level ${P.lvl} ${esc(R.n)} ${esc(cls().n)} of ${esc(capOf(P.f).n)}.</small></p><div class="row"><button class="btn" data-act="close">Begin</button></div>`)}
-function openMap(){openPanel('World map','<canvas id="bigmap" width="640" height="640"></canvas><p style="margin-top:8px"><small>Gold dots are your faction\u2019s quest givers and townsfolk. Blue players are your faction, red are the enemy. The white arrow is you.</small></p>');
+function openMap(){openPanel('World map','<canvas id="bigmap" width="640" height="640"></canvas><p style="margin-top:8px"><small>Gold diamonds show where your quests are (green: ready to turn in). Gold dots are your faction\u2019s quest givers and townsfolk. Blue players are your faction, red are the enemy. The white arrow is you.</small></p>');
   const SMI=INST&&INST.kind!=='realm',g=$('bigmap').getContext('2d'),k=SMI?4:640/X;g.imageSmoothingEnabled=true;if(SMI)g.drawImage(mapCv,0,0,160,160,0,0,640,640);else g.drawImage(mapCv,0,0,640,640);
   g.font='700 18px Cinzel,Georgia,serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.75)';g.fillStyle='#fff3d6';
   const labs=INST&&INST.kind==='realm'?[['The Riftlands',192+RO,96+RO]]:INST?[[ZONES[curZone<0?0:curZone].n,80,56]]:[...[['Dawnhold',45,148],['Ashkar',195,148],['Elderwood 1\u201310',42,100],['Redrock 1\u201310',198,100],['Ironroot Peaks 22\u201338',120,58],['Sunscar Dunes 10\u201322',136,121],['Hollow Marsh 38\u201355',120,196],["Vaelgrim's Cave 60",120,14]].map(([t,x,z])=>[t,x*WK,z*WK])];
@@ -3929,6 +3944,7 @@ function openMap(){openPanel('World map','<canvas id="bigmap" width="640" height
     if(!INST){for(const w of TOWERS)pin(w.x+.5,w.z+.5,'#8a6aff','#e8dcff','','Mage Tower');pin(GATE.x+.5,GATE.z+.5,'#3aff5a','#0a3a10','Rift Gate','Lv 50+')}else{pin(RGATE.x+.5,RGATE.z+.5,'#3aff5a','#0a3a10','Rift Gate','to Drakareth');pin(CITADEL.x+.5,CITADEL.z-4,'#ff4a1a','#1a0a04','Fel Citadel','Raids \u00b7 Lv 58+')}
     g.globalAlpha=.75;for(const n of nodes){const N=NODES[n.k];if(P.profs[N.p]===undefined||P.profs[N.p]<N.req||n.cd>0)continue;g.fillStyle=N.c;g.fillRect(n.x*k-1.5,n.z*k-1.5,3,3)}g.globalAlpha=1;
     g.font='700 18px Cinzel,Georgia,serif';g.lineWidth=4}
+  if(!SMI){updQuestTargets();g.font='700 12px Inter,system-ui,sans-serif';g.textAlign='center';for(const T of QT.L){const q=qById(T.id),px=T.x*k,py=T.z*k;g.save();g.translate(px,py);g.rotate(Math.PI/4);g.fillStyle='#000';g.fillRect(-8,-8,16,16);g.fillStyle=T.done?'#7affb0':'#ffd23a';g.fillRect(-6,-6,12,12);g.restore();g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.85)';g.fillStyle=T.done?'#bfffd8':'#ffe9a0';const tx=q?q.n:T.lab;g.strokeText(tx,px,py-14);g.fillText(tx,px,py-14)}}
   for(const n of allNpcs())if(n.f===P.f){g.fillStyle='#ffd84a';g.fillRect(n.x*k-3,n.z*k-3,6,6)}for(const o of peers.values()){g.fillStyle=o.f===P.f?'#5fe3ff':'#ff6a4a';g.fillRect(o.x*k-4,o.z*k-4,8,8)}
   g.save();g.translate(P.x*k,P.z*k);g.rotate(P.a);g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(12,0);g.lineTo(-8,-8);g.lineTo(-3,0);g.lineTo(-8,8);g.closePath();g.stroke();g.fill();g.restore()}
 function openMenu(){const others=[...peers.values()];
@@ -4719,6 +4735,7 @@ function collect(t){IO.n=0;IA.n=0;IV.n=0;IF.n=0;VX.n=0;VX.m=0;CUR=IO;
   for(const b of bots)if(Math.hypot(b.x-ex,b.z-ez)<far)drawHero(botLook(b));
   if(!INST)for(const b of WAI)if(Math.hypot(b.x-ex,b.z-ez)<far&&!b.dead)drawHero(wLook(b));
   if(!INST||INST.kind==='realm'){const rl=!!INST,nt=ENV.night||0;for(const L of LAMPS.values()){if(L.realm!==rl)continue;const g=lampGlowPos(L);if(Math.hypot(g[0]-CAM.eye[0],g[2]-CAM.eye[2])>70)continue;const fl=.92+Math.sin(t*9+L.x)*.05+Math.sin(t*23+L.z)*.03;vfx(g[0],g[1],g[2],(.45+nt*.6)*fl,[1,.72,.34],(.04+nt*.13)*fl,0)}}
+  if(started&&P&&!INST)for(const T of QT.L){const d=Math.hypot(T.x-ex,T.z-ez);if(d>170||d<4)continue;const gy=groundAt(T.x,T.z,Y-2),c=T.done?[.5,1,.7]:[1,.82,.3],pul=.8+Math.sin(t*3)*.2;for(let h=0;h<24;h+=2)vfx(T.x,gy+h,T.z,1.1+h*.02,c,(.1-h*.0035)*pul,0)}
   if(INST&&INST.kind==='bg')for(const fl of INST.flags)if(!fl.carrier)drawFlag(fl,t);if(INST&&INST.nodes)for(const n of INST.nodes)drawStone(n,t);
   if(started&&P&&((!fpMode&&!camNear)||panelKind==='Character'))drawHero(heroState());
   {const aura=(x,y,z,gv)=>{if(!gv||gv.indexOf('5')<0||Math.hypot(x-ex,z-ez)>26||Math.random()>.35)return;const a=Math.random()*6.283;parts.push({x:x+Math.cos(a)*.55,y:y+.2+Math.random()*1.6,z:z+Math.sin(a)*.55,vx:0,vy:.7,vz:0,life:.9,max:.9,c:col(Math.random()<.5?'#ff9a2a':'#ffd23a'),s:.06,e:1,g:0})};
@@ -4768,6 +4785,7 @@ function overlay(t){octx.clearRect(0,0,ov.width,ov.height);if(!started)return;co
   for(const b of bots){if(b.dead)continue;const p=project(b.x,b.y+2.3,b.z);if(!p||p.d>50||!visCheck(b,b.x,b.y+1.8,b.z,now))continue;const en=b.team!==P.f;
     txt(`${b.flag>=0?'\u2691 ':''}${b.name} \u00b7 ${CLASSES[b.cls].n}`,p.x,p.y-6*DPR,en?'#ff7a6a':'#7ff0a0',fs);hpBar(p.x,p.y-2*DPR,b.hp/b.maxhp,en?'#d9362d':'#3ad06a');
     if(b===target||b===hoverE){octx.fillStyle=!en&&b===target?'#7dff8a':'#ffe14a';octx.beginPath();octx.moveTo(p.x,p.y-20*DPR);octx.lineTo(p.x-6*DPR,p.y-28*DPR);octx.lineTo(p.x+6*DPR,p.y-28*DPR);octx.fill()}}
+  if(started&&P&&!INST)for(const T of QT.L){const d=Math.hypot(T.x-P.x,T.z-P.z);if(d<5||d>170)continue;const gy=groundAt(T.x,T.z,Y-2),p=project(T.x,gy+(d>40?24:4),T.z);if(p)txt((T.done?'\u2714 ':'\u25c6 ')+T.lab+' \u00b7 '+Math.round(d)+' yd',p.x,p.y,T.done?'#9affc0':'#ffd86a',fs)}
   if(INST&&INST.nodes)for(const n of INST.nodes){const p=project(n.x,n.y+4.4,n.z);if(p&&p.d<90)txt(n.n,p.x,p.y,n.owner<0?'#e8e8e8':n.owner===P.f?'#8fe3ff':'#ff8a7a',fs)}
   if(INST&&INST.kind==='bg')for(const fl of INST.flags){if(fl.carrier)continue;const p=project(fl.x,fl.y+2.8,fl.z);if(p&&p.d<70)txt(FAC[fl.team].short+' flag',p.x,p.y,fl.team===P.f?'#8fe3ff':'#ff8a7a',fs)}
   for(const o of peers.values()){if(!here(o))continue;const p=project(o.x,o.y+2.3+(o.rd?.7:0),o.z);if(!p||p.d>70||!visCheck(o,o.x,o.y+1.8,o.z,now))continue;const enemy=o.f!==P.f;

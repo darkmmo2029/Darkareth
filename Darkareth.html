@@ -405,7 +405,16 @@ const TEXGEN=[
   (x,y,h)=>{const ax=Math.abs((x-15.5)-(y-15.5))<2||Math.abs((x-15.5)+(y-15.5))<2;if(x<2||x>29)return[40,30,28];return ax&&Math.hypot(x-15.5,y-15.5)<11?[30,24,22]:[150+h*16,30,26]}, //25 red banner
   (x,y,h)=>{const n=tvn(x,y,29,8),s=Math.sin(x*.4+tvn(x,y,30,16)*6)>.86?30:0;return[46+n*24+s*.5,102+n*30+s,160+n*30+s]}, //26 water
   (x,y,h)=>{const n=tvn(x,y,47,8),c=tvn(x,y,48,4);const crust=c>.62;return crust?[70+n*30,30,20]:[255,110+n*110,20+n*30]}, //27 lava
-  ...[[84,148,60,18],[122,88,58,12],[136,136,142,12],[224,202,150,10],[204,172,108,10],[176,92,60,14],[90,80,54,10],[234,240,250,6],[70,98,52,14],[150,142,128,10]].map(([r,g,b,a],i)=>(x,y,h)=>{const n=tvn(x,y,60+i,16)-.5,m=tvn(x,y,70+i,8)-.5,k=(n*.7+m*.3)*a*2;return[r+k,g+k*(i===0?1.3:1),b+k*.8]})
+  ...[[84,148,60,18],[122,88,58,12],[136,136,142,12],[224,202,150,10],[204,172,108,10],[176,92,60,14],[90,80,54,10],[234,240,250,6],[70,98,52,14],[146,122,92,10]].map(([r,g,b,a],i)=>(x,y,h)=>{const n=tvn(x,y,60+i,16)-.5,m=tvn(x,y,70+i,8)-.5,f=tvn(x,y,80+i,4)-.5;let k=(n*.65+m*.25+f*.2)*a*2,c=[r+k,g+k*(i===0?1.3:1),b+k*.8];
+    const sp=h-.5,dot=(t,col,amt)=>{if(h>t)c=[c[0]+(col[0]-c[0])*amt,c[1]+(col[1]-c[1])*amt,c[2]+(col[2]-c[2])*amt]};
+    if(i===0||i===8){c=c.map((v,j)=>v+sp*(j===1?26:14));dot(.9,[150,190,80],.45);dot(.96,[52,92,36],.5)}
+    else if(i===1||i===6){c=c.map(v=>v+sp*14);dot(.93,[150,140,128],.6)}
+    else if(i===2){c=c.map(v=>v+sp*16);if(tvn(x,y,91,4)>.72)c=c.map(v=>v-22)}
+    else if(i===3){const rip=Math.sin((x*.55+y*.18)+tvn(x,y,92,16)*5);c=c.map(v=>v+rip*7+sp*8);dot(.95,[196,170,120],.4)}
+    else if(i===4||i===5){const st=Math.sin(y*.8+tvn(x,y,93,16)*3);c=c.map(v=>v+st*9+sp*10);if(tvn(x,y,94,4)>.75)c=c.map(v=>v-18)}
+    else if(i===7){c=c.map(v=>v+sp*6);dot(.97,[255,255,255],.6)}
+    else if(i===9){const cx=x%8,cy=(y+((x>>3)&1)*4)%8,dd=Math.hypot(cx-3.5,cy-3.5),stone=tvn(x,y,95,8)>.55&&dd<3;if(stone)c=[128+sp*30+n*20,124+sp*30+n*20,116+sp*30+n*20];if(stone&&dd>2.3)c=c.map(v=>v-26);const rut=Math.abs(((y+tvn(x,y,96,16)*3)%16)-8);if(!stone&&rut<1.2)c=c.map(v=>v-16);c=c.map(v=>v+sp*10)}
+    return c})
 ];
 const NL=TEXGEN.length;
 const TEXDATA=new Uint8Array(TS*TS*4*NL);
@@ -490,8 +499,8 @@ function weights(x,z){x/=WK;z/=WK;const bx=x+(fbm(z/36,x/36,3)-.5)*22,bz=z+(fbm(
 function ridgeK(x,z){const[wW,wE,wC,wP,,wM]=weights(x,z);return sstep(.35,.55,Math.max(4*wW*wC,4*wE*wC)*Math.max(wP,wM))}
 function rawH(x,z){let h=rawH0(x,z);for(const f of FLATS){const d=Math.max(Math.abs(x-f.x),Math.abs(z-f.z));if(d<f.r1)h=lerp(f.g,h,sstep(f.r0,f.r1,d))}return h}
 function rawH0(x,z){const[wW,wE,wC,wP,wD,wM]=weights(x,z);
-  const hF=9+fbm(x/18,z/18,11)*7;
-  const hB=9+fbm(x/20,z/20,12)*2.5+7*sstep(.56,.62,fbm(x/15,z/15,13));
+  const hF=9+fbm(x/30,z/30,11)*4.5+fbm(x/9,z/9,14)*.8;
+  const hB=9+fbm(x/28,z/28,12)*2+4.5*sstep(.64,.74,fbm(x/34,z/34,13));
   const r=fbm(x/22,z/22,15),ridge=1-Math.abs(2*r-1),hP=10+Math.pow(ridge,1.5)*22+fbm(x/7,z/7,16)*3;
   const hD=8+(Math.sin(x*.22+fbm(x/30,z/30,17)*7)*.5+.5)*2.6+fbm(x/12,z/12,18)*1.5;
   const hM=4.4+fbm(x/14,z/14,19)*3.2;
@@ -519,7 +528,7 @@ function genWorld(){setupFlats();
   const gx0=CAPS[0].x+13,gx1=CAPS[1].x-13,gz=CAPS[0].z+.5;const main=[];for(let x=gx0;x<=gx1;x+=.5){const f=Math.min(1,(x-gx0)/10,(gx1-x)/10);main.push([x,gz+(vnoise(x/14,0,61)-.5)*14*f])}path(main);
   const nz1=LAIR_DOOR.z-.5;const north=[];for(let z=MID;z>=nz1;z-=.5){const f=Math.min(1,(MID-z)/8,(z-nz1)/8);north.push([MID+.5+(vnoise(z/12,3,62)-.5)*12*f,z])}path(north,11);
   const south=[];for(let z=MID;z<=Z-21;z+=.5){const f=Math.min(1,(z-MID)/8);south.push([MID+.5+(vnoise(z/12,5,63)-.5)*14*f,z])}path(south);
-  for(let i=0;i<X*Z;i++){if(zoneMap[i]<=1)continue;const d=roadD[i];if(d<5)ridgeMap[i]=0;if(d<1.7){hm[i]=roadH[i];roadMap[i]=1}else if(d<5)hm[i]=lerp(roadH[i],hm[i],sstep(1.7,5,d))}
+  for(let i=0;i<X*Z;i++){if(zoneMap[i]<=1)continue;const d=roadD[i];if(d<5)ridgeMap[i]=0;const x0=i%X,z0=(i/X)|0,rw=1.35+vnoise(x0/4,z0/4,64)*.9;if(d<rw){hm[i]=roadH[i];roadMap[i]=1}else if(d<5)hm[i]=lerp(roadH[i],hm[i],sstep(rw,5,d))}
   // columns
   for(let z=0;z<Z;z++)for(let x=0;x<X;x++){const i=z*X+x,h=clamp(Math.round(hm[i]),2,Y-4),zn=zoneMap[i],road=roadMap[i],e=Math.min(x,z,X-1-x,Z-1-z),rg=ridgeMap[i]&&h>=17;
     for(let y=0;y<=h;y++){const d=h-y;let id;
@@ -529,7 +538,7 @@ function genWorld(){setupFlats();
       else if(zn===0)id=d===0?(Math.max(Math.abs(x-CAPS[0].x),Math.abs(z-CAPS[0].z))<=12?4:1):d<=3?2:3;
       else if(zn===1)id=d===0?9:d<=3?11:3;
       else if(zn===2)id=d===0?1:d<=3?2:3;
-      else if(zn===3)id=d===0?(h>=14?11:9):(y%4===0?10:11);
+      else if(zn===3)id=d===0?(h>=12||fbm(x/16,z/16,15)>.47?11:9):(y%4===0?10:11);
       else if(zn===4){id=d===0?(h>=25?18:h<15?1:3):d<=2&&h<15?2:3;if(id===3&&d>1){const r=hash3(x,y,z,77);if(r<.022)id=12;else if(r<.036&&y<20)id=13}}
       else if(zn===5){id=d<=2?9:d<=6?10:3;if(id===10&&hash3(x,y,z,78)<.015)id=12}
       else id=d===0?(fbm(x/9,z/9,79)>.5?22:17):d<=2?2:3;
@@ -651,7 +660,7 @@ const sH=v=>v>=0?v:v<=-2?-2-v:-1;
 const SMD=99,SLIGHT=[.36,.86,.36].map(v=>v/Math.hypot(.36,.86,.36));
 function smoothSurface(x0,z0,V,Ix){const W=CH+5,H=new Int16Array(W*W);for(let j=0;j<W;j++)for(let i=0;i<W;i++)H[j*W+i]=surfAt(x0-2+i,z0-2+j);
   const hRaw=(x,z)=>H[(z-z0+2)*W+(x-x0+2)],hAt=(x,z)=>sH(hRaw(x,z));
-  const gp=(gx,gz)=>{let s=0,n=0;for(const[dx,dz]of[[-1,-1],[0,-1],[-1,0],[0,0]]){const v=hAt(gx+dx,gz+dz);if(v>=0){s+=v+1;n++}}return n?s/n:NaN};
+  const gp=(gx,gz)=>{let s=0,n=0;for(const[dx,dz]of[[-1,-1],[0,-1],[-1,0],[0,0]]){const v=hRaw(gx+dx,gz+dz);if(v>=0){s+=v+1;n++}}return n?s/n:NaN};
   const corner=(x,z,cx,cz,h)=>{const v=gp(x+cx,z+cz);return v===v?v:h+1};
   // smooth vertex normal from the neighbouring grid heights
   const gn=(gx,gz,hc)=>{const f=v=>v===v?v:hc,a=f(gp(gx+1,gz))-f(gp(gx-1,gz)),b=f(gp(gx,gz+1))-f(gp(gx,gz-1)),l=Math.hypot(a/2,1,b/2);return[-a/2/l,1/l,-b/2/l]};
@@ -664,7 +673,7 @@ function smoothSurface(x0,z0,V,Ix){const W=CH+5,H=new Int16Array(W*W);for(let j=
   return hRaw}
 // the height of the smooth ground at a point, so feet sit on the hills instead of the hidden blocks
 function smoothY(x,z,y){if(!SMOOTH||(INST&&INST.kind!=='realm'))return y;const xi=Math.floor(x),zi=Math.floor(z),h=surfAt(xi,zi);if(h<0||Math.abs(h+1-y)>.6)return y;
-  const cn=(cx,cz)=>{let s=0,n=0;for(const[dx,dz]of[[cx-1,cz-1],[cx,cz-1],[cx-1,cz],[cx,cz]]){const v=sH(surfAt(xi+dx,zi+dz));if(v>=0){s+=v+1;n++}}return n?s/n:h+1};
+  const cn=(cx,cz)=>{let s=0,n=0;for(const[dx,dz]of[[cx-1,cz-1],[cx,cz-1],[cx-1,cz],[cx,cz]]){const v=surfAt(xi+dx,zi+dz);if(v>=0){s+=v+1;n++}}return n?s/n:h+1};
   const fx=x-xi,fz=z-zi,a=cn(0,0),b=cn(1,0),c=cn(0,1),d=cn(1,1);return lerp(lerp(a,b,fx),lerp(c,d,fx),fz)}
 // smooth hip roof drawn over the stepped roof blocks (open world only)
 function roofMesh(R,V,Ix){const e=.32,ep=.03,L=BLK[R.roof].t[0];
@@ -1419,7 +1428,7 @@ function drawDecor(d){MS.reset().t(d.x,d.y,d.z).ry(d.r);const k=d.k;
   else if(k==='cage'){for(let i=0;i<4;i++)for(let j=0;j<3;j++){const a=i*1.57;MS.push().ry(a);box(-.3+j*.3,.6,.45,.05,1.2,.05,C('#4a4a52'));MS.pop()}box(0,1.22,0,1,.06,1,C('#3a3a42'));box(0,.02,0,1,.04,1,C('#3a3a42'))}
   else if(k==='torch'){box(0,.9,0,.08,.5,.08,C('#5a3a22'));box(0,1.2,0,.16,.18,.16,C('#ffb040'),1);box(0,1.35,0,.1,.14,.1,C('#ffe080'),1)}
   else if(k==='crystal'){box(0,.3,0,.18,.6,.18,C('#5ad8ea'),.8);MS.rz(.4);box(.15,.2,0,.12,.4,.12,C('#8ff0ff'),.8)}
-  else if(k==='bush'){box(0,.2,0,.5,.4,.5,C('#7a6a3a'));box(.1,.35,.1,.3,.2,.3,C('#8a7a4a'))}}
+  else if(k==='bush'){const br=C('#6a5a34'),lf=C('#8a8a4a'),lf2=C('#a09a5a');box(0,.08,0,.14,.16,.14,br);for(let i=0;i<7;i++){const a=i*.9,r=.12+(i%3)*.05;MS.push().t(Math.cos(a)*r,.1,Math.sin(a)*r).rz(Math.cos(a)*.6).rx(-Math.sin(a)*.6);box(0,.16,0,.04,.32,.04,br);box(0,.34,0,.12,.1,.12,i%2?lf:lf2);MS.pop()}}}
 // first-person viewmodel (camera space)
 function drawViewmodel(o){MS.reset().t(.3,-.34+o.bob,-.5).ry(Math.PI+.25).s(.7,.7,.7);
   let rx=-1.4;if(o.atk>0)rx=-1.4+(swingRx(o.atk)+.15)*.45;if(o.cast>0)rx=-1.6;
@@ -2221,7 +2230,7 @@ function updGates(dt){gateCd-=dt;if(gateCd>0||dead||!started)return;
   else if(INST.kind==='realm'){for(const s of[-1,1])if(Math.abs(P.x-CITADEL.x-s*7-.5)<3&&Math.abs(P.z-CITADEL.z-1.5)<1.4&&P.y<CITADEL.g+6){gateCd=3;P.z=CITADEL.z+4.5;const k=s<0?'pit':'throne',D=DUNGEONS[k];chat(`${D.n}: gather a raid of 10 in the Group finder (${keyLabel(kbOf('group'))}). AI heroes fill empty spots.`,'sys');openGroup();return}
     if(Math.abs(P.x-RGATE.x-.5)<3.4&&Math.abs(P.z-RGATE.z-.5)<1.6&&P.y<RGATE.g+8){gateCd=2;exitInstance();chat('You return through the Rift Gate.','sys')}
     if(P.y<4&&!dead){P.x=RSPAWN.x;P.y=RSPAWN.y;P.z=RSPAWN.z;P.vy=0;camY=P.y;hitPlayer(maxHp()*.2,'The void')}}}
-let WAI=[];
+let WAI=[],WSAY_NEXT=0;
 const WSYL=[['Ael','Bry','Cor','Dar','El','Fen','Gal','Hal','Is','Jor','Kael','Lor','Mer','Nor','Os','Per','Ryn','Sel','Tor','Val','Wyn'],['Gro','Kra','Zug','Mor','Thra','Vor','Dro','Sha','Ruk','Gash','Nar','Tok','Ul','Vex','Zar','Bru','Kel','Mak']],WEND=['a','an','ar','ath','en','ia','ic','in','is','or','os','us','wyn','ra','ek','uk','ok','ash','ga','th'];
 const WGUILDS=[['Dawn Patrol','Silver Oath','Lantern Keepers','Moonblades','Order of the Oak'],['Bloodfang Clan','Ashen Wolves','Iron Tusks','Redrock Raiders','The Last Pyre']];
 const WSAY=['Anyone want to group for Frostfang Halls?','LF healer for Hollow Barrow!','Selling copper ore, cheap.','Watch out, a rare spawned near the crossroads.','Who killed Vaelgrim last night? GG.','Need 3 more Wolf Fangs, ugh.','How do you get to the Riftlands?','Hearthing home, brb.','Mage tower portals save so much time.','Anyone seen Old Greymane?','Grats on the level!','Inn rest, then back out.','This zone is so pretty at dusk.','Raid tonight at the Fel Citadel, need dps!','Mining is life.'];
@@ -2268,7 +2277,7 @@ function updWorldAI(dt){if(INST||!WAI.length)return;const now=performance.now();
       else{const dd=Math.hypot(b.dx-b.x,b.dz-b.z),mount=b.mk&&dd>30;b.ride=mount?1:0;
         if(wMove(b,b.dx,b.dz,dt,mount?7.4:4.4)||dd<1.2){b.ride=0;if(b.task==='town'){b.idle=(b.idle||0)+dt;if(b.idle>8){b.idle=0;b.dx=b.x+(Math.random()-.5)*8;b.dz=b.z+(Math.random()-.5)*8}}else if(b.task==='travel'){b.task='town';b.tt=30+Math.random()*30}else b.task='pick'}}}
     if(b.ty>b.y)b.y=Math.min(b.ty,b.y+7*dt);else b.y=Math.max(b.ty,b.y-10*dt);b.walk+=dt*4.2*2.2*b.move*(b.ride?.7:1);
-    if(!far&&!b.sayT&&Math.random()<dt/90&&Math.hypot(b.x-P.x,b.z-P.z)<22&&b.f===P.f){b.say=WSAY[Math.floor(Math.random()*WSAY.length)];b.sayT=7;chatSay(b.name,b.say,b.f)}}
+    if(!far&&!b.sayT&&!b.tgt&&now>WSAY_NEXT&&Math.random()<dt/240&&Math.hypot(b.x-P.x,b.z-P.z)<10&&b.f===P.f){WSAY_NEXT=now+60000+Math.random()*60000;b.say=WSAY[Math.floor(Math.random()*WSAY.length)];b.sayT=6;chatSay(b.name,b.say,b.f)}}
   // enemy heroes clash when they meet
   if(Math.random()<dt*.5)for(const a of WAI){if(a.dead||a.tgt||a.ride)continue;const e=WAI.find(o=>o.f!==a.f&&!o.dead&&!o.tgt&&Math.abs(o.lvl-a.lvl)<=5&&Math.hypot(o.x-a.x,o.z-a.z)<10&&!inTown(o.x,o.z));if(e){a.tgt=e;e.tgt=a;break}}}
 const CLASSC={mage:'#c58cff',warlock:'#7a2ad8',ranger:'#e8dcc0',druid:'#7aff5a',necro:'#9affb0',shaman:'#6ac8ff',cleric:'#ffe27a'};
@@ -2334,7 +2343,7 @@ function updCast(dt){if(!castBar)return;if(Math.hypot(P.x-castBar.x,P.z-castBar.
 function skillUp(p,req){const s=P.profs[p];if(s===undefined||s>=300)return;const gap=s-req;if(gap<25||Math.random()<clamp(1-(gap-25)/50,0,1)){P.profs[p]=s+1;if((s+1)%25===0)chat(`Your ${PROFS[p].n} skill is now ${s+1}.`,'sys')}}
 function learnProf(k){const n=Object.keys(P.profs).filter(x=>!PROFS[x].side).length;if(P.profs[k]!==undefined)return;if(PROFS[k].side){P.profs[k]=1;chat(`You learned ${PROFS[k].n}! It's free and doesn't count toward your two professions.`,'sys');hotSig='';saveSoon();return}if(n>=2){say('You already know two professions. Unlearn one first.');return}P.profs[k]=1;chat(`You learned ${PROFS[k].n}! Its special ability is on your hotbar.`,'sys');hotSig='';questEvent('talk','prof');saveSoon()}
 function unlearnProf(k){delete P.profs[k];chat(`You forgot ${PROFS[k].n}.`,'sys');hotSig='';saveSoon()}
-function spawnNodes(){const R=mulberry(555);nodes=[];for(const k in NODES){const N=NODES[k],pts=spawnCols.filter(c=>N.zn.includes(c.zn)&&!c.road&&c.top!==WATER&&(k!=='crystal'||c.zn!==4||c.y>=20)&&(k!=='gold'||c.y<20));for(let i=0;i<48*3&&pts.length;i++){const c=pts[(R()*pts.length)|0];nodes.push({k,x:c.x,y:c.y,z:c.z,r:R()*6.28,cd:0})}}}
+function spawnNodes(){const R=mulberry(555);nodes=[];for(const k in NODES){const N=NODES[k],pts=spawnCols.filter(c=>N.zn.includes(c.zn)&&!c.road&&c.top!==WATER&&(k!=='crystal'||c.zn!==4||c.y>=20)&&(k!=='gold'||c.y<20));for(let i=0;i<48*3&&pts.length;i++){const c=pts[(R()*pts.length)|0];nodes.push({k,x:c.x,y:smoothY(c.x,c.z,c.y)-.05,z:c.z,r:R()*6.28,cd:0})}}}
 function nearNode(){let best=null,bd=2.8;for(const n of nodes){if(n.cd>0)continue;const d=Math.hypot(n.x-P.x,n.z-P.z);if(d<bd&&Math.abs(n.y-P.y)<2.5){bd=d;best=n}}return best}
 function nearCorpse(){let best=null,bd=3.2;for(const m of mobs){if(!m.dead||!(m.corpse>0)||m.skinned)continue;const d=Math.hypot(m.x-P.x,m.z-P.z);if(d<bd+(MOBS[m.t].boss?4:0)){bd=d;best=m}}return best}
 function gather(n){const N=NODES[n.k];if(P.profs[N.p]===undefined){say(`You need ${PROFS[N.p].n} to gather that. Learn it from your Craftmaster.`);return}if(P.profs[N.p]<N.req){say(`Requires ${PROFS[N.p].n} ${N.req}.`);return}
@@ -4173,9 +4182,9 @@ function mapPixAt(x,z){mapCtx.fillStyle=mapColor(x,z);mapCtx.fillRect(x,z,1,1)}
 // ================= decor + nodes =================
 const DEC=mkInst();
 function buildDecor(){const R=mulberry(99);decor=[];
-  const add=(n,flt,kinds,cols)=>{const pts=spawnCols.filter(flt);for(let i=0;i<n&&pts.length;i++){const c=pts[(R()*pts.length)|0];decor.push({k:kinds[(R()*kinds.length)|0],x:c.x+(R()-.5)*.5,y:c.y,z:c.z+(R()-.5)*.5,r:R()*6.28,c:cols?cols[(R()*cols.length)|0]:null})}};
+  const add=(n,flt,kinds,cols)=>{const pts=spawnCols.filter(flt);for(let i=0;i<n&&pts.length;i++){const c=pts[(R()*pts.length)|0];const dx=c.x+(R()-.5)*.5,dz=c.z+(R()-.5)*.5;decor.push({k:kinds[(R()*kinds.length)|0],x:dx,y:smoothY(dx,dz,c.y)-.03,z:dz,r:R()*6.28,c:cols?cols[(R()*cols.length)|0]:null})}};
   add(480,c=>c.zn===2&&c.top===1,['flower','flower','flower','mush'],['#f2d24a','#e85a8a','#f4f0ff','#8a6af0']);
-  add(180,c=>c.zn===3&&(c.top===9||c.top===11),['cactus','bush','bush','bones']);add(130,c=>c.zn===5&&c.top===9,['cactus','bones','bush']);
+  add(110,c=>c.zn===3&&(c.top===9||c.top===11),['cactus','bush','bush','bones']);add(90,c=>c.zn===5&&c.top===9,['cactus','bones','bush']);
   add(90,c=>c.zn===4&&c.top===3,['crystal']);add(320,c=>c.zn===6,['reeds','reeds','mush']);
   for(let k=0;k<14;k++){const a=k/14*6.283;decor.push({k:'crystal',x:LAIR.x+Math.cos(a)*9,y:12,z:LAIR.z+Math.sin(a)*7,r:a,c:null})}
   furnish(R);rebuildDecor()}

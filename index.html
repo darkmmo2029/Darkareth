@@ -412,13 +412,13 @@ const WATER=19;
 const opaque=id=>id!==0&&id!==WATER;
 
 // ================= world: generation + meshing =================
-const X=160,Z=160,Y=40,SEA=6,CH=16,NCX=X/CH,NCZ=Z/CH;
+const WS=1.5,WVER=2,X=240,Z=240,Y=40,SEA=6,CH=16,NCX=X/CH,NCZ=Z/CH;
 const vox=new Uint8Array(X*Y*Z);
 const VI=(x,y,z)=>(y*Z+z)*X+x;
 const get=(x,y,z)=>(x<0||z<0||x>=X||z>=Z)?15:y<0?15:y>=Y?0:vox[(y*Z+z)*X+x];
 const solidAt=(x,y,z)=>opaque(get(Math.floor(x),Math.floor(y),Math.floor(z)));
-const zoneMap=new Uint8Array(X*Z),roadMap=new Uint8Array(X*Z);
-const CAPS=[{x:30,z:80,g:10,f:0,n:'Dawnhold'},{x:130,z:80,g:10,f:1,n:'Ashkar'}];
+const zoneMap=new Uint8Array(X*Z),roadMap=new Uint8Array(X*Z),ridgeMap=new Uint8Array(X*Z);
+const CAPS=[{x:45,z:120,g:10,f:0,n:'Dawnhold'},{x:195,z:120,g:10,f:1,n:'Ashkar'}];
 const ZONES=[
   {n:'Dawnhold',lv:'Covenant of Dawn capital',tint:[.6,.7,.9],fk:1},
   {n:'Ashkar',lv:'Ashen Warband capital',tint:[.9,.55,.4],fk:1},
@@ -430,13 +430,15 @@ const ZONES=[
   {n:"Vaelgrim's Lair",lv:'Dragon \u00b7 level ??',tint:[.5,.3,.35],fk:.6},
   {n:'Gorge of Banners',lv:'Battleground \u00b7 Capture the Flag',tint:[.6,.7,.8],fk:1},
   {n:'Emberdeep Chasm',lv:'Dungeon \u00b7 Levels 15\u201320',tint:[.9,.35,.15],fk:.55},{n:'Ironbar Gaol',lv:'Dungeon \u00b7 Levels 5\u201310',tint:[.55,.6,.75],fk:.5}];
-const LAIR={x:80.5,y:12,z:19.5},LAIR_DOOR={x:80.5,y:12,z:44.5};
+const LAIR={x:120.5,y:12,z:29.5},LAIR_DOOR={x:120.5,y:12,z:52.5},MID=120;
 let genVox,spawnCols=[],decorList=[];
 const zoneAt=(x,z)=>zoneMap[clamp(Math.floor(z),0,Z-1)*X+clamp(Math.floor(x),0,X-1)];
 function set(x,y,z,id){if(x>=0&&z>=0&&x<X&&z<Z&&y>=0&&y<Y)vox[VI(x,y,z)]=id}
 function fill(x0,y0,z0,x1,y1,z1,id){for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)set(x,y,z,id)}
-function weights(x,z){const bx=x+(fbm(z/24,x/24,3)-.5)*16,bz=z+(fbm(x/24,z/24,4)-.5)*16;
-  const wW=1-sstep(50,66,bx),wE=sstep(94,110,bx),wC=Math.max(0,1-wW-wE),wP=1-sstep(40,56,bz),wM=sstep(104,120,bz),wD=Math.max(0,1-wP-wM);return[wW,wE,wC,wP,wD,wM]}
+function weights(x,z){const bx=x+(fbm(z/36,x/36,3)-.5)*22,bz=z+(fbm(x/36,z/36,4)-.5)*22;
+  const wW=1-sstep(68,92,bx),wE=sstep(148,172,bx),wC=Math.max(0,1-wW-wE),wP=1-sstep(60,84,bz),wM=sstep(156,180,bz),wD=Math.max(0,1-wP-wM);return[wW,wE,wC,wP,wD,wM]}
+// mountain walls between the starting lands and the high-level zones: you reach the peaks and the marsh through the dunes
+function ridgeK(x,z){const[wW,wE,wC,wP,,wM]=weights(x,z);return sstep(.35,.55,Math.max(4*wW*wC,4*wE*wC)*Math.max(wP,wM))}
 function rawH(x,z){const[wW,wE,wC,wP,wD,wM]=weights(x,z);
   const hF=9+fbm(x/18,z/18,11)*7;
   const hB=9+fbm(x/20,z/20,12)*2.5+7*sstep(.56,.62,fbm(x/15,z/15,13));
@@ -445,6 +447,7 @@ function rawH(x,z){const[wW,wE,wC,wP,wD,wM]=weights(x,z);
   const hM=4.4+fbm(x/14,z/14,19)*3.2;
   let h=wW*hF+wE*hB+wC*(wP*hP+wD*hD+wM*hM);
   for(const c of CAPS){const d=Math.max(Math.abs(x-c.x),Math.abs(z-c.z));h=lerp(c.g,h,sstep(15,23,d))}
+  const rk=ridgeK(x,z);if(rk>0)h=lerp(h,Math.max(h,30+fbm(x/6,z/6,21)*5),rk);
   const e=Math.min(x,z,X-1-x,Z-1-z);if(e<7)h=Math.max(h,34-e*3.2+fbm(x/6,z/6,20)*3);
   return h}
 function genWorld(){
@@ -453,23 +456,23 @@ function genWorld(){
     let zn;const[wW,wE,,wP,,wM]=weights(x,z);
     if(Math.max(Math.abs(x-CAPS[0].x),Math.abs(z-CAPS[0].z))<=14)zn=0;else if(Math.max(Math.abs(x-CAPS[1].x),Math.abs(z-CAPS[1].z))<=14)zn=1;
     else zn=wW>.5?2:wE>.5?3:wP>.5?4:wM>.5?6:5;
-    zoneMap[i]=zn}
+    zoneMap[i]=zn;ridgeMap[i]=ridgeK(x,z)>.3?1:0}
   // roads: smoothed height paths
   const roadD=new Float32Array(X*Z).fill(99),roadH=new Float32Array(X*Z);
   const path=(pts,endH)=>{const hs=pts.map(p=>clamp(rawH(p[0],p[1]),7,16));const sm=hs.map((_,i)=>{let s=0,n=0;for(let k=-8;k<=8;k++){const j=clamp(i+k,0,hs.length-1);s+=hs[j];n++}return s/n});
     if(endH!==undefined)for(let i=0;i<sm.length;i++){const t=sstep(sm.length-22,sm.length-4,i);sm[i]=lerp(sm[i],endH,t)}
     for(let i=0;i<pts.length;i++){const[px,pz]=pts[i];for(let dz=-5;dz<=5;dz++)for(let dx=-5;dx<=5;dx++){const x=Math.round(px)+dx,z=Math.round(pz)+dz;if(x<0||z<0||x>=X||z>=Z)continue;const d=Math.hypot(x+.5-px,z+.5-pz),j=z*X+x;if(d<roadD[j]){roadD[j]=d;roadH[j]=sm[i]}}}};
-  const main=[];for(let x=43;x<=117;x+=.5){const f=Math.min(1,(x-43)/10,(117-x)/10);main.push([x,80.5+(vnoise(x/14,0,61)-.5)*10*f])}path(main);
-  const north=[];for(let z=80;z>=44;z-=.5){const f=Math.min(1,(80-z)/8,(z-44)/8);north.push([80.5+(vnoise(z/12,3,62)-.5)*8*f,z])}path(north,11);
-  const south=[];for(let z=80;z<=146;z+=.5){const f=Math.min(1,(z-80)/8);south.push([80.5+(vnoise(z/12,5,63)-.5)*10*f,z])}path(south);
-  for(let i=0;i<X*Z;i++){if(zoneMap[i]<=1)continue;const d=roadD[i];if(d<1.7){hm[i]=roadH[i];roadMap[i]=1}else if(d<5)hm[i]=lerp(roadH[i],hm[i],sstep(1.7,5,d))}
+  const gx0=CAPS[0].x+13,gx1=CAPS[1].x-13,gz=CAPS[0].z+.5;const main=[];for(let x=gx0;x<=gx1;x+=.5){const f=Math.min(1,(x-gx0)/10,(gx1-x)/10);main.push([x,gz+(vnoise(x/14,0,61)-.5)*14*f])}path(main);
+  const nz1=LAIR_DOOR.z-.5;const north=[];for(let z=MID;z>=nz1;z-=.5){const f=Math.min(1,(MID-z)/8,(z-nz1)/8);north.push([MID+.5+(vnoise(z/12,3,62)-.5)*12*f,z])}path(north,11);
+  const south=[];for(let z=MID;z<=219;z+=.5){const f=Math.min(1,(z-MID)/8);south.push([MID+.5+(vnoise(z/12,5,63)-.5)*14*f,z])}path(south);
+  for(let i=0;i<X*Z;i++){if(zoneMap[i]<=1)continue;const d=roadD[i];if(d<5)ridgeMap[i]=0;if(d<1.7){hm[i]=roadH[i];roadMap[i]=1}else if(d<5)hm[i]=lerp(roadH[i],hm[i],sstep(1.7,5,d))}
   // columns
-  for(let z=0;z<Z;z++)for(let x=0;x<X;x++){const i=z*X+x,h=clamp(Math.round(hm[i]),2,Y-4),zn=zoneMap[i],road=roadMap[i],e=Math.min(x,z,X-1-x,Z-1-z);
+  for(let z=0;z<Z;z++)for(let x=0;x<X;x++){const i=z*X+x,h=clamp(Math.round(hm[i]),2,Y-4),zn=zoneMap[i],road=roadMap[i],e=Math.min(x,z,X-1-x,Z-1-z),rg=ridgeMap[i]&&h>=17;
     for(let y=0;y<=h;y++){const d=h-y;let id;
       if(y===0)id=15;
       else if(road&&d===0)id=h<SEA+1&&zn===6?6:4;
-      else if(e<7&&zn>=2)id=d===0&&h>=25?18:3;
-      else if(zn===0)id=d===0?(Math.max(Math.abs(x-30),Math.abs(z-80))<=12?4:1):d<=3?2:3;
+      else if((e<7||rg)&&zn>=2)id=d===0&&h>=25?18:3;
+      else if(zn===0)id=d===0?(Math.max(Math.abs(x-CAPS[0].x),Math.abs(z-CAPS[0].z))<=12?4:1):d<=3?2:3;
       else if(zn===1)id=d===0?9:d<=3?11:3;
       else if(zn===2)id=d===0?1:d<=3?2:3;
       else if(zn===3)id=d===0?(h>=14?11:9):(y%4===0?10:11);
@@ -479,11 +482,12 @@ function genWorld(){
       vox[VI(x,y,z)]=id}
     if(h<SEA&&zn>=2)for(let y=h+1;y<=SEA;y++)vox[VI(x,y,z)]=WATER}
   // caves in the peaks
-  for(let z=0;z<Z;z++)for(let x=0;x<X;x++){const i=z*X+x;if(zoneMap[i]!==4||roadMap[i])continue;const h=Math.round(hm[i]);for(let y=4;y<h-2;y++)if(vnoise3(x/10,y/6,z/10,71)>.74)vox[VI(x,y,z)]=0}
+  for(let z=0;z<Z;z++)for(let x=0;x<X;x++){const i=z*X+x;if(zoneMap[i]!==4||roadMap[i]||ridgeMap[i])continue;const h=Math.round(hm[i]);for(let y=4;y<h-2;y++)if(vnoise3(x/10,y/6,z/10,71)>.74)vox[VI(x,y,z)]=0}
   // dragon lair cavern + tunnel
-  for(let z=6;z<34;z++)for(let x=64;x<98;x++)for(let y=11;y<24;y++){const dx=(x+.5-LAIR.x)/12,dy=(y+.5-15)/6.5,dz=(z+.5-LAIR.z)/10;if(dx*dx+dy*dy+dz*dz<1){vox[VI(x,y,z)]=y===11?14:0;zoneMap[z*X+x]=7}}
-  for(let z=26;z<=46;z++)for(let x=78;x<=83;x++){for(let y=12;y<=17;y++)vox[VI(x,y,z)]=0;vox[VI(x,11,z)]=4;zoneMap[z*X+x]=z<40?7:zoneMap[z*X+x]}
-  for(let z=6;z<34;z++)for(let x=64;x<98;x++)for(let y=12;y<24;y++){const dx=(x+.5-LAIR.x)/12,dy=(y+.5-15)/6.5,dz=(z+.5-LAIR.z)/10,r=dx*dx+dy*dy+dz*dz;if(r>1&&r<1.35&&vox[VI(x,y,z)]&&vox[VI(x,y,z)]!==15&&hash3(x,y,z,81)<.14)vox[VI(x,y,z)]=13}
+  const lz0=Math.floor(LAIR.z)-14,lz1=Math.floor(LAIR.z)+15,lx0=Math.floor(LAIR.x)-17,lx1=Math.floor(LAIR.x)+17;
+  for(let z=lz0;z<lz1;z++)for(let x=lx0;x<lx1;x++)for(let y=11;y<24;y++){const dx=(x+.5-LAIR.x)/12,dy=(y+.5-15)/6.5,dz=(z+.5-LAIR.z)/10;if(dx*dx+dy*dy+dz*dz<1){vox[VI(x,y,z)]=y===11?14:0;zoneMap[z*X+x]=7}}
+  for(let z=Math.floor(LAIR.z)+6;z<=Math.floor(LAIR_DOOR.z)+1;z++)for(let x=Math.floor(LAIR.x)-2;x<=Math.floor(LAIR.x)+3;x++){for(let y=12;y<=17;y++)vox[VI(x,y,z)]=0;vox[VI(x,11,z)]=4;zoneMap[z*X+x]=z<LAIR_DOOR.z-4.5?7:zoneMap[z*X+x];ridgeMap[z*X+x]=0}
+  for(let z=lz0;z<lz1;z++)for(let x=lx0;x<lx1;x++)for(let y=12;y<24;y++){const dx=(x+.5-LAIR.x)/12,dy=(y+.5-15)/6.5,dz=(z+.5-LAIR.z)/10,r=dx*dx+dy*dy+dz*dz;if(r>1&&r<1.35&&vox[VI(x,y,z)]&&vox[VI(x,y,z)]!==15&&hash3(x,y,z,81)<.14)vox[VI(x,y,z)]=13}
   buildTowns();
   const R=mulberry(424242);
   // trees
@@ -493,14 +497,14 @@ function genWorld(){
     else if(zn===4&&top===1&&hr<.5)tree(x,t+1,z,5+((hr*9)|0)%3,1);
     else if(zn===6&&(top===22||top===17)&&hr<.3)tree(x,t+1,z,3+((hr*9)|0)%3,2)}
   // ruins
-  for(let k=0;k<26;k++){const x=8+((R()*(X-16))|0),z=8+((R()*(Z-16))|0),zn=zoneMap[z*X+x];if((zn!==5&&zn!==6)||roadMap[z*X+x])continue;const t=topY(x,z);if(t<SEA-1)continue;const b=zn===5?10:14,w=3+((R()*4)|0),d=3+((R()*4)|0);
+  for(let k=0;k<58;k++){const x=8+((R()*(X-16))|0),z=8+((R()*(Z-16))|0),zn=zoneMap[z*X+x];if((zn!==5&&zn!==6)||roadMap[z*X+x]||ridgeMap[z*X+x])continue;const t=topY(x,z);if(t<SEA-1)continue;const b=zn===5?10:14,w=3+((R()*4)|0),d=3+((R()*4)|0);
     for(let a=0;a<=w;a++)for(let c=0;c<=d;c++){if(a&&c&&a<w&&c<d)continue;const hh=1+((hash2(x+a,z+c,93)*4)|0);for(let y=1;y<=hh;y++)set(x+a,t+y,z+c,b)}}
   // quest camps + landmark beacons
   for(const c of CAMPS){const t=topY(c.x,c.z);for(let z=c.z-2;z<=c.z+2;z++)for(let x=c.x-2;x<=c.x+2;x++){const tt=topY(x,z);for(let y=Math.min(tt,t)+1;y<t+7;y++)set(x,y,z,0);for(let y=tt+1;y<=t;y++)set(x,y,z,3);set(x,t,z,4)}
     fill(c.x+2,t+1,c.z,c.x+2,t+2,c.z,7);set(c.x+2,t+3,c.z,16);fill(c.x-2,t+1,c.z,c.x-2,t+3,c.z,c.f?24:23);c.y=t+1}
   for(const l of LANDMARKS){const x=Math.floor(l.x),z=Math.floor(l.z),t=topY(x,z);if(t<1)continue;fill(x,t+1,z,x,t+3,z,l.zn==='Sunscar Dunes'?10:3);set(x,t+4,z,16)}
   // crossroads waystones
-  for(const[dx,dz]of[[-3,-3],[3,-3],[-3,3],[3,3]]){const x=80+dx,z=80+dz,t=topY(x,z);fill(x,t+1,z,x,t+3,z,10);set(x,t+4,z,16)}
+  for(const[dx,dz]of[[-3,-3],[3,-3],[-3,3],[3,3]]){const x=MID+dx,z=MID+dz,t=topY(x,z);fill(x,t+1,z,x,t+3,z,10);set(x,t+4,z,16)}
   genVox=vox.slice();
   computeSpawns()}
 function topY(x,z){for(let y=Y-1;y>=0;y--){const v=vox[VI(x,y,z)];if(v&&v!==WATER)return y}return-1}
@@ -538,7 +542,7 @@ function buildTowns(){
     else{for(let z=cz-1;z<=cz+1;z++)for(let x=cx-1;x<=cx+1;x++)if(x!==cx||z!==cz)set(x,G+1,z,4);set(cx,G+1,cz,16)}
     for(const[a,b]of[[-4,-3],[4,-3],[-4,3],[4,3]]){set(cx+a,G+1,cz+b,7);set(cx+a,G+2,cz+b,7);set(cx+a,G+3,cz+b,16)}}}
 function computeSpawns(){spawnCols=[];
-  for(let z=2;z<Z-2;z++)for(let x=2;x<X-2;x++){const zn=zoneMap[z*X+x];if(zn<=1)continue;const t=topY(x,z);if(t<1)continue;const top=vox[VI(x,t,z)];
+  for(let z=2;z<Z-2;z++)for(let x=2;x<X-2;x++){const zn=zoneMap[z*X+x];if(zn<=1||ridgeMap[z*X+x])continue;const t=topY(x,z);if(t<1)continue;const top=vox[VI(x,t,z)];
     if(top===8||top===7||get(x,t+1,z)||get(x,t+2,z))continue;
     spawnCols.push({x:x+.5,y:t+1,z:z+.5,zn,road:roadMap[z*X+x],top,d0:Math.hypot(x-CAPS[0].x,z-CAPS[0].z),d1:Math.hypot(x-CAPS[1].x,z-CAPS[1].z)})}}
 
@@ -1213,12 +1217,12 @@ const NPCS=[
   {k:'cap',f:0,n:'Captain Mirelle',t:'Quests',dx:-7,dz:-3},{k:'shop',f:0,n:'Quartermaster Orrin',t:'Shop',dx:7,dz:-3},{k:'inn',f:0,n:'Innkeeper Bram',t:'Rest',dx:-7,dz:3},{k:'bm',f:0,n:'Battlemaster Hale',t:'PvP gear',dx:7,dz:3},{k:'prof',f:0,n:'Craftmaster Edda',t:'Professions',dx:2,dz:-8},
   {k:'cap',f:1,n:'Warlord Draka',t:'Quests',dx:-7,dz:-3},{k:'shop',f:1,n:'Trader Grisk',t:'Shop',dx:7,dz:-3},{k:'inn',f:1,n:'Hearthmother Ulka',t:'Rest',dx:-7,dz:3},{k:'bm',f:1,n:'Battlemaster Gorza',t:'PvP gear',dx:7,dz:3},{k:'prof',f:1,n:'Craftmaster Thokk',t:'Professions',dx:2,dz:-8}];
 for(const n of NPCS){const c=CAPS[n.f];n.x=c.x+.5+n.dx;n.z=c.z+.5+n.dz;n.y=c.g+1;n.a=n.k==='prof'?Math.PI/2:n.dz<0?Math.PI/2:-Math.PI/2}
-const CAMPS=[{f:0,n:'Scout Lyra',x:66,z:72,zn:'Sunscar Dunes'},{f:1,n:'Scout Varok',x:95,z:88,zn:'Sunscar Dunes'},{f:0,n:'Ranger Tomas',x:72,z:52,zn:'Ironroot Peaks'},{f:1,n:'Grunt Mazz',x:90,z:53,zn:'Ironroot Peaks'},{f:0,n:'Sister Elna',x:68,z:110,zn:'Hollow Marsh'},{f:1,n:'Deathguard Rell',x:93,z:110,zn:'Hollow Marsh'}];
+const CAMPS=[{f:0,n:'Scout Lyra',x:99,z:108,zn:'Sunscar Dunes'},{f:1,n:'Scout Varok',x:142,z:132,zn:'Sunscar Dunes'},{f:0,n:'Ranger Tomas',x:108,z:78,zn:'Ironroot Peaks'},{f:1,n:'Grunt Mazz',x:135,z:80,zn:'Ironroot Peaks'},{f:0,n:'Sister Elna',x:102,z:165,zn:'Hollow Marsh'},{f:1,n:'Deathguard Rell',x:140,z:165,zn:'Hollow Marsh'}];
 const ENEMYTALK=[["Covenant scum. Leave before I take your head.","No trade with Covenant dogs. Out."],["Begone, Warband brute. You'll find no welcome here.","I don't sell to the Warband. Guards!"]];
 // ---------- quests ----------
-const LANDMARKS=[{n:'the Old Oak Shrine',x:12,z:104,zn:'Elderwood',lv:5,f:0},{n:'the Moonwell clearing',x:40,z:44,zn:'Elderwood',lv:9,f:0},{n:'Skull Rock',x:148,z:58,zn:'Redrock Badlands',lv:5,f:1},{n:'the Red Spire',x:120,z:112,zn:'Redrock Badlands',lv:9,f:1},
-  {n:'the Crossroads waystones',x:80,z:80,zn:'Sunscar Dunes',lv:14},{n:'the Sunken Pillars',x:96,z:70,zn:'Sunscar Dunes',lv:21},{n:'the Frostfang ridge',x:66,z:24,zn:'Ironroot Peaks',lv:28},{n:'the high pass',x:100,z:26,zn:'Ironroot Peaks',lv:35},
-  {n:'the Drowned Chapel',x:70,z:132,zn:'Hollow Marsh',lv:42},{n:'the Boglight Ruins',x:96,z:142,zn:'Hollow Marsh',lv:49},{n:'the dragon cave gate',x:80.5,z:44,zn:'Ironroot Peaks',lv:56}];
+const LANDMARKS=[{n:'the Old Oak Shrine',x:18,z:156,zn:'Elderwood',lv:5,f:0},{n:'the Moonwell clearing',x:60,z:66,zn:'Elderwood',lv:9,f:0},{n:'Skull Rock',x:222,z:87,zn:'Redrock Badlands',lv:5,f:1},{n:'the Red Spire',x:180,z:168,zn:'Redrock Badlands',lv:9,f:1},
+  {n:'the Crossroads waystones',x:120,z:120,zn:'Sunscar Dunes',lv:14},{n:'the Sunken Pillars',x:144,z:105,zn:'Sunscar Dunes',lv:21},{n:'the Frostfang ridge',x:99,z:36,zn:'Ironroot Peaks',lv:28},{n:'the high pass',x:150,z:39,zn:'Ironroot Peaks',lv:35},
+  {n:'the Drowned Chapel',x:105,z:198,zn:'Hollow Marsh',lv:42},{n:'the Boglight Ruins',x:144,z:213,zn:'Hollow Marsh',lv:49},{n:'the dragon cave gate',x:121,z:52,zn:'Ironroot Peaks',lv:56}];
 const QKILL=['Culling the {m}s','Thin the {m}s','{z} Patrol','Bounty: {m}s','Hunt the {m}s','Clear the Road','Hold the Line','No Mercy for {m}s'];
 const QCOL=['{i}s for {t}','A Matter of {i}s','{i} Harvest','Proof of the Hunt','Gather {i}s'];
 function questsFor(f){if(QCACHE[f])return QCACHE[f];const town=CAPS[f].n,S=f?['jackal','scorp','bandw']:['wolf','boar','bandc'],Q=[];let id=0;const mk=o=>{o.id=f+'-'+(id++);o.f=f;Q.push(o);return o};
@@ -1613,7 +1617,7 @@ function updCast(dt){if(!castBar)return;if(Math.hypot(P.x-castBar.x,P.z-castBar.
 function skillUp(p,req){const s=P.profs[p];if(s===undefined||s>=300)return;const gap=s-req;if(gap<25||Math.random()<clamp(1-(gap-25)/50,0,1)){P.profs[p]=s+1;if((s+1)%25===0)chat(`Your ${PROFS[p].n} skill is now ${s+1}.`,'sys')}}
 function learnProf(k){const n=Object.keys(P.profs).filter(x=>!PROFS[x].side).length;if(P.profs[k]!==undefined)return;if(PROFS[k].side){P.profs[k]=1;chat(`You learned ${PROFS[k].n}! It's free and doesn't count toward your two professions.`,'sys');hotSig='';saveSoon();return}if(n>=2){say('You already know two professions. Unlearn one first.');return}P.profs[k]=1;chat(`You learned ${PROFS[k].n}! Its special ability is on your hotbar.`,'sys');hotSig='';questEvent('talk','prof');saveSoon()}
 function unlearnProf(k){delete P.profs[k];chat(`You forgot ${PROFS[k].n}.`,'sys');hotSig='';saveSoon()}
-function spawnNodes(){const R=mulberry(555);nodes=[];for(const k in NODES){const N=NODES[k],pts=spawnCols.filter(c=>N.zn.includes(c.zn)&&!c.road&&c.top!==WATER&&(k!=='crystal'||c.zn!==4||c.y>=20)&&(k!=='gold'||c.y<20));for(let i=0;i<26&&pts.length;i++){const c=pts[(R()*pts.length)|0];nodes.push({k,x:c.x,y:c.y,z:c.z,r:R()*6.28,cd:0})}}}
+function spawnNodes(){const R=mulberry(555);nodes=[];for(const k in NODES){const N=NODES[k],pts=spawnCols.filter(c=>N.zn.includes(c.zn)&&!c.road&&c.top!==WATER&&(k!=='crystal'||c.zn!==4||c.y>=20)&&(k!=='gold'||c.y<20));for(let i=0;i<48&&pts.length;i++){const c=pts[(R()*pts.length)|0];nodes.push({k,x:c.x,y:c.y,z:c.z,r:R()*6.28,cd:0})}}}
 function nearNode(){let best=null,bd=2.8;for(const n of nodes){if(n.cd>0)continue;const d=Math.hypot(n.x-P.x,n.z-P.z);if(d<bd&&Math.abs(n.y-P.y)<2.5){bd=d;best=n}}return best}
 function nearCorpse(){let best=null,bd=3.2;for(const m of mobs){if(!m.dead||!(m.corpse>0)||m.skinned)continue;const d=Math.hypot(m.x-P.x,m.z-P.z);if(d<bd+(MOBS[m.t].boss?4:0)){bd=d;best=m}}return best}
 function gather(n){const N=NODES[n.k];if(P.profs[N.p]===undefined){say(`You need ${PROFS[N.p].n} to gather that. Learn it from your Craftmaster.`);return}if(P.profs[N.p]<N.req){say(`Requires ${PROFS[N.p].n} ${N.req}.`);return}
@@ -1645,11 +1649,12 @@ function craft(k,id,slot){const r=recipesFor(k).find(x=>x.id===id);if(!r)return;
 function spawnMobs(){const R=mulberry(777);mobs=[];
   const add=(t,n,flt,lvf)=>{const pts=spawnCols.filter(flt);for(let k=0;k<n&&pts.length;k++){const c=pts[(R()*pts.length)|0];const T=MOBS[t];mobs.push(mkMob(t,c.x,c.y,c.z,clamp(Math.round(lvf(c,R())),T.lv[0],T.lv[1])))}};
   const band=(d,a,b,T)=>lerp(T.lv[0],T.lv[1]+.99,clamp((d-a)/(b-a),0,1));
-  add('wolf',18,c=>c.zn===2&&c.d0>17&&c.d0<34,c=>band(c.d0,17,34,MOBS.wolf));add('boar',15,c=>c.zn===2&&c.d0>=32&&c.d0<48,c=>band(c.d0,32,48,MOBS.boar));add('bandc',14,c=>c.zn===2&&c.d0>=46,c=>band(c.d0,46,60,MOBS.bandc));
-  add('jackal',18,c=>c.zn===3&&c.d1>17&&c.d1<34,c=>band(c.d1,17,34,MOBS.jackal));add('scorp',15,c=>c.zn===3&&c.d1>=32&&c.d1<48,c=>band(c.d1,32,48,MOBS.scorp));add('bandw',14,c=>c.zn===3&&c.d1>=46,c=>band(c.d1,46,60,MOBS.bandw));
-  add('wraith',16,c=>c.zn===5&&!c.road&&Math.hypot(c.x-80,c.z-80)<18,(c,r)=>10+r*7);add('stalker',14,c=>c.zn===5&&!c.road&&Math.hypot(c.x-80,c.z-80)>=16,(c,r)=>15+r*8);
-  add('golem',16,c=>c.zn===4&&!c.road&&c.y<20&&c.z>40,(c,r)=>22+r*9);add('frost',14,c=>c.zn===4&&!c.road&&c.y>=20,(c,r)=>30+r*9);add('drake',10,c=>c.zn===4&&Math.abs(c.x-80)<10&&c.z>30&&c.z<52,(c,r)=>55+r*6);
-  add('skel',16,c=>c.zn===6&&c.top!==WATER&&c.z<130,(c,r)=>38+r*9);add('knight',14,c=>c.zn===6&&c.top!==WATER&&c.z>=130,(c,r)=>46+r*10);
+  const B=(a,b)=>[a*WS,b*WS];const[w0,w1]=B(17,34),[b0,b1]=B(32,48),[c0,c1]=B(46,60);
+  add('wolf',32,c=>c.zn===2&&c.d0>w0&&c.d0<w1,c=>band(c.d0,w0,w1,MOBS.wolf));add('boar',28,c=>c.zn===2&&c.d0>=b0&&c.d0<b1,c=>band(c.d0,b0,b1,MOBS.boar));add('bandc',30,c=>c.zn===2&&c.d0>=c0,c=>band(c.d0,c0,c1,MOBS.bandc));
+  add('jackal',32,c=>c.zn===3&&c.d1>w0&&c.d1<w1,c=>band(c.d1,w0,w1,MOBS.jackal));add('scorp',28,c=>c.zn===3&&c.d1>=b0&&c.d1<b1,c=>band(c.d1,b0,b1,MOBS.scorp));add('bandw',30,c=>c.zn===3&&c.d1>=c0,c=>band(c.d1,c0,c1,MOBS.bandw));
+  add('wraith',30,c=>c.zn===5&&!c.road&&Math.hypot(c.x-MID,c.z-MID)<27,(c,r)=>10+r*7);add('stalker',28,c=>c.zn===5&&!c.road&&Math.hypot(c.x-MID,c.z-MID)>=24,(c,r)=>15+r*8);
+  add('golem',30,c=>c.zn===4&&!c.road&&c.y<20&&c.z>60,(c,r)=>22+r*9);add('frost',26,c=>c.zn===4&&!c.road&&c.y>=20,(c,r)=>30+r*9);add('drake',16,c=>c.zn===4&&Math.abs(c.x-MID)<15&&c.z>LAIR_DOOR.z-22&&c.z<LAIR_DOOR.z+12,(c,r)=>55+r*6);
+  add('skel',30,c=>c.zn===6&&c.top!==WATER&&c.z<195,(c,r)=>38+r*9);add('knight',26,c=>c.zn===6&&c.top!==WATER&&c.z>=195,(c,r)=>46+r*10);
   const w=mkMob('wyrm',LAIR.x,LAIR.y,LAIR.z,63);w.state='sleep';w.wp=0;mobs.push(w)}
 function mkMob(t,x,y,z,lvl){const T=MOBS[t];return{t,x,y,z,ty:y,a:Math.random()*6.28,hx:x,hy:y,hz:z,lvl,maxhp:Math.round(mobHP(lvl)*T.hp),hp:Math.round(mobHP(lvl)*T.hp),dmg:mobDmg(lvl)*T.dmg,
   state:'idle',cd:0,atkT:0,atkDur:T.atk,hitPend:false,walk:0,moving:0,flash:0,frozen:0,dead:false,deadT:0,resp:0,wt:Math.random()*3,wx:x,wz:z,losT:0,los:false,stuck:0,howl:0,mob:1,breath:0,breathCd:4,biteCd:0,fireCd:3,bank:0,stT:0,tgt:null,dots:[]}}
@@ -1687,7 +1692,7 @@ function updMobs(dt,t){const cands=mobCands();
       if(rd<.8||!mobMove(m,rx/rd*T.spd*1.3*dt,rz/rd*T.spd*1.3*dt,T.r,!!INST)){if(rd>=.8){m.x=m.hx;m.z=m.hz;m.ty=m.hy;m.y=m.hy}m.state='idle';m.hp=m.maxhp;m.dots=[]}else m.moving=1}
     if(m.ty>m.y)m.y=Math.min(m.ty,m.y+7*dt);else m.y=Math.max(m.ty,m.y-10*dt);
     m.walk+=dt*T.spd*2.6*m.moving}}
-const WYRM_WP=[[80,27,62],[104,28,80],[84,27,104],[80,26,128],[58,28,96],[60,27,66]];
+const WYRM_WP=[[80,27,62],[104,28,80],[84,27,104],[80,26,128],[58,28,96],[60,27,66]].map(([x,y,z])=>[x*WS,y,z*WS]);
 function wyrmFly(m,tx,ty,tz,spd,dt){const dx=tx-m.x,dz=tz-m.z,dh=Math.hypot(dx,dz);const ta=Math.atan2(dz,dx),da=angDiff(ta,m.a);m.a+=clamp(da,-1.4*dt,1.4*dt);m.bank=lerp(m.bank,clamp(-da*.8,-.5,.5),dt*2);
   const fwd=dh>4?1:clamp(dh/4,.3,1);m.x+=Math.cos(m.a)*spd*fwd*dt;m.z+=Math.sin(m.a)*spd*fwd*dt;m.y+=clamp(ty-m.y,-6*dt,6*dt);return dh<3&&Math.abs(ty-m.y)<1.5}
 function wyrmShoot(m,sp,dmg){const h=m.headM,o=h?[h[12],h[13],h[14]]:[m.x,m.y+3,m.z],v=[P.x-o[0],P.y+1-o[1],P.z-o[2]],l=Math.hypot(...v);projs.push({kind:'dfire',x:o[0],y:o[1],z:o[2],vx:v[0]/l*sp,vy:v[1]/l*sp,vz:v[2]/l*sp,dmg,from:'m',src:MOBS.wyrm.n,life:4})}
@@ -2214,9 +2219,9 @@ function openLegendary(){if(P.leg)return;const opts=[0,1,2].map(i=>legendary(P.c
   openPanel('Choose your Legendary',`<p>You have reached level ${MAXL}. The world offers you one Legendary item for your class. Choose carefully: you only get one.</p>`+opts.map((it,i)=>`<div class="item"><img class="r5" src="${iconOf(it)}" alt=""><div>${itemHTML(it,true)}</div><div class="acts"><button class="btn" data-act="pickleg:${i}">Choose</button></div></div>`).join(''),true)}
 function showLore(){const R=race();openPanel(P.f?'The Ashen Warband':'The Covenant of Dawn',`<p class="lore">${esc(LORE[P.f])}</p><p class="lore">${esc(R.lore)}</p><p><small>${esc(P.name)}, Level ${P.lvl} ${esc(R.n)} ${esc(cls().n)} of ${esc(capOf(P.f).n)}.</small></p><div class="row"><button class="btn" data-act="close">Begin</button></div>`)}
 function openMap(){openPanel('World map','<canvas id="bigmap" width="640" height="640"></canvas><p style="margin-top:8px"><small>Gold dots are your faction\u2019s quest givers and townsfolk. Blue players are your faction, red are the enemy. The white arrow is you.</small></p>');
-  const g=$('bigmap').getContext('2d'),k=4;g.imageSmoothingEnabled=false;g.drawImage(mapCv,0,0,640,640);
+  const g=$('bigmap').getContext('2d'),k=INST?4:640/X;g.imageSmoothingEnabled=false;if(INST)g.drawImage(mapCv,0,0,160,160,0,0,640,640);else g.drawImage(mapCv,0,0,640,640);
   g.font='700 18px Cinzel,Georgia,serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.75)';g.fillStyle='#fff3d6';
-  const labs=INST?[[ZONES[curZone<0?0:curZone].n,80,56]]:[['Dawnhold',30,100],['Ashkar',130,100],['Elderwood 1\u201310',28,40],['Redrock 1\u201310',132,40],['Ironroot Peaks 22\u201338',80,46],['Sunscar Dunes 10\u201322',80,72],['Hollow Marsh 38\u201355',80,132],["Vaelgrim's Cave 60",80,10]];
+  const labs=INST?[[ZONES[curZone<0?0:curZone].n,80,56]]:[['Dawnhold',45,148],['Ashkar',195,148],['Elderwood 1\u201310',42,100],['Redrock 1\u201310',198,100],['Ironroot Peaks 22\u201338',120,72],['Sunscar Dunes 10\u201322',120,108],['Hollow Marsh 38\u201355',120,196],["Vaelgrim's Cave 60",120,14]];
   for(const[t,x,z]of labs){g.strokeText(t,x*k,z*k);g.fillText(t,x*k,z*k)}
   for(const n of allNpcs())if(n.f===P.f){g.fillStyle='#ffd84a';g.fillRect(n.x*k-3,n.z*k-3,6,6)}for(const o of peers.values()){g.fillStyle=o.f===P.f?'#5fe3ff':'#ff6a4a';g.fillRect(o.x*k-4,o.z*k-4,8,8)}
   g.save();g.translate(P.x*k,P.z*k);g.rotate(P.a);g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(12,0);g.lineTo(-8,-8);g.lineTo(-3,0);g.lineTo(-8,8);g.closePath();g.stroke();g.fill();g.restore()}
@@ -2540,16 +2545,17 @@ if(!window.claude&&window===window.top&&(location.protocol==='http:'||location.p
 // ================= minimap image =================
 let mapCv,mapCtx;
 function mapColor(x,z){let t=-1,id=0;for(let y=Y-1;y>=0;y--){const v=vox[VI(x,y,z)];if(v){t=y;id=v;break}}if(t<0)return'#000';const c=col(BLK[id].map),k=clamp(.7+(t-8)*.025,.55,1.25);return`rgb(${c[0]*255*k|0},${c[1]*255*k|0},${c[2]*255*k|0})`}
-function buildMap(){if(!mapCv){mapCv=document.createElement('canvas');mapCv.width=X;mapCv.height=Z;mapCtx=mapCv.getContext('2d')}for(let z=0;z<Z;z++)for(let x=0;x<X;x++){mapCtx.fillStyle=mapColor(x,z);mapCtx.fillRect(x,z,1,1)}}
+function mapRGB(x,z){let t=-1,id=0;for(let y=Y-1;y>=0;y--){const v=vox[VI(x,y,z)];if(v){t=y;id=v;break}}if(t<0)return[0,0,0];const c=col(BLK[id].map),k=clamp(.7+(t-8)*.025,.55,1.25);return[c[0]*255*k|0,c[1]*255*k|0,c[2]*255*k|0]}
+function buildMap(){if(!mapCv){mapCv=document.createElement('canvas');mapCv.width=X;mapCv.height=Z;mapCtx=mapCv.getContext('2d')}const im=mapCtx.createImageData(X,Z),d=im.data;for(let z=0;z<Z;z++)for(let x=0;x<X;x++){const c=mapRGB(x,z),o=(z*X+x)*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255}mapCtx.putImageData(im,0,0)}
 function mapPixAt(x,z){mapCtx.fillStyle=mapColor(x,z);mapCtx.fillRect(x,z,1,1)}
 
 // ================= decor + nodes =================
 const DEC=mkInst();
 function buildDecor(){const R=mulberry(99);decor=[];
   const add=(n,flt,kinds,cols)=>{const pts=spawnCols.filter(flt);for(let i=0;i<n&&pts.length;i++){const c=pts[(R()*pts.length)|0];decor.push({k:kinds[(R()*kinds.length)|0],x:c.x+(R()-.5)*.5,y:c.y,z:c.z+(R()-.5)*.5,r:R()*6.28,c:cols?cols[(R()*cols.length)|0]:null})}};
-  add(240,c=>c.zn===2&&c.top===1,['flower','flower','flower','mush'],['#f2d24a','#e85a8a','#f4f0ff','#8a6af0']);
-  add(90,c=>c.zn===3&&(c.top===9||c.top===11),['cactus','bush','bush','bones']);add(60,c=>c.zn===5&&c.top===9,['cactus','bones','bush']);
-  add(45,c=>c.zn===4&&c.top===3,['crystal']);add(150,c=>c.zn===6,['reeds','reeds','mush']);
+  add(480,c=>c.zn===2&&c.top===1,['flower','flower','flower','mush'],['#f2d24a','#e85a8a','#f4f0ff','#8a6af0']);
+  add(180,c=>c.zn===3&&(c.top===9||c.top===11),['cactus','bush','bush','bones']);add(130,c=>c.zn===5&&c.top===9,['cactus','bones','bush']);
+  add(90,c=>c.zn===4&&c.top===3,['crystal']);add(320,c=>c.zn===6,['reeds','reeds','mush']);
   for(let k=0;k<14;k++){const a=k/14*6.283;decor.push({k:'crystal',x:LAIR.x+Math.cos(a)*9,y:12,z:LAIR.z+Math.sin(a)*7,r:a,c:null})}
   furnish(R);rebuildDecor()}
 // furniture inside every house: placed along the walls, away from the door
@@ -2584,7 +2590,7 @@ const peers=new Map();
 const heroPath=id=>`data/users/${net.uid}/lists/heroes/${id}`;
 const saveSoon=()=>{saveTimer=Math.min(saveTimer,1.2)};
 function heroSnap(){const pos=INST?INST.stash.pos:{x:P.x,y:P.y,z:P.z,a:P.a};return{v:4,t:Date.now(),id:P.id,name:P.name,f:P.f,race:P.race,cls:P.cls,g:P.g,sk:P.sk,hr:P.hr,hc:P.hc,lvl:P.lvl,xp:Math.round(P.xp),gold:Math.round(P.gold),tokens:P.tokens,honor:P.honor,kills:P.kills,
-  hp:Math.round(P.hp),res:Math.round(P.res),x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2),a:+pos.a.toFixed(2),inv:P.inv,bag:P.bag,eq:P.eq,mount:P.mount,quests:P.quests,profs:P.profs,made:P.made,leg:P.leg,pvp:P.pvp,spec:P.spec||null,tal:P.tal||[],party:null,guild:P.guild||null,drake:!!P.drake,wyrmT:P.wyrmT||0,day:Math.round(dayT)}}
+  hp:Math.round(P.hp),res:Math.round(P.res),wv:WVER,x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2),a:+pos.a.toFixed(2),inv:P.inv,bag:P.bag,eq:P.eq,mount:P.mount,quests:P.quests,profs:P.profs,made:P.made,leg:P.leg,pvp:P.pvp,spec:P.spec||null,tal:P.tal||[],party:null,guild:P.guild||null,drake:!!P.drake,wyrmT:P.wyrmT||0,day:Math.round(dayT)}}
 function writeLocal(){try{localStorage.setItem(RKEY,JSON.stringify(roster))}catch(e){}}
 function save(){if(!P||!started)return;const s=heroSnap();const i=roster.heroes.findIndex(h=>h.id===s.id);if(i>=0)roster.heroes[i]=s;else roster.heroes.push(s);roster.last=s.id;writeLocal();lastSaved=Date.now();cloudWrite(s);publishSocial()}
 function cloudWrite(s){if(!net.db||!net.uid||!net.cloudReady)return;const sig=JSON.stringify({...s,t:0,day:0});if(net.sigs[s.id]===sig)return;
@@ -2617,7 +2623,7 @@ function loadHero(h){newHero({id:h.id,name:String(h.name).slice(0,16)||'Hero',f:
   P.guild=h.guild&&typeof h.guild.k==='string'&&typeof h.guild.n==='string'?{k:h.guild.k.slice(0,30),n:h.guild.n.slice(0,24),rank:h.guild.rank==='Leader'?'Leader':'Member'}:null;
   P.profs={};if(h.profs&&typeof h.profs==='object')for(const k in h.profs)if(PROFS[k]&&(PROFS[k].side||Object.keys(P.profs).filter(x=>!PROFS[x].side).length<2))P.profs[k]=num(h.profs[k],1,300,1)|0;
   recalc();
-  const x=num(h.x,1,X-1,0),y=num(h.y,1,Y-2,0),z=num(h.z,1,Z-1,0);if(x&&!collides(x,y,z)){P.x=x;P.y=y;P.z=z;P.a=num(h.a,-99,99,0);camY=y}
+  let x=num(h.x,1,X-1,0),y=num(h.y,1,Y-2,0),z=num(h.z,1,Z-1,0);if(x&&h.wv!==WVER){x=clamp(x*WS,8,X-8);z=clamp(z*WS,8,Z-8);y=groundAt(x,z,Y-2);if(y<2||y>24||ridgeMap[Math.floor(z)*X+Math.floor(x)]||zoneAt(x,z)===7)x=0}if(x&&!collides(x,y,z)){P.x=x;P.y=y;P.z=z;P.a=num(h.a,-99,99,0);camY=y}
   P.hp=num(h.hp,1,maxHp(),maxHp());P.res=num(h.res,0,maxRes(),P.res);if(Number.isFinite(+h.day))dayT=+h.day}
 
 // ================= multiplayer: presence + PvP =================

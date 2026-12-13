@@ -85,7 +85,7 @@ body.padnav :focus{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0
 .slot kbd{position:absolute;left:3px;top:3px;min-width:16px;padding:0 4px;border-radius:5px;background:rgba(0,0,0,.66);font:700 10px/15px var(--ui);color:#eef1f6;text-align:center;z-index:2}
 .slot em{position:absolute;right:4px;bottom:2px;font:700 12px var(--ui);font-style:normal;text-shadow:0 1px 2px #000,0 0 3px #000;z-index:2}
 .slot .cd{position:absolute;inset:0;background:conic-gradient(rgba(0,0,0,.72) calc(var(--p,0)*360deg),transparent 0);z-index:1}
-.slot .cdt{position:absolute;inset:0;display:grid;place-items:center;font:800 17px var(--ui);text-shadow:0 1px 3px #000,0 0 6px #000;z-index:2}
+.slot .cdt{position:absolute;inset:0;display:grid;place-items:center;font:900 21px var(--ui);color:#fff;-webkit-text-stroke:1px rgba(0,0,0,.85);paint-order:stroke fill;text-shadow:0 2px 4px #000,0 0 8px #000;z-index:2}.slot .cdt.soon{color:#ffd84a}.touchUI .slot .cdt{font-size:17px}
 .slot .cdt:empty{display:none}
 #gold{display:flex;align-items:center;gap:7px;padding:9px 13px;font-size:14px;font-weight:700;color:var(--gold);white-space:nowrap;border-radius:12px}
 #gold::before{content:"";width:13px;height:13px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 35%,#fff3b0,#e0a020 60%,#8a5a00);box-shadow:0 0 6px rgba(255,200,60,.6)}
@@ -133,7 +133,7 @@ kbd.pb{border-radius:50%!important;padding:0!important;min-width:24px;color:#fff
   <div id="xpbar"><i id="xpFill"></i></div>
   <div id="prompt" class="box"></div>
   <div id="banner"></div><div id="toast"></div><div id="hurt"></div>
-  <div id="lockHint" class="box" hidden>Click the world to look around<br><small>Esc for menu</small></div>
+  <div id="lockHint" class="box" hidden>Hold the <b>right mouse button</b> to look around<br><small>Left click to attack &#xb7; Esc for menu</small></div>
   <div id="touch">
     <div id="joy"><div id="knob"></div></div>
     <button class="tb" id="tUse">Use</button><button class="tb" id="tJump">Jump</button><button class="tb" id="tTalk">Talk</button><button class="tb" id="tAb">Target</button>
@@ -2038,7 +2038,7 @@ function hud(){if(!P||!started)return;buildHotbar();
   const t=$('target'),tg=target&&!target.dead&&!target.dd?target:null;
   if(tg){t.hidden=false;if(tg.mob){const T=MOBS[tg.t];$('tName').textContent=T.n;t.style.setProperty('--tc',diffCol(tg.lvl,T.boss||T.dboss));$('tLvl').textContent=T.boss?'\u2620 ??':T.dboss?'Boss '+tg.lvl:'Lv '+tg.lvl;$('tFill').style.width=(tg.hp/tg.maxhp*100)+'%';$('tTxt').textContent=`${Math.max(0,Math.ceil(tg.hp))} / ${tg.maxhp}`}
     else{const hpf=tg.bot?tg.hp/tg.maxhp:tg.h;$('tName').textContent=tg.name;t.style.setProperty('--tc','#ff7a6a');$('tLvl').textContent='Lv '+tg.lvl;$('tFill').style.width=(hpf*100)+'%';$('tTxt').textContent=Math.round(hpf*100)+'% \u00b7 '+FAC[tg.f].short+(tg.bot?' '+CLASSES[tg.cls].n:'')}}else t.hidden=true;
-  const sl=hotSlots();$('hotbar').querySelectorAll('.slot').forEach(el=>{const x=sl.find(s=>s.k===el.dataset.k);if(!x)return;el.classList.toggle('no',!!x.cost&&P.res<x.cost);el.querySelector('em').textContent=x.n!==undefined?x.n:'';const left=x.cd?cds[x.cd]:0;el.querySelector('.cd').style.setProperty('--p',left>0?Math.min(1,left/x.dur):0);el.querySelector('.cdt').textContent=left>=1.5?Math.ceil(left)+(left>=60?'':''):left>0?left.toFixed(1):''});
+  const sl=hotSlots();$('hotbar').querySelectorAll('.slot').forEach(el=>{const x=sl.find(s=>s.k===el.dataset.k);if(!x)return;el.classList.toggle('no',!!x.cost&&P.res<x.cost);el.querySelector('em').textContent=x.n!==undefined?x.n:'';const left=x.cd?cds[x.cd]:0;el.querySelector('.cd').style.setProperty('--p',left>0?Math.min(1,left/x.dur):0);const ct=el.querySelector('.cdt');ct.textContent=left>=60?Math.ceil(left/60)+'m':left>=1.5?Math.ceil(left):left>0?left.toFixed(1):'';ct.classList.toggle('soon',left>0&&left<1.5)});
   const pr=$('prompt'),touch=document.body.classList.contains('touchUI'),key=padActive?padGlyph('B'):touch?'Tap Talk:':'<kbd>F</kbd>';let ptxt='';
   if(!dead&&!panelOpen){if(INST&&INST.kind==='bg'&&P.flag<0){const fl=INST.flags[1-P.f];if(fl.atHome&&Math.hypot(P.x-fl.home.x,P.z-fl.home.z)<3.6)ptxt=`${key} Take the ${FAC[fl.team].short} flag`}
     if(!ptxt){const n=nearNpc();if(n)ptxt=`${key} Talk to ${esc(n.n)}`}
@@ -2054,7 +2054,7 @@ function hud(){if(!P||!started)return;buildHotbar();
   setLbl('viewBtn',fpMode?'First person':'Third person');
   if(INST&&INST.kind==='bg'){const I=INST,fs=t=>{const f=I.flags[t];return f.atHome?'at base':f.carrier===P?'carried by you':'taken by '+(f.carrier?f.carrier.name:'?')};
     $('bgHud').innerHTML=`<b class="cv">${FAC[0].short} ${I.score[0]}</b> \u00b7 ${fmtT(Math.max(0,I.time))} \u00b7 <b class="wb">${I.score[1]} ${FAC[1].short}</b><small>Your flag: ${fs(P.f)} \u00b7 Enemy flag: ${fs(1-P.f)}</small>`}
-  $('lockHint').hidden=locked()||lockFailed||panelOpen||dead||typing()||touch||padActive;
+  $('lockHint').hidden=locked()||rmbUsed||panelOpen||dead||typing()||touch||padActive||(performance.now()-startT>30000);
   partyFrames();drawMini()}
 function hudQuest(){if(!P)return;const el=$('quest');const A=P.quests.a.map(a=>[qById(a.id),a]).filter(x=>x[0]);
   if(!A.length){const av=availQuests().length;el.innerHTML=av?`<h3>${av} quest${av>1?'s':''} available</h3><p>Visit a ${esc(FAC[P.f].short)} quest giver (gold <b>!</b>). Press L for your quest log.</p>`:'<h3>No quests right now</h3><p>Level up to unlock more.</p>';return}
@@ -2156,8 +2156,8 @@ function openMenu(){const others=[...peers.values()];
   <p><small>${net.cloudReady?'Your heroes save to your account automatically.':'Your heroes save in this browser automatically.'} Last saved ${lastSaved?new Date(lastSaved).toLocaleTimeString():'not yet'}. Monsters are your own: each player fights their own copy of the world\u2019s creatures.</small></p>
   <div class="row"><button class="btn" data-act="close">Resume</button><button class="btn alt" data-act="switch">Change hero</button><button class="btn alt" data-act="save">Save now</button>${document.fullscreenEnabled?`<button class="btn alt" data-act="fs">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}<claude-people></claude-people><claude-share></claude-share></div>
   <h3>Controller</h3><ul class="keylist"><li>Left stick: move (click to sprint)</li><li>Right stick: look</li><li><b>RT</b>: attack (auto-targets the enemy in front of you)</li><li><b>RB</b>, <b>LB</b>, <b>Y</b>: your 3 abilities</li><li><b>A</b>: jump \u00b7 <b>B</b>: talk, loot, gather, flag</li><li><b>X</b>: health potion \u00b7 <b>R3</b>: mana potion</li><li><b>LT</b>: switch target</li><li>D-pad: \u2191 racial \u00b7 \u2190 \u2192 professions \u00b7 \u2193 mount</li><li><b>Start</b>: menu \u00b7 <b>Back</b>: character</li><li>Menus: D-pad to move, <b>A</b> select, <b>B</b> close, <b>LB</b>/<b>RB</b> switch tabs</li></ul>
-  <h3>Controller settings</h3><div class="setrow"><button class="tog ${SET.invMove?'on':''}" data-act="ctl:invMove">Invert move up/down</button><button class="tog ${SET.invLookY?'on':''}" data-act="ctl:invLookY">Invert look up/down</button><button class="tog ${SET.invLookX?'on':''}" data-act="ctl:invLookX">Invert look left/right</button></div>
-  <div class="setrow"><span>Look speed:</span>${[[.6,'Slow'],[1,'Normal'],[1.5,'Fast'],[2,'Very fast']].map(([v,n])=>`<button class="tog ${SET.sens===v?'on':''}" data-act="sens:${v}">${n}</button>`).join('')}<button class="tog" data-act="ctl:cam">Camera: ${fpMode?'1st person':'3rd person'}</button></div><h3>Keyboard and mouse</h3><ul class="keylist"><li>WASD: move \u00b7 Space: jump</li><li>Mouse: look (click the world first)</li><li>Wheel or V: zoom / first person</li><li>Click or 1: attack</li><li>2, 3, 4: abilities</li><li>5 health potion \u00b7 6 mana potion</li><li>7 racial \u00b7 8, 9 professions \u00b7 0 eat</li><li>N: talents</li><li>Tab: target \u00b7 F or right-click: talk, gather, skin, take the flag</li><li>B: character \u00b7 L: quests \u00b7 K: professions</li><li>G: group finder \u00b7 M: map \u00b7 P: PvP</li><li>H: mount \u00b7 Enter: chat \u00b7 Esc: menu</li></ul>`)}
+  <h3>Settings</h3><div class="setrow"><button class="tog ${SET.invMove?'on':''}" data-act="ctl:invMove">Invert move up/down</button><button class="tog ${SET.invLookY?'on':''}" data-act="ctl:invLookY">Invert look up/down</button><button class="tog ${SET.invLookX?'on':''}" data-act="ctl:invLookX">Invert look left/right</button></div>
+  <div class="setrow"><span>Look speed:</span>${[[.6,'Slow'],[1,'Normal'],[1.5,'Fast'],[2,'Very fast']].map(([v,n])=>`<button class="tog ${SET.sens===v?'on':''}" data-act="sens:${v}">${n}</button>`).join('')}<button class="tog" data-act="ctl:cam">Camera: ${fpMode?'1st person':'3rd person'}</button></div><div class="setrow"><span>Mouse:</span><button class="tog ${SET.mouseLock?'':'on'}" data-act="ctl:mouseLock">${SET.mouseLock?'Click to lock mouse (FPS style)':'Hold right button to look'}</button></div><h3>Keyboard and mouse</h3><ul class="keylist"><li>WASD: move \u00b7 Space: jump</li><li>Hold <b>right mouse button</b> and move: look around</li><li>Right-click (no drag): talk, loot, gather</li><li>Wheel or V: zoom / first person</li><li>Left click or 1: attack (clicks also pick a target)</li><li>2, 3, 4: abilities</li><li>5 health potion \u00b7 6 mana potion</li><li>7 racial \u00b7 8, 9 professions \u00b7 0 eat</li><li>N: talents</li><li>Tab: target \u00b7 F or right-click: talk, gather, skin, take the flag</li><li>B: character \u00b7 L: quests \u00b7 K: professions</li><li>G: group finder \u00b7 M: map \u00b7 P: PvP</li><li>H: mount \u00b7 Enter: chat \u00b7 Esc: menu</li></ul>`)}
 function togglePvp(){if(!P||!started)return;if(INST){say('PvP is always on in the battleground.');return}if(P.pvp&&pvpT>0){say('You can\u2019t turn PvP off during a fight.');return}P.pvp=!P.pvp;chat(P.pvp?'PvP is ON. Enemy-faction players with PvP on can fight you, and you them.':'PvP is off.',P.pvp?'pvp':'sys');hud();sayPresence(true)}
 function toggleRide(){if(!P.mount&&!P.drake){say('You need a mount. The merchant sells one at level 20.');return}if(INST){say('You can\u2019t ride here.');return}if(!P.riding&&combatT>0){say('You can\u2019t mount up in combat.');return}P.riding=!P.riding;P.bear=false;if(panelKind==='Character')openBags()}
 function toggleView(){fpMode=!fpMode;if(!fpMode&&camDist<2)camDist=5.5;hud()}
@@ -2199,7 +2199,7 @@ $('qBtn').onclick=()=>{if(started)openLog()};$('talBtn').onclick=()=>{if(started
 const typing=()=>document.activeElement&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='SELECT');
 const locked=()=>document.pointerLockElement===view;
 let lockFailed=false;
-function tryLock(){if(document.body.classList.contains('touchUI'))return;try{const r=view.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+function tryLock(){if(document.body.classList.contains('touchUI')||!SET.mouseLock)return;try{const r=view.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 function exitLock(){if(document.pointerLockElement)try{document.exitPointerLock()}catch(e){}}
 document.addEventListener('pointerlockerror',()=>{if(!lockFailed&&started)chat('Mouse look is not available here, so drag with the mouse to look around. Click to attack.','sys');lockFailed=true});
 addEventListener('keydown',e=>{
@@ -2214,18 +2214,22 @@ addEventListener('keydown',e=>{
   if(map[k])map[k]()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;useHeld=false;joy.x=joy.y=0});
-let drag=null,lookT=null;
+let drag=null,lookT=null,rdrag=null,rmbUsed=false;
 view.addEventListener('pointerdown',e=>{if(!started||panelOpen||dead)return;
   if(e.pointerType==='touch'){document.body.classList.add('touchUI');lookT={id:e.pointerId,x:e.clientX,y:e.clientY};return}
-  if(e.button===2){interact();return}
-  if(locked()){if(e.button===0){useHeld=true;useEdge=true}return}
-  tryLock();drag={lx:e.clientX,ly:e.clientY,moved:0,t:performance.now(),hold:false}});
+  if(locked()){if(e.button===0){useHeld=true;useEdge=true}else if(e.button===2)interact();return}
+  if(e.button===2){rdrag={x:e.clientX,y:e.clientY,moved:0,id:e.pointerId};try{view.setPointerCapture(e.pointerId)}catch(x){}return}
+  if(e.button===0){tryLock();drag={lx:e.clientX,ly:e.clientY,moved:0,t:performance.now(),hold:false}}});
 addEventListener('pointermove',e=>{if(!P)return;
   if(locked()){const mx=clamp(e.movementX,-150,150),my=clamp(e.movementY,-150,150);P.a+=mx*.0024;P.pitch=clamp(P.pitch-my*.0024,-1.35,1.25);return}
   if(lookT&&e.pointerId===lookT.id){P.a+=(e.clientX-lookT.x)*.008;P.pitch=clamp(P.pitch-(e.clientY-lookT.y)*.006,-1.35,1.25);lookT.x=e.clientX;lookT.y=e.clientY;return}
+  if(rdrag&&(e.buttons&2)){const dx=e.clientX-rdrag.x,dy=e.clientY-rdrag.y;rdrag.x=e.clientX;rdrag.y=e.clientY;rdrag.moved+=Math.abs(dx)+Math.abs(dy);if(rdrag.moved>4){view.style.cursor='none';rmbUsed=true}
+    P.a+=dx*.0055*(SET.sens||1);P.pitch=clamp(P.pitch-dy*.0045*(SET.sens||1),-1.35,1.25);return}
   if(drag&&(e.buttons&1)){const dx=e.clientX-drag.lx,dy=e.clientY-drag.ly;drag.lx=e.clientX;drag.ly=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);P.a+=dx*.006;P.pitch=clamp(P.pitch-dy*.005,-1.35,1.25)}});
 addEventListener('pointerup',e=>{if(lookT&&e.pointerId===lookT.id)lookT=null;
-  if(e.pointerType==='mouse'&&e.button===0){useHeld=false;if(drag&&!drag.hold&&drag.moved<6&&!locked()&&started&&!panelOpen)useEdge=true}drag=null});
+  if(rdrag&&e.button===2){const click=rdrag.moved<6;rdrag=null;view.style.cursor='';try{view.releasePointerCapture(e.pointerId)}catch(x){}if(click&&started&&!panelOpen&&!dead)interact();return}
+  if(e.pointerType==='mouse'&&e.button===0){useHeld=false;if(drag&&!drag.hold&&drag.moved<6&&!locked()&&started&&!panelOpen){useEdge=true;const h=hoverE;if(h)target=h}}drag=null});
+addEventListener('blur',()=>{rdrag=null;view.style.cursor=''});
 view.addEventListener('contextmenu',e=>e.preventDefault());
 view.addEventListener('wheel',e=>{if(!started||panelOpen)return;e.preventDefault();camDist=clamp(camDist+Math.sign(e.deltaY)*.8,0,11);fpMode=camDist<1.2;hud()},{passive:false});
 {const jo=$('joy'),kn=$('knob');let id=null;
@@ -2641,7 +2645,7 @@ function overlay(t){octx.clearRect(0,0,ov.width,ov.height);if(!started)return;co
   octx.lineWidth=1.5*DPR;octx.strokeStyle=hoverE?'#ff8a5a':'#fff';octx.stroke()}
 
 // ================= title: roster + creator =================
-let selId=null,cr={f:0,race:'human',cls:'warrior',g:0,sk:1,hr:0,hc:1},creating=false;
+let startT=0,selId=null,cr={f:0,race:'human',cls:'warrior',g:0,sk:1,hr:0,hc:1},creating=false;
 function heroDesc(h){return`Level ${h.lvl} ${RACES[h.race].n} ${CLASSES[h.cls].n}`}
 function renderRoster(){const R=roster.heroes.slice().sort((a,b)=>(b.id===roster.last)-(a.id===roster.last)||(b.t||0)-(a.t||0));if(!selId||!R.find(h=>h.id===selId))selId=R[0]?R[0].id:null;
   $('roster').innerHTML=R.length?R.map(h=>`<button type="button" class="hero ${h.id===selId?'on':''}" data-id="${esc(h.id)}"><img src="${iconOf('main_'+h.cls)}" alt=""><span><b>${esc(h.name)}</b><small>${heroDesc(h)}${h.guild&&h.guild.n?` \u00b7 &lt;${esc(h.guild.n)}&gt;`:''}</small></span><span class="fc fc${h.f}">${FAC[h.f].short}${h.id===roster.last?'<small>Last played</small>':''}</span></button>`).join(''):'<p class="sub">No heroes yet. Create your first one.</p>';
@@ -2697,7 +2701,7 @@ function refreshNetStatus(){const n=peers.size;$('netStatus').textContent=net.ro
 function startGame(fresh){started=true;dead=false;$('title').hidden=true;$('hud').hidden=false;resize();hotSig='';curZone=-1;target=null;texts=[];projs=[];castBar=null;QUEUE=null;
   for(const m of mobs)if(m.state==='chase'||m.state==='return'){m.state='idle';m.hp=m.maxhp;m.tgt=null}
   chat(fresh?`Welcome to Drakareth, ${P.name}. Quest givers have a gold ! over their heads.`:`Welcome back, ${P.name}.`,'sys');
-  chat(document.body.classList.contains('touchUI')?'Drag to look, joystick to move, Use to attack.':'Click the world to look around. WASD to move, Space to jump, F to talk, B for your character, L for quests, G for groups.','sys');
+  chat(document.body.classList.contains('touchUI')?'Drag to look, joystick to move, Use to attack.':'Hold the right mouse button to look around. WASD to move, Space to jump, left click to attack, F or right-click to talk, B for your character, N for talents.','sys');startT=performance.now();
   drawPortrait();hud();hudQuest();lastPres='';sayPresence(true);save();showLore();checkGuild()}
 function backToSelect(){if(INST)exitInstance();save();started=false;dead=false;P=null;panelOpen=false;$('panel').hidden=true;$('hud').hidden=true;$('title').hidden=false;exitLock();
   if(net.room)net.room.presence({n:null,x:null,z:null,hits:null}).catch(()=>{});showSelect()}

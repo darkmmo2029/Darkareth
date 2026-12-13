@@ -68,7 +68,7 @@ body.padnav :focus{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0
 #chat{position:absolute;left:12px;bottom:92px;width:min(410px,58vw);font-size:13.5px}
 #chatLog div{text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.9);padding:1px 0;overflow-wrap:anywhere}
 #chatLog .sys{color:#ffe08a}#chatLog .loot{color:#a8f07a}#chatLog .bad{color:#ff9a8a}#chatLog .say b{color:#8fe3ff}#chatLog .say b.war{color:#ff9a8a}#chatLog .pvp{color:#ff7a5a}#chatLog .guild,#chatLog .guild b{color:#5ef08a}#chatLog .party,#chatLog .party b{color:#7ab8ff}
-#party{position:absolute;left:12px;top:92px;width:210px;display:grid;gap:5px}.pm{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:12px;background:var(--glass);border:1px solid var(--line)}.pm img{width:30px;height:30px;border-radius:7px}.pm div{flex:1}.pm b{font-size:12.5px;display:block}.pm small{font-size:10.5px;color:var(--mute)}.pm .bar{height:7px;margin-top:3px}
+#party{position:absolute;left:12px;top:92px;width:210px;display:grid;gap:5px}.pm{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:12px;background:var(--glass);border:1px solid var(--line);pointer-events:auto;cursor:pointer}.pm.on{border-color:#7dff8a;box-shadow:0 0 10px rgba(125,255,138,.4)}.pm img{width:30px;height:30px;border-radius:7px}.pm div{flex:1}.pm b{font-size:12.5px;display:block}.pm small{font-size:10.5px;color:var(--mute)}.pm .bar{height:7px;margin-top:3px}
 #chatForm{margin-top:6px}
 #chatIn{width:100%;height:36px;padding:0 12px;font-size:14px;color:var(--txt);background:var(--glass);border:1px solid var(--line);border-radius:10px;opacity:.6;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #chatIn::placeholder{color:var(--mute)}
@@ -85,6 +85,7 @@ body.padnav :focus{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0
 .slot kbd{position:absolute;left:3px;top:3px;min-width:16px;padding:0 4px;border-radius:5px;background:rgba(0,0,0,.66);font:700 10px/15px var(--ui);color:#eef1f6;text-align:center;z-index:2}
 .slot em{position:absolute;right:4px;bottom:2px;font:700 12px var(--ui);font-style:normal;text-shadow:0 1px 2px #000,0 0 3px #000;z-index:2}
 .slot .cd{position:absolute;inset:0;background:conic-gradient(rgba(0,0,0,.72) calc(var(--p,0)*360deg),transparent 0);z-index:1}
+.slot.oor img{filter:sepia(1) saturate(6) hue-rotate(-50deg) brightness(.7)}.slot.oor::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px rgba(255,70,50,.85);pointer-events:none}
 .slot .cdt{position:absolute;inset:0;display:grid;place-items:center;font:900 21px var(--ui);color:#fff;-webkit-text-stroke:1px rgba(0,0,0,.85);paint-order:stroke fill;text-shadow:0 2px 4px #000,0 0 8px #000;z-index:2}.slot .cdt.soon{color:#ffd84a}.touchUI .slot .cdt{font-size:17px}
 .slot .cdt:empty{display:none}
 #gold{display:flex;align-items:center;gap:7px;padding:9px 13px;font-size:14px;font-weight:700;color:var(--gold);white-space:nowrap;border-radius:12px}
@@ -917,7 +918,7 @@ function legPair(x,y,z,len,w,c,ph,mv,k){MS.push().t(x,y,z).rx(Math.sin(ph+k*Math
 function drawMob(m,t){
   const T=MOBS[m.t],M=T.m,a=m.atkT>0?m.atkT/m.atkDur:0,ap=a>0?Math.sin((1-a)*Math.PI):0,mv=m.moving,ph=m.walk,fz=m.frozen>0;
   MS.reset().t(m.x,m.y,m.z).ry(Math.PI/2-m.a);FLASH=Math.max(m.flash*5,fz?.35:0);
-  if(m.deadT>0){const d=1-m.deadT/1.2;MS.t(0,-d*.6*(d>.6?1:0),0).rz(Math.min(1,d*2.2)*Math.PI/2)}
+  if(m.dead)deathPose(m,T);
   if(T.s)MS.s(T.s,T.s,T.s);
   if(M==='wolf'){const p=PAL[T.pal||'wolf'],c=C(p[0]),d=C(p[1]),l=C(p[2]),mag=T.pal==='magma';
     MS.t(0,0,ap*.45);
@@ -1012,6 +1013,18 @@ function drawDecor(d){MS.reset().t(d.x,d.y,d.z).ry(d.r);const k=d.k;
 function drawViewmodel(o){MS.reset().t(.3,-.34+o.bob,-.5).ry(Math.PI+.25).s(.7,.7,.7);
   let rx=-1.4;if(o.atk>0)rx=-1.4+(swingRx(o.atk)+.15)*.45;if(o.cast>0)rx=-1.6;
   MS.rx(rx);box(0,-.2,0,.16,.5,.17,C(o.arm));box(0,-.46,0,.15,.1,.16,C(o.skin));MS.t(0,-.46,0).rx(1.1);if(o.tool==='pick'){box(0,0,.3,.05,.05,.6,C('#7a5232'));box(0,0,.6,.5,.06,.08,C(['#8a8178','#b7bcc2','#9ad0f0'][o.ptier||0]))}else if(o.tool==='block'){box(0,0,.15,.22,.22,.22,col(BLK[o.blk].map))}else if(o.held==='bow'){MS.rx(-1.1).ry(.4).s(.6,.6,.6);held('bow',o.wq,{})}else held(o.held,o.wq,{})}
+
+// fall pose for a dead mob: e = seconds since death
+function deathPose(m,T){const s=T.s||1,st=MDSTYLE[T.m]||'side',e=MDEAD-m.deadT,cl=x=>x<0?0:x>1?1:x,eo=x=>1-Math.pow(1-cl(x),3),
+  bn=x=>{x=cl(x);return x<.75?Math.pow(x/.75,2):1-Math.sin((x-.75)/.25*Math.PI)*.1};
+  const vis=Math.max(m.body||0,m.corpse>0&&!m.skinned?m.corpse:0),sink=m.deadT>0?0:cl((1.2-vis)/1.2);if(sink)MS.t(0,-sink*.9*s,0);
+  if(st==='side'){const k=bn(e/.55);MS.t(0,Math.sin(cl(e/.22)*Math.PI)*.1*s+k*.22*s,0).rz(k*Math.PI/2)}
+  else if(st==='back'){const kn=eo(e/.2),k=bn((e-.12)/.5);MS.t(0,-kn*.14*s*(1-k)+k*.16*s,0).rx(k*Math.PI/2).rz(Math.sin(cl(e/.3)*Math.PI)*.15)}
+  else if(st==='front'){const k=bn((e-.1)/.6);MS.t(0,Math.sin(cl(e/.15)*Math.PI)*.08*s+k*.3*s,0).rx(-k*Math.PI/2*.92)}
+  else if(st==='flip'){const k=bn(e/.5);MS.t(0,Math.sin(cl(e/.5)*Math.PI)*.5*s+k*.35*s,0).rz(k*Math.PI)}
+  else if(st==='pile'){const k=eo(e/.42);MS.t(0,0,0).rz(k*.35).s(1+k*.55,1-k*.8,1+k*.55)}
+  else if(st==='fade'){const k=eo(e/MDEAD);MS.t(0,k*1.6*s,0).ry(k*7).s(Math.max(.02,1-k),Math.max(.02,1-k),Math.max(.02,1-k))}
+  else if(st==='slump'){const k=eo(e/1.3);MS.t(0,-k*.22*s,0).rz(k*.42).rx(k*.12)}}
 
 // ================= visible armor: a distinct look for plate, mail, leather and cloth =================
 // o.gear = {m: material, q:[7 qualities or -1], v:[7 variants 0-2], f: faction, k: class}
@@ -1352,6 +1365,17 @@ Object.assign(ITEMS,{meat:{n:'Raw Meat',sell:2,d:'From beasts. Cook it.'},prime:
   food4:{n:'Dragon Feast',sell:60,food:{heal:1,dur:10,fed:'feast'},d:'Restores all your health over 10 seconds. Well Fed: +5% damage and +8% health for 10 minutes.'}});
 const COOK=[{n:'Roasted Meat',req:1,mats:{meat:1},out:['food1',1]},{n:'Hunter\u2019s Stew',req:60,mats:{meat:2,peace:1},out:['food2',1]},{n:'Spiced Steak',req:150,mats:{prime:2,sungrass:1},out:['food3',1]},{n:'Dragon Feast',req:250,mats:{prime:3,scale:1},out:['food4',2]}];
 const FOODS=['food4','food3','food2','food1'];
+// ---- group heals (update 6) ----
+Object.assign(ABIL,{
+  prayer:{n:'Prayer of Healing',cost:30,cd:10,k:'groupheal',m:.7,r:30,d:'Heal yourself and every ally near you.'},
+  chainheal:{n:'Chain Heal',cost:26,cd:5,k:'chainheal',m:.95,jumps:3,d:'Heal your target, then up to 3 hurt allies near them.'},
+  tranq:{n:'Tranquility',cost:34,cd:18,k:'grouphot',m:1.7,dur:8,r:30,d:'Heal yourself and every ally near you over 8 seconds.'}});
+Object.assign(ABICON,{prayer:['cross','#8a7a2a','#fff3b0'],chainheal:['bolt','#0a4a3a','#8affc8'],tranq:['leaf','#1a5a2a','#c8ff8a']});
+SPECS.cleric[0].ab=['heal','prayer','shield'];SPECS.shaman[1].ab=['wave','chainheal','riptide'];SPECS.druid[2].ab=['regrowth','tranq','rejuv'];
+for(const id of['heal','wave','riptide','regrowth','rejuv','renew','shield'])ABIL[id].d=(ABIL[id].d||'')+' Works on your friendly target, or on you.';
+// ---- tank AoE taunts (update 6) ----
+for(const[id,r]of[['consecrate',8],['quake',8],['swipe',7],['bboil',8]]){Object.assign(ABIL[id],{threat:1,taunt:6,r:Math.max(ABIL[id].r,r)});ABIL[id].d=ABIL[id].d.replace(/ and holds? their attention\.?|\.$/,'')+'. Taunts every enemy hit: they attack you for 6 seconds.'}
+ABIL.taunt.r=12;ABIL.taunt.d='Taunt every enemy within 12 yards: they attack you instead of your friends, and you take 20% less damage for 6 seconds.';
 
 // ================= state =================
 let P=null,G={sta:0,str:0,agi:0,int:0,arm:0,pvp:0,dmg:3},mobs=[],bots=[],projs=[],parts=[],texts=[],decor=[],target=null,hoverE=null,edits=new Map(),INST=null,QUEUE=null;
@@ -1435,14 +1459,14 @@ const eRad=e=>e.mob?MOBS[e.t].r*(MOBS[e.t].s||1):.45;
 const eName=e=>e.mob?MOBS[e.t].n:e.name;
 function hitEnemy(e,dmg,noCrit){const crit=!noCrit&&Math.random()<critCh();let v=dmg*(crit?1.6:1)*(.9+Math.random()*.2);if(!e.mob)v*=1+pvpPow();v=Math.max(1,Math.round(v));
   const c=eCenter(e);floatTxt(c[0],c[1]+1.2,c[2],crit?v+'!':''+v,crit?'#ffd34d':'#ffffff');puff(c[0],c[1],c[2],'#ff5a3a',5,3,.4,{e:.6});
-  combatT=6;if(cls().res==='rage'||cls().res==='runic')P.res=Math.min(100,P.res+9);{const L=TM('leech');if(L>0&&!dead)P.hp=Math.min(maxHp(),P.hp+v*L)}P.buffs.meld=0;
+  combatT=6;if(e.mob&&roleOf()==='tank'){e.tauntT=Math.max(e.tauntT||0,3);e.tgt=P;if(e.state==='idle')e.state='chase'}if(cls().res==='rage'||cls().res==='runic')P.res=Math.min(100,P.res+9);{const L=TM('leech');if(L>0&&!dead)P.hp=Math.min(maxHp(),P.hp+v*L)}P.buffs.meld=0;
   if(e.mob)hurtMob(e,v,P);else if(e.bot){hurtBot(e,v,P);pvpT=10}else hitPeer(e,v);target=e}
 function hurtMob(m,v,src){if(m.dead)return;m.hp-=v;m.flash=.15;if(src&&(!m.tgt||m.tgt.dead))m.tgt=src;
   if(m.t==='wyrm'&&(m.state==='sleep'||m.state==='walkin'||m.state==='wake'||m.state==='walkout'||m.state==='land')){m.state='fight';m.cave=inLair(m.x,m.y,m.z);m.stT=0;chat('Vaelgrim wakes with a furious roar!','pvp')}
   else if(m.t==='wyrm'&&(m.state==='fly'||m.state==='takeoff'||m.state==='flyhome')){m.state='dive';m.stT=0}else if(m.state!=='chase'&&m.t!=='wyrm'){m.state='chase';packAggro(m)}
   if(m.hp<=0)killMob(m)}
 function packAggro(m){const r=m.lvl<=5?4:8;let n=m.lvl<=5?1:3;for(const o of mobs){if(n<=0)break;if(o!==m&&!o.dead&&o.t===m.t&&o.state==='idle'&&Math.hypot(o.x-m.x,o.z-m.z)<r){o.state='chase';o.tgt=m.tgt;n--}}}
-function killMob(m){const T=MOBS[m.t];m.dead=true;m.deadT=1.2;m.corpse=T.skin?30:0;m.skinned=false;m.resp=INST?1e9:T.boss?300:30+Math.random()*12;m.hp=0;m.atkT=0;m.dots=[];
+function killMob(m){const T=MOBS[m.t];m.dead=true;m.deadT=MDEAD;deathFx(m);m.corpse=T.skin?30:0;m.skinned=false;m.resp=INST?1e9:T.boss?300:30+Math.random()*12;m.hp=0;m.atkT=0;m.dots=[];
   if(T.boss){killWyrm(m);return}
   const diff=m.lvl-P.lvl;let xp=Math.round(mobXP(m.lvl)*clamp(1+.1*diff,.25,1.5)*(T.boss?30:T.dboss?6:1));if(diff<=-8&&!T.boss)xp=0;
   let g=Math.round((2+m.lvl*1.6)*(.7+Math.random()*.6)*(T.boss?60:T.dboss?8:1)*(P.race==='human'?1.1:1));P.gold+=g;P.kills++;
@@ -1485,38 +1509,39 @@ function die(src,pvp){dead=true;deadT=0;useHeld=false;P.riding=false;dropFlag(P)
   exitLock();const lost=pvp?0:Math.floor(P.gold*.05);P.gold-=lost;
   openPanel('You have fallen',`<p>${esc(src||'Something')} got the better of you${lost?`, and you dropped ${lost} gold`:''}.</p><p>Your spirit drifts home to ${esc(capOf(P.f).n)}.</p><div class="row"><button class="btn" data-act="respawn">Return to ${esc(capOf(P.f).n)}</button></div>`,true)}
 function respawn(){dead=false;toSpawn();P.hp=Math.round(maxHp()*.6);if(usesMana())P.res=Math.round(maxRes()*.6);for(const m of mobs)if(m.state==='chase'&&m.tgt===P)m.state='return';closePanel()}
-function aimDir(spd){const o=[P.x,P.y+1.4,P.z];let d=CAM.fwd.slice();
-  if(target&&!target.dead&&!target.dd){const c=eCenter(target),v=[c[0]-o[0],c[1]-o[1],c[2]-o[2]],l=Math.hypot(...v);if(l<45)d=v.map(x=>x/l)}
+function aimDir(spd){const o=[P.x,P.y+1.4,P.z];let d=CAM.fwd.slice();const T=foe&&!foe.dead&&!foe.dd&&!isFriendly(foe)?foe:(target&&!isFriendly(target)&&!target.dead&&!target.dd?target:null);
+  if(T){const c=eCenter(T),v=[c[0]-o[0],c[1]-o[1],c[2]-o[2]],l=Math.hypot(...v);if(l<45)d=v.map(x=>x/l)}
   else if(!fpMode){const h=rayVox(CAM.eye,CAM.fwd,80),far=h?h.t:60,pt=[CAM.eye[0]+CAM.fwd[0]*far,CAM.eye[1]+CAM.fwd[1]*far,CAM.eye[2]+CAM.fwd[2]*far],v=[pt[0]-o[0],pt[1]-o[1],pt[2]-o[2]],l=Math.hypot(...v);d=v.map(x=>x/l)}
   return{o:[o[0]+d[0]*.5,o[1]+d[1]*.5,o[2]+d[2]*.5],v:d.map(x=>x*spd)}}
-function shoot(kind,dmg,spd,extra){const a=aimDir(spd);projs.push({kind,x:a.o[0],y:a.o[1],z:a.o[2],vx:a.v[0],vy:a.v[1],vz:a.v[2],dmg,from:'p',life:3,tgt:target&&!target.dead?target:null,...extra});castT=.4;animSeq++;P.riding=false}
+function shoot(kind,dmg,spd,extra){const a=aimDir(spd);projs.push({kind,x:a.o[0],y:a.o[1],z:a.o[2],vx:a.v[0],vy:a.v[1],vz:a.v[2],dmg,from:'p',life:((kind==='arrow'?RNG.ranged:RNG.spell)+3)/spd,tgt:foe&&!foe.dead&&!isFriendly(foe)?foe:(target&&!target.dead&&!isFriendly(target)?target:null),...extra});castT=.4;animSeq++;P.riding=false}
 function meleeSwing(dmg){atkT=1;animSeq++;P.riding=false;let best=null,bd=99;const cand=enemies();
   for(const e of cand){const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz)-eRad(e);if(d>2.3||Math.abs(e.y-P.y)>2.6*(e.mob&&MOBS[e.t].s||1))continue;const da=Math.abs(angDiff(Math.atan2(dz,dx),P.a));if(da>1.05&&d>.6)continue;if(e===target){best=e;break}if(d<bd){bd=d;best=e}}
   if(best)hitEnemy(best,dmg)}
-function softTarget(range){if(target&&!target.dead&&!target.dd&&Math.hypot(target.x-P.x,target.z-P.z)<=range)return target;
-  if(hoverE&&!hoverE.dead&&Math.hypot(hoverE.x-P.x,hoverE.z-P.z)<=range){target=hoverE;return target}
+function softTarget(range){const fr=target&&isFriendly(target);if(target&&!fr&&!target.dead&&!target.dd&&Math.hypot(target.x-P.x,target.z-P.z)<=range)return foe=target;
+  if(hoverE&&!hoverE.dead&&Math.hypot(hoverE.x-P.x,hoverE.z-P.z)<=range){if(!fr)target=hoverE;return foe=hoverE}
   let best=null,bs=1e9;for(const e of enemies()){const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz);if(d>range||Math.abs(e.y-P.y)>8)continue;const da=Math.abs(angDiff(Math.atan2(dz,dx),P.a));if(da>.8&&d>4.5)continue;const sc=d+da*10;if(sc<bs){bs=sc;best=e}}
-  if(best)target=best;return best}
+  if(best&&!fr)target=best;return foe=best}
 function faceTarget(tg,max){if(!tg)return;const dx=tg.x-P.x,dz=tg.z-P.z;if(Math.hypot(dx,dz)<max)P.a=Math.atan2(dz,dx)}
 function useMain(){if(cds.main>0)return;if(INST&&INST.kind==='bg'&&tryFlag())return;
   const k=P.cls;
   if(P.bear){if(padActive)faceTarget(softTarget(5),5);cds.main=.75;meleeSwing(meleeDmg());return}
-  if(k==='ranger'){const tg=softTarget(40);cds.main=(P.buffs.rapid>0?.38:.78);shoot('arrow',rangedDmg()*.75,32);P.res=Math.min(100,P.res+4);return}
+  if(k==='ranger'){const tg=rangedPick(RNG.ranged);if(tg===false)return;cds.main=(P.buffs.rapid>0?.38:.78);shoot('arrow',rangedDmg()*.75,32);P.res=Math.min(100,P.res+4);return}
   const cost={mage:3,druid:4,warlock:4}[k];
-  if(cost){softTarget(35);if(P.res<cost){say('Not enough mana.');return}P.res-=cost;cds.main=k==='mage'?.55:.62;shoot(k==='mage'?'arcane':k==='druid'?'nature':'shadow',spellPow()*(k==='mage'?.55:.62),k==='warlock'?18:21);return}
+  if(cost){if(rangedPick(RNG.spell)===false)return;if(P.res<cost){say('Not enough mana.');return}P.res-=cost;cds.main=k==='mage'?.55:.62;shoot(k==='mage'?'arcane':k==='druid'?'nature':'shadow',spellPow()*(k==='mage'?.55:.62),k==='warlock'?18:21);return}
   const tg=softTarget(padActive?6:3.5);if(padActive)faceTarget(tg,5);
+  {const h=hostileTgt();if(h&&target===h&&edist(h)>RNG.melee+.6&&edist(h)<40&&!enemies().some(e=>edist(e)<2.4))oorSay(0,true)}
   cds.main=k==='warrior'?.65:k==='reaper'?.7:.72;meleeSwing(meleeDmg())}
-function needTarget(r){const t=softTarget(r);if(!t){say(padActive?'No enemy in front of you. Face one, or press LT to pick a target.':'You need a target. Press Tab or click an enemy.');return null}return t}
+function needTarget(r,mel){const h=hostileTgt();if(h&&edist(h)>r){const t2=softTarget(r);if(t2&&t2!==h&&edist(t2)<=r)return t2;oorSay(r,mel);return null}const t=softTarget(r);if(!t){say(padActive?'No enemy in front of you. Face one, or press LT to pick a target.':'You need a target. Press Tab or click an enemy.');return null}return t}
 function abCost(A){return Math.round(A.cost*(1-TM('cost')))}
 function useAbility(slot){if(!started||dead)return;const id=abList()[slot],A=ABIL[id],key='a'+(slot+1);if(!A||cds[key]>0)return;
   if(A.k==='form'&&P.bear){P.bear=false;const fr=P.hp/maxHp();P.hp=Math.round(maxHp()*fr);cds[key]=1.5;puff(P.x,P.y+1,P.z,'#7aff6a',20,2,.6);return}
   if(P.bear&&A.k!=='form'&&!A.needBear&&A.k!=='selfheal'){P.bear=false}
   if(A.needBear&&!P.bear){say('Shift into Bear Form first.');return}
   const cost=abCost(A);if(P.res<cost){say(cls().res==='rage'?'Not enough rage. Hit things to build it.':cls().res==='runic'?'Not enough runic power. Hit things to build it.':cls().res==='focus'?'Not enough focus. Wait a moment.':'Not enough mana.');return}
-  if((A.k==='heal'||A.k==='healhot')&&P.hp>=maxHp()){say('You are already at full health.');return}
+  const isH=['heal','healhot','hot','shield','chainheal'].includes(A.k),ht=isH?healTarget():null;if(isH&&!ht){oorSay(RNG.heal);return}if((A.k==='heal'||A.k==='healhot')&&hpFrac(ht)>=.999){say(ht===P?'You are already at full health.':`${ht.name} is at full health.`);return}
   let tg=null;const needs=['dot','drain','cc','grip','aoeTarget','strike'].includes(A.k);
-  if(needs){tg=needTarget(A.k==='strike'?(padActive?6:4):A.k==='grip'?30:38);if(!tg)return;if(A.k==='strike'){faceTarget(tg,6);if(Math.hypot(tg.x-P.x,tg.z-P.z)-eRad(tg)>2.6){say('Too far away. Get closer.');return}}}
-  else if(A.k==='bolt'||A.k==='multi')softTarget(40);
+  if(needs){const R=abRange(A);tg=needTarget(A.k==='strike'?(padActive?6:4):R,A.k==='strike');if(!tg)return;if(A.k==='strike'){faceTarget(tg,6);if(edist(tg)>RNG.melee){oorSay(0,true);return}}else if(edist(tg)>R){oorSay(R);return}}
+  else if(A.k==='bolt'||A.k==='multi'){if(rangedPick(abRange(A))===false)return}
   P.res-=cost;cds[key]=A.cd*(1-TM('cdr'));P.riding=false;combatT=Math.max(combatT,2);P.buffs.meld=0;
   const pw=A.phys?rangedDmg():(cls().mel&&!cls().spl&&!A.pk?meleeDmg():spellPow());
   const sp=A.phys?rangedDmg():spellPow(),hl=healAmt();
@@ -1526,24 +1551,28 @@ function useAbility(slot){if(!started||dead)return;const id=abList()[slot],A=ABI
   case'taunt':P.buffs.taunt=6;for(const m of mobs)if(!m.dead&&Math.hypot(m.x-P.x,m.z-P.z)<A.r){m.tgt=P;m.state='chase';m.tauntT=6}for(const b of bots)if(!b.dead&&b.team!==P.f&&Math.hypot(b.x-P.x,b.z-P.z)<A.r)b.tgt=P;floatTxt(P.x,P.y+2.3,P.z,'Taunt!','#ffb060');ring(P.x,P.y+.3,P.z,A.r*.6,'#ffb060',30,4);break;
   case'bolt':shoot(A.pk,(A.phys?rangedDmg():spellPow())*A.m,A.spd,{chain:A.chain||0,slow:A.slow||0});break;
   case'nova':castT=.4;animSeq++;for(const e of enemies()){const d=Math.hypot(e.x-P.x,e.z-P.z);if(d<A.r&&Math.abs(e.y-P.y)<3){hitEnemy(e,spellPow()*A.m);e.frozen=A.freeze}}ring(P.x,P.y+.3,P.z,A.r,'#9fe8ff',40,9);break;
-  case'heal':{castT=.4;const v=Math.round(hl*A.m);P.hp=Math.min(maxHp(),P.hp+v);floatTxt(P.x,P.y+2.1,P.z,'+'+v,'#7dff8a');puff(P.x,P.y+1,P.z,A.fx||'#7dff8a',24,1.5,1,{g:2,up:1.5});break}
-  case'hot':castT=.4;P.hots.push({amt:hl*A.m,left:A.dur,dur:A.dur,c:'#7aff6a'});puff(P.x,P.y+1,P.z,'#9aff6a',16,1.2,.8,{g:2,up:1});break;
-  case'healhot':{castT=.4;const v=Math.round(hl*A.m);P.hp=Math.min(maxHp(),P.hp+v);floatTxt(P.x,P.y+2.1,P.z,'+'+v,'#7dff8a');P.hots.push({amt:hl*A.hm,left:A.dur,dur:A.dur,c:'#7aff6a'});puff(P.x,P.y+1,P.z,'#6ac8ff',20,1.5,1,{g:2,up:1.5});break}
+  case'heal':{castT=.4;const v=Math.round(hl*A.m);healUnit(ht,v,'h');if(ht===P)puff(P.x,P.y+1,P.z,A.fx||'#7dff8a',24,1.5,1,{g:2,up:1.5});break}
+  case'hot':castT=.4;healUnit(ht,hl*A.m,'o',A.dur);if(ht===P)puff(P.x,P.y+1,P.z,'#9aff6a',16,1.2,.8,{g:2,up:1});break;
+  case'healhot':{castT=.4;healUnit(ht,hl*A.m,'h');healUnit(ht,hl*A.hm,'o',A.dur);if(ht===P)puff(P.x,P.y+1,P.z,'#6ac8ff',20,1.5,1,{g:2,up:1.5});break}
+  case'groupheal':{castT=.4;animSeq++;for(const u of allies(A.r))if(hpFrac(u)<.999||u===P)healUnit(u,hl*A.m,'h');ring(P.x,P.y+.3,P.z,A.r*.3,'#fff3b0',36,6,true);break}
+  case'grouphot':{castT=.4;animSeq++;for(const u of allies(A.r))healUnit(u,hl*A.m,'o',A.dur);ring(P.x,P.y+.3,P.z,A.r*.3,'#c8ff8a',36,6,true);break}
+  case'chainheal':{castT=.4;animSeq++;let cur=ht;const done=[cur];healUnit(cur,hl*A.m,'h');for(let j=0;j<A.jumps;j++){const nx=allies(45).filter(u=>!done.includes(u)&&hpFrac(u)<.999&&Math.hypot(u.x-cur.x,u.z-cur.z)<14).sort((a,b)=>hpFrac(a)-hpFrac(b))[0];if(!nx)break;beam(eCenter(cur),eCenter(nx),'#8affc8');healUnit(nx,hl*A.m*(.8-j*.12),'h');done.push(nx);cur=nx}break}
   case'form':P.bear=true;{const fr=P.hp/maxHp();P.hp=Math.round(maxHp()*fr)}puff(P.x,P.y+1,P.z,'#7aff6a',24,2,.7);chat('You shift into Bear Form. Use it again to shift back.','sys');break;
   case'dot':castT=.4;animSeq++;if(tg.mob||tg.bot){tg.dots=tg.dots||[];tg.dots.push({dmg:sp*A.m*(1+TM('dot')),left:A.dur,dur:A.dur,iv:1.5,t:0});floatTxt(tg.x,tg.y+2.4,tg.z,A.txt,A.c)}else hitEnemy(tg,sp*A.m*.75);if(A.burst)hitEnemy(tg,sp*A.burst);beam([P.x,P.y+1.4,P.z],eCenter(tg),A.c);break;
   case'drain':castT=.4;animSeq++;P.chan={tg,left:A.dur,dur:A.dur,tick:0,m:A.m,n:A.n,x:P.x,z:P.z};break;
-  case'shield':{castT=.4;const v=Math.round((40+P.lvl*16)*(cls().heal||1)*(1+TM('heal'))*A.m);P.buffs.shield=15;P.absorb=v;floatTxt(P.x,P.y+2.3,P.z,'Bubble '+v,'#fff3b0');puff(P.x,P.y+1,P.z,'#fff3b0',30,1.6,1);break}
+  case'shield':{castT=.4;const v=Math.round((40+P.lvl*16)*(cls().heal||1)*(1+TM('heal'))*A.m);healUnit(ht,v,'s');if(ht===P){floatTxt(P.x,P.y+2.3,P.z,'Bubble '+v,'#fff3b0');puff(P.x,P.y+1,P.z,'#fff3b0',30,1.6,1)}break}
   case'strike':{atkT=1;animSeq++;const v0=(cls().res==='mana'&&!cls().mel?spellPow():meleeDmg())*A.m;hitEnemy(tg,v0);if(A.heal){const h=Math.round(v0*A.heal*.6);P.hp=Math.min(maxHp(),P.hp+h);floatTxt(P.x,P.y+2.1,P.z,'+'+h,'#7dff8a')}if(A.threat&&tg.mob){tg.tgt=P;tg.state='chase';tg.tauntT=3}break}
   case'aoeTarget':{castT=.4;animSeq++;const c=[tg.x,tg.y,tg.z];for(const e of enemies()){if(Math.hypot(e.x-c[0],e.z-c[2])<A.r&&Math.abs(e.y-c[1])<4){hitEnemy(e,sp*A.m);if(A.freeze)e.frozen=A.freeze}}ring(c[0],c[1]+.3,c[2],A.r,A.c,40,2,true);break}
-  case'aoeSelf':{atkT=1;animSeq++;spinT=A.k==='aoeSelf'&&cls().mel?.5:0;const pwr=cls().res==='mana'&&!cls().mel?spellPow():meleeDmg();for(const e of enemies()){const d=Math.hypot(e.x-P.x,e.z-P.z)-eRad(e);if(d<A.r&&Math.abs(e.y-P.y)<3){hitEnemy(e,pwr*A.m);if(A.freeze)e.frozen=A.freeze;if(A.threat&&e.mob){e.tgt=P;e.state='chase';e.tauntT=4}}}ring(P.x,P.y+.3,P.z,A.r,A.c,40,3,true);break}
+  case'aoeSelf':{atkT=1;animSeq++;spinT=A.k==='aoeSelf'&&cls().mel?.5:0;const pwr=cls().res==='mana'&&!cls().mel?spellPow():meleeDmg();for(const e of enemies()){const d=Math.hypot(e.x-P.x,e.z-P.z)-eRad(e);if(d<A.r&&Math.abs(e.y-P.y)<3){hitEnemy(e,pwr*A.m);if(A.freeze)e.frozen=A.freeze;if(A.threat&&e.mob){e.tgt=P;e.state='chase';e.tauntT=A.taunt||4}else if(A.threat&&e.bot)e.tgt=P}}if(A.taunt){floatTxt(P.x,P.y+2.4,P.z,'Taunt!','#ffb060');P.buffs.taunt=Math.max(P.buffs.taunt||0,3)}ring(P.x,P.y+.3,P.z,A.r,A.c,40,3,true);break}
   case'selfheal':{const v=Math.round(maxHp()*A.m);P.hp=Math.min(maxHp(),P.hp+v);floatTxt(P.x,P.y+2.1,P.z,'+'+v,'#7dff8a');if(A.buff)P.buffs[A.buff]=A.dur;puff(P.x,P.y+1,P.z,'#ff8a9a',20,1.5,.8,{g:2,up:1});break}
   case'cc':castT=.4;animSeq++;tg.frozen=A.dur;if(tg.bot)tg.stun=A.dur;floatTxt(tg.x,tg.y+2.4,tg.z,A.txt,A.c);beam([P.x,P.y+1.4,P.z],eCenter(tg),A.c);break;
   case'grip':{castT=.4;animSeq++;const a=Math.atan2(tg.z-P.z,tg.x-P.x);beam(eCenter(tg),[P.x,P.y+1.4,P.z],'#9ad0ff');if(tg.mob||tg.bot){const nx=P.x+Math.cos(a)*1.8,nz=P.z+Math.sin(a)*1.8;tg.x=nx;tg.z=nz;tg.y=groundAt(nx,nz,P.y+3);if(tg.mob){tg.tgt=P;tg.state='chase';tg.tauntT=4}else tg.tgt=P}floatTxt(tg.x,tg.y+2.4,tg.z,'Death Grip','#9ad0ff');break}
-  case'multi':{castT=.4;animSeq++;const L=enemies().filter(e=>{const d=Math.hypot(e.x-P.x,e.z-P.z);return d<36&&Math.abs(angDiff(Math.atan2(e.z-P.z,e.x-P.x),P.a))<.9}).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z)).slice(0,3);
-    if(!L.length){shoot('arrow',rangedDmg()*A.m,32);break}for(const e of L){const o=[P.x,P.y+1.4,P.z],c=eCenter(e),v=[c[0]-o[0],c[1]-o[1],c[2]-o[2]],l=Math.hypot(...v);projs.push({kind:'arrow',x:o[0],y:o[1],z:o[2],vx:v[0]/l*32,vy:v[1]/l*32,vz:v[2]/l*32,dmg:rangedDmg()*A.m,from:'p',life:2,tgt:e})}break}
+  case'multi':{castT=.4;animSeq++;const L=enemies().filter(e=>{const d=edist(e);return d<RNG.ranged&&Math.abs(angDiff(Math.atan2(e.z-P.z,e.x-P.x),P.a))<.9}).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z)).slice(0,3);
+    if(!L.length){shoot('arrow',rangedDmg()*A.m,32);break}for(const e of L){const o=[P.x,P.y+1.4,P.z],c=eCenter(e),v=[c[0]-o[0],c[1]-o[1],c[2]-o[2]],l=Math.hypot(...v);projs.push({kind:'arrow',x:o[0],y:o[1],z:o[2],vx:v[0]/l*32,vy:v[1]/l*32,vz:v[2]/l*32,dmg:rangedDmg()*A.m,from:'p',life:(RNG.ranged+3)/32,tgt:e})}break}
   }}
 function ring(x,y,z,r,c,n,spd,ground){for(let k=0;k<n;k++){const a=k/n*6.283;parts.push({x:x+Math.cos(a)*(ground?r*.9:.4),y,z:z+Math.sin(a)*(ground?r*.9:.4),vx:Math.cos(a)*spd,vy:ground?1.2:.4,vz:Math.sin(a)*spd,life:.55,max:.55,c:col(c),s:.16,e:.8,g:0})}}
 function updChan(dt){const C=P.chan;if(!C)return;const tg=C.tg;if(dead||!tg||tg.dead||tg.dd||Math.hypot(tg.x-P.x,tg.z-P.z)>40||Math.hypot(P.x-C.x,P.z-C.z)>.6){P.chan=null;return}
+  if(Math.hypot(tg.x-P.x,tg.z-P.z)>RNG.spell+6){P.chan=null;say('Drain Life broke: target out of range.');return}
   C.left-=dt;C.tick-=dt;castT=.2;if(C.tick<=0){C.tick=.5;const v=spellPow()*C.m*(1+TM('dot'));hitEnemy(tg,v,true);const h=Math.round(v);P.hp=Math.min(maxHp(),P.hp+h);floatTxt(P.x,P.y+2.1,P.z,'+'+h,'#7dff8a');beam(eCenter(tg),[P.x,P.y+1.4,P.z],'#6aff4a')}
   if(C.left<=0)P.chan=null}
 function useRacial(){if(!started||dead)return;if(cds.rac>0){say(`${race().act.n} is not ready yet.`);return}const R=race();cds.rac=R.act.cd;P.riding=false;
@@ -1562,7 +1591,8 @@ function bestFood(){if(!P)return null;for(const f of FOODS)if(P.inv[f]>0)return 
 function eat(id){if(!started||dead)return;const F=ITEMS[id]&&ITEMS[id].food;if(!F)return;if(cds.food>0){say('You are still full. Wait a moment.');return}if(!takeItem(id))return;cds.food=20;
   P.hots.push({amt:maxHp()*F.heal,left:F.dur,dur:F.dur,c:'#ffd08a'});if(F.fed==='fed'||F.fed==='feast')P.buffs.fed=600;if(F.fed==='fedhp'||F.fed==='feast')P.buffs.fedhp=600;
   chat(`You eat the ${ITEMS[id].n}.${F.fed?' Well Fed!':''}`,'sys');puff(P.x,P.y+1.3,P.z,'#ffd08a',14,1,.7,{g:2,up:1});hotSig=''}
-function cycleTarget(){const L=enemies().filter(e=>Math.hypot(e.x-P.x,e.z-P.z)<35).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z));if(!L.length){target=null;return}const i=L.indexOf(target);target=L[(i+1)%L.length]}
+const healerish=()=>roleOf()==='heal'||(!specOf()&&['cleric','shaman','druid'].includes(P.cls));
+function cycleTarget(friendly){if(friendly===undefined&&healerish()&&allies(40).length<2)friendly=false;if(friendly||(friendly===undefined&&healerish())){cycleFriendly();return}const L=enemies().filter(e=>Math.hypot(e.x-P.x,e.z-P.z)<35).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z));if(!L.length){target=null;return}const i=L.indexOf(target);target=L[(i+1)%L.length]}
 
 // ================= quests =================
 const QIDX={};
@@ -1591,7 +1621,7 @@ function gather(n){const N=NODES[n.k];if(P.profs[N.p]===undefined){say(`You need
 function skin(m){const T=MOBS[m.t];if(m.noloot){say('You already looted Vaelgrim. Nothing to skin until your loot is ready again.');return}if(P.profs.skinning===undefined){say('You need Skinning to do that. Learn it from your Craftmaster.');return}
   if(T.skin==='dragon'&&P.lvl<50){say('Only heroes of level 50 or higher can skin a dragon.');return}
   const req=T.skin==='dragon'?1:clamp((m.lvl-10)*5,1,300);if(P.profs.skinning<req){say(`Requires Skinning ${req}.`);return}
-  startCast('Skinning '+T.n,T.skin==='dragon'?4:1.6,()=>{if(m.skinned)return;m.skinned=true;m.corpse=Math.min(m.corpse,2);
+  startCast('Skinning '+T.n,T.skin==='dragon'?4:1.6,()=>{if(m.skinned)return;m.skinned=true;m.body=1.2;m.corpse=Math.min(m.corpse,2);
     if(T.skin==='dragon'){addItem('dragonhide');addItem('tleather',5);chat("You carve Vaelgrim's Dragonhide from the wyrm! (Legendary material)",'q5');toast('Legendary material!')}
     else{const tier=Math.min(3,Math.floor(m.lvl/15)),amt=1+(Math.random()<.5?1:0);if(addItem(LTIER[tier],amt))chat(`You skin ${amt} \u00d7 ${ITEMS[LTIER[tier]].n}.`,'loot')}skillUp('skinning',req)})}
 function profAbility(i){if(!started||dead)return;const k=Object.keys(P.profs).filter(x=>!PROFS[x].side)[i];if(!k){say('Learn a profession from your Craftmaster to unlock this slot.');return}const key='pf'+i;if(cds[key]>0){say(`${PROFS[k].act.n} is not ready yet.`);return}cds[key]=PROFS[k].act.cd;
@@ -1630,7 +1660,7 @@ function strikeTarget(m,tg,dmg,src){if(tg===P)hitPlayer(dmg,src);else hurtBot(tg
 function updMobs(dt,t){const cands=mobCands();
   for(const m of mobs){const T=MOBS[m.t];m.flash=Math.max(0,m.flash-dt);
     if(m.t==='wyrm'){updWyrm(m,dt,t);continue}
-    if(m.dead){m.deadT=Math.max(0,m.deadT-dt);m.resp-=dt;if(m.resp<=0&&Math.hypot(m.hx-P.x,m.hz-P.z)>16)Object.assign(m,mkMob(m.t,m.hx,m.hy,m.hz,m.lvl));continue}
+    if(m.dead){if(m.deadT>0)deathTick(m,dt);m.deadT=Math.max(0,m.deadT-dt);m.resp-=dt;if(m.resp<=0&&Math.hypot(m.hx-P.x,m.hz-P.z)>16)Object.assign(m,mkMob(m.t,m.hx,m.hy,m.hz,m.lvl));continue}
     tickDots(m,dt);if(m.dead)continue;
     if(Math.hypot(P.x-m.x,P.z-m.z)>70){m.moving=0;continue}
     m.cd-=dt;m.moving=0;
@@ -1663,7 +1693,7 @@ function wyrmFly(m,tx,ty,tz,spd,dt){const dx=tx-m.x,dz=tz-m.z,dh=Math.hypot(dx,d
 function wyrmShoot(m,sp,dmg){const h=m.headM,o=h?[h[12],h[13],h[14]]:[m.x,m.y+3,m.z],v=[P.x-o[0],P.y+1-o[1],P.z-o[2]],l=Math.hypot(...v);projs.push({kind:'dfire',x:o[0],y:o[1],z:o[2],vx:v[0]/l*sp,vy:v[1]/l*sp,vz:v[2]/l*sp,dmg,from:'m',src:MOBS.wyrm.n,life:4})}
 const inLair=(x,y,z)=>!INST&&zoneAt(x,z)===7&&y<20;
 function updWyrm(m,dt,t){const T=MOBS.wyrm;
-  if(m.dead){m.deadT=Math.max(0,m.deadT-dt);m.resp-=dt;if(m.resp<=0){Object.assign(m,mkMob('wyrm',LAIR.x,LAIR.y,LAIR.z,63));m.state='sleep'}return}
+  if(m.dead){if(m.deadT>0)deathTick(m,dt);m.deadT=Math.max(0,m.deadT-dt);m.resp-=dt;if(m.resp<=0){Object.assign(m,mkMob('wyrm',LAIR.x,LAIR.y,LAIR.z,63));m.state='sleep'}return}
   tickDots(m,dt);if(m.dead)return;
   const dx=P.x-m.x,dz=P.z-m.z,d=Math.hypot(dx,dz),d3=Math.hypot(dx,P.y-m.y,dz),night=isNight(),pOk=!dead&&!inTown(P.x,P.z)&&!(P.buffs.meld>0),pCave=pOk&&inLair(P.x,P.y,P.z);m.moving=0;m.biteCd-=dt;m.breathCd-=dt;m.fireCd-=dt;m.stT+=dt;
   if(m.frozen>0){m.frozen-=dt;return}
@@ -1712,6 +1742,42 @@ function updProjs(dt){for(const p of projs){p.life-=dt;
 function boom(p,hitE){p.life=0;puff(p.x,p.y,p.z,PROJC[p.kind],p.kind==='fire'||p.kind==='dfire'?22:10,p.kind==='fire'?4:2.5,.5);
   if(p.kind==='fire'&&p.from==='p')for(const e of enemies())if(e!==hitE&&Math.hypot(e.x-p.x,e.z-p.z)<2.6)hitEnemy(e,p.dmg*.5)}
 function updParts(dt){for(const q of parts){q.life-=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt}if(parts.length>1500)parts.splice(0,parts.length-1500);parts=parts.filter(q=>q.life>0)}
+// ================= friendly targets + healing others =================
+let foe=null,oorT=0;
+const RNG={melee:2.6,spell:20,ranged:24,heal:25};
+function abRange(A){if(!A)return 0;const k=A.k;if(k==='strike')return RNG.melee;if(['heal','hot','healhot','shield','chainheal'].includes(k))return RNG.heal;if(k==='bolt'||k==='multi')return A.phys||A.pk==='arrow'?RNG.ranged:RNG.spell;if(['dot','drain','cc','grip','aoeTarget'].includes(k))return RNG.spell;return 0}
+function mainRange(){if(P.bear)return RNG.melee;return P.cls==='ranger'?RNG.ranged:['mage','druid','warlock'].includes(P.cls)?RNG.spell:RNG.melee}
+const hostileTgt=()=>target&&!isFriendly(target)&&!target.dead&&!target.dd?target:null;
+const edist=e=>Math.hypot(e.x-P.x,e.z-P.z)-(e.mob||e.bot?eRad(e):.4);
+function oorSay(r,melee){if(oorT>0)return;oorT=1.2;say(melee?'Too far away. Get right next to your target.':`Out of range. Move within ${r} yards of your target.`)}
+// pick an enemy for a ranged attack inside range r; refuses a far target when nothing else is close
+function rangedPick(r){const h=hostileTgt();if(h&&edist(h)<=r)return foe=h;const t=softTarget(r);if(t&&edist(t)<=r)return t;if(h){oorSay(r);return false}return null}
+const isFriendly=e=>!!e&&(e===P||(e.bot&&e.team===P.f)||(e.peer!==undefined&&!e.mob&&!e.bot&&e.f===P.f));
+function allies(r){const L=[P],R=r||45;for(const o of peers.values())if(!o.away&&!INST&&!o.dd&&o.f===P.f&&Math.hypot(o.x-P.x,o.z-P.z)<R)L.push(o);for(const b of bots)if(!b.dead&&b.team===P.f&&Math.hypot(b.x-P.x,b.z-P.z)<R)L.push(b);return L}
+const hpFrac=u=>u===P?P.hp/maxHp():u.bot?u.hp/u.maxhp:(u.h!==undefined?u.h:1);
+function cycleFriendly(){const L=allies(40).sort((a,b)=>hpFrac(a)-hpFrac(b)||((b.peer&&P.party&&b.pt===P.party.id)?1:0)-((a.peer&&P.party&&a.pt===P.party.id)?1:0));if(!L.length)return;const i=L.indexOf(target);target=L[(i+1)%L.length];
+  const n=target===P?'yourself':target.name;floatTxt(target.x,target.y+2.5,target.z,'\u271a','#7dff8a');if(typeof chat==='function'&&target!==P&&hpFrac(target)<.999)say(`Healing target: ${n} (${Math.round(hpFrac(target)*100)}%)`)}
+function healTarget(r){const t=target;if(t&&t!==P&&isFriendly(t)&&!t.dead&&!t.dd)return Math.hypot(t.x-P.x,t.z-P.z)<=(r||RNG.heal)?t:null;return P}
+// kind: h = heal now, o = heal over time, s = absorb shield
+function healUnit(u,amt,kind,dur){amt=Math.round(amt);if(u===P){if(kind==='o')P.hots.push({amt,left:dur,dur,c:'#7aff6a'});else if(kind==='s'){P.absorb=Math.max(P.absorb,amt);P.buffs.shield=15}else{P.hp=Math.min(maxHp(),P.hp+amt);floatTxt(P.x,P.y+2.1,P.z,'+'+amt,'#7dff8a')}return}
+  const c=eCenter(u);beam([P.x,P.y+1.4,P.z],c,kind==='s'?'#fff3b0':'#7dff8a');floatTxt(c[0],c[1]+1.3,c[2],kind==='s'?'Bubble':(kind==='o'?'+':'+')+amt,kind==='s'?'#fff3b0':'#7dff8a');puff(c[0],c[1],c[2],kind==='s'?'#fff3b0':'#9aff6a',12,1.2,.7,{g:2,up:1});
+  if(u.bot){if(kind==='o')(u.hots=u.hots||[]).push({amt,left:dur,dur});else if(kind==='s')u.absorb=Math.max(u.absorb||0,amt);else u.hp=Math.min(u.maxhp,u.hp+amt);return}
+  if(u.peer!==undefined&&net.room){net.seq++;net.heals.push([u.peer,amt,net.seq,kind,dur||0]);if(net.heals.length>6)net.heals.shift();sayPresence(true)}}
+
+// ---- mob death animations (update 6) ----
+const MDEAD=1.5,MDSTYLE={man:'back',wolf:'side',boar:'side',scorp:'flip',golem:'front',skel:'pile',wraith:'fade',wyrm:'slump'};
+const MDCOL={golem:'#8a8478',skel:'#e8e2cc',wraith:'#bfe8ff',scorp:'#c8a060',wyrm:'#ff7a2a'};
+function deathFx(m){const T=MOBS[m.t],s=T.s||1,h=(T.h||1)*s,st=MDSTYLE[T.m]||'side';m.dieA=Math.atan2(m.z-P.z,m.x-P.x);m.landed=0;m.body=T.boss?90:st==='fade'?0:10;m.moving=0;m.flash=.25;
+  puff(m.x,m.y+h*.55,m.z,'#fff6d0',10,2.2,.35);
+  if(st==='fade')puff(m.x,m.y+h*.5,m.z,'#bfe8ff',26,1.2,1.4,{g:-1.2,up:1.6});
+  if(st==='pile')puff(m.x,m.y+h*.6,m.z,'#e8e2cc',14,2.4,.7,{g:9});}
+function deathTick(m,dt){const T=MOBS[m.t],s=T.s||1,st=MDSTYLE[T.m]||'side',e=MDEAD-m.deadT;
+  if(e<.3&&m.dieA!==undefined&&st!=='slump'&&!T.boss){const sp=(.3-e)*7,nx=m.x+Math.cos(m.dieA)*dt*sp,nz=m.z+Math.sin(m.dieA)*dt*sp,gy=groundAt(nx,nz,m.y+1);if(Math.abs(gy-m.y)<.45&&!solidAt(nx,m.y+.5,nz)){m.x=nx;m.z=nz;m.y=gy}}
+  if((st==='side'||st==='flip')&&e>.5&&e<1.3){m.walk+=dt*(st==='flip'?22:15);m.moving=.6*(1.3-e)}else m.moving=0;
+  const land=st==='back'?.62:st==='front'?.7:st==='pile'?.42:st==='slump'?1.2:.55;
+  if(!m.landed&&e>=land&&st!=='fade'){m.landed=1;const r=(T.r||.5)*s;puff(m.x,m.y+.15,m.z,MDCOL[T.m]||'#b8a888',st==='front'||st==='slump'?26:16,1.6+r,.55,{g:3});ring(m.x,m.y+.1,m.z,.6+r,'#cfc2a6',18,2.2,true);
+    if(st==='front')puff(m.x,m.y+.4,m.z,'#6a645a',12,3,.8,{g:12})}
+  if(st==='fade'&&Math.random()<dt*30)parts.push({x:m.x+(Math.random()-.5)*.8*s,y:m.y+Math.random()*1.6*s,z:m.z+(Math.random()-.5)*.8*s,vx:0,vy:1.4,vz:0,life:.8,max:.8,c:col('#bfe8ff'),s:.12,e:1,g:0})}
 
 // ================= AI heroes, battleground, dungeon =================
 function mkBot(o){const L=o.lvl,K=CLASSES[o.cls],races=Object.keys(RACES).filter(r=>RACES[r].f===o.f&&RACES[r].cls.includes(o.cls)),rc=o.race||races[Math.floor(Math.random()*races.length)]||(o.f?'orc':'human');
@@ -1725,7 +1791,7 @@ function botClasses(f){return[...new Set(Object.values(RACES).filter(r=>r.f===f)
 function alliesOf(b){const L=bots.filter(o=>!o.dead&&o.team===b.team);if(!dead&&P.f===b.team)L.push(P);return L}
 function foesOf(b){if(INST.kind==='dun'){const L=[];for(const m of mobs)if(!m.dead&&(m.state==='chase'||m===target||(b.tank&&Math.hypot(m.x-P.x,m.z-P.z)<9&&m.state!=='return')))L.push(m);return L}
   const L=bots.filter(o=>!o.dead&&o.team!==b.team);if(!dead&&P.f!==b.team)L.push(P);return L}
-function hurtBot(b,v,src){if(b.dead)return;b.hp-=v;b.flash=.15;if(src&&src!==b&&!b.tgt)b.tgt=src;if(b.hp<=0)botDie(b,src)}
+function hurtBot(b,v,src){if(b.dead)return;if(b.absorb>0){const a=Math.min(b.absorb,v);b.absorb-=a;v-=a;if(v<=0)return}b.hp-=v;b.flash=.15;if(src&&src!==b&&!b.tgt)b.tgt=src;if(b.hp<=0)botDie(b,src)}
 function botDie(b,src){b.dead=true;b.hp=0;b.rt=INST&&INST.kind==='bg'?8:6;b.dots=[];dropFlag(b);
   if(src===P&&b.team!==P.f){P.honor++;P.kills++;const xp=Math.round(mobXP(b.lvl)*1.2);gainXp(xp);chat(`You defeated ${b.name}! +1 honor, +${xp} XP`,'pvp')}
   else if(INST&&INST.kind==='dun')chat(`${b.name} has fallen! They will return in a moment.`,'bad')}
@@ -1744,6 +1810,7 @@ function botAttack(b,foe){b.a=Math.atan2(foe.z-b.z,foe.x-b.x);
 function updBots(dt){const I=INST;
   for(const b of bots){b.flash=Math.max(0,b.flash-dt);b.atkT=Math.max(0,b.atkT-dt*2.4);b.castT=Math.max(0,b.castT-dt);b.move=0;
     if(b.dead){b.rt-=dt;if(b.rt<=0){b.dead=false;b.hp=b.maxhp;const s=I.kind==='bg'?BGSPAWN[b.team]:{x:P.x-1,z:P.z};b.x=s.x+(Math.random()-.5)*3;b.z=s.z+(Math.random()-.5)*3;b.y=b.ty=I.kind==='bg'?BGY:P.y;b.tgt=null}continue}
+    if(b.hots&&b.hots.length){for(const h of b.hots){b.hp=Math.min(b.maxhp,b.hp+h.amt/h.dur*dt);h.left-=dt}b.hots=b.hots.filter(h=>h.left>0)}
     if(b.stun>0){b.stun-=dt;b.frozen=0;continue}if(b.frozen>0){b.stun=b.frozen;b.frozen=0;continue}
     tickDots(b,dt);if(b.dead)continue;b.cd-=dt;b.hcd-=dt;
     if(b.healer&&b.hcd<=0){const al=alliesOf(b).filter(a=>(a===P?P.hp/maxHp():a.hp/a.maxhp)<.7&&Math.hypot(a.x-b.x,a.z-b.z)<14).sort((p,q)=>(p===P?P.hp/maxHp():p.hp/p.maxhp)-(q===P?P.hp/maxHp():q.hp/q.maxhp))[0];
@@ -2006,9 +2073,10 @@ const isPainted=id=>typeof id==='string'&&!!VICON[id];
 // ================= HUD =================
 const diffCol=(l,boss)=>{if(boss)return'#ff4a3a';const d=l-P.lvl;return d>=3?'#ff4a3a':d===2?'#ff9a3a':d>=-1?'#ffe14a':d>=-6?'#6fdc5a':'#a8a8a8'};
 let hotSig='';
+const rangeTxt=r=>!r?'around you':r<=RNG.melee+.1?'melee range':r+' yards';
 function hotSlots(){const c=cls(),a=abList(),pr=Object.keys(P.profs).filter(k=>!PROFS[k].side),R=race(),rn=RESN[c.res].toLowerCase(),L=[
-  {k:'1',ic:mainIcon(),lab:P.bear?'Maul':c.main}];
-  a.forEach((id,i)=>{const A=ABIL[id];L.push({k:''+(2+i),ic:'ab_'+id,cd:'a'+(i+1),dur:A.cd*(1-TM('cdr')),lab:`${A.n} (${abCost(A)} ${rn}): ${A.d||''}`,cost:abCost(A)})});
+  {k:'1',ic:mainIcon(),lab:(P.bear?'Maul':c.main)+' ('+rangeTxt(mainRange())+')',rg:mainRange()}];
+  a.forEach((id,i)=>{const A=ABIL[id];L.push({k:''+(2+i),ic:'ab_'+id,cd:'a'+(i+1),dur:A.cd*(1-TM('cdr')),lab:`${A.n} (${abCost(A)} ${rn}, ${rangeTxt(abRange(A))}): ${A.d||''}`,cost:abCost(A),rg:abRange(A),heal:['heal','hot','healhot','shield','chainheal'].includes(A.k)})});
   L.push({k:'5',ic:'hpot',cd:'pot',dur:6,n:P.inv.hpot||0,lab:'Health Potion'});
   if(usesMana())L.push({k:'6',ic:'mpot',cd:'pot',dur:6,n:P.inv.mpot||0,lab:'Mana Potion'});
   L.push({k:'7',ic:'race_'+P.race,cd:'rac',dur:R.act.cd,lab:`${R.act.n}: ${R.act.d}`});
@@ -2037,8 +2105,8 @@ function hud(){if(!P||!started)return;buildHotbar();
   $('xpFill').style.width=(P.lvl>=MAXL?100:P.xp/xpNeed(P.lvl)*100)+'%';$('gold').textContent=P.gold+' gold'+(P.tokens?' \u00b7 '+P.tokens+' tokens':'');
   const t=$('target'),tg=target&&!target.dead&&!target.dd?target:null;
   if(tg){t.hidden=false;if(tg.mob){const T=MOBS[tg.t];$('tName').textContent=T.n;t.style.setProperty('--tc',diffCol(tg.lvl,T.boss||T.dboss));$('tLvl').textContent=T.boss?'\u2620 ??':T.dboss?'Boss '+tg.lvl:'Lv '+tg.lvl;$('tFill').style.width=(tg.hp/tg.maxhp*100)+'%';$('tTxt').textContent=`${Math.max(0,Math.ceil(tg.hp))} / ${tg.maxhp}`}
-    else{const hpf=tg.bot?tg.hp/tg.maxhp:tg.h;$('tName').textContent=tg.name;t.style.setProperty('--tc','#ff7a6a');$('tLvl').textContent='Lv '+tg.lvl;$('tFill').style.width=(hpf*100)+'%';$('tTxt').textContent=Math.round(hpf*100)+'% \u00b7 '+FAC[tg.f].short+(tg.bot?' '+CLASSES[tg.cls].n:'')}}else t.hidden=true;
-  const sl=hotSlots();$('hotbar').querySelectorAll('.slot').forEach(el=>{const x=sl.find(s=>s.k===el.dataset.k);if(!x)return;el.classList.toggle('no',!!x.cost&&P.res<x.cost);el.querySelector('em').textContent=x.n!==undefined?x.n:'';const left=x.cd?cds[x.cd]:0;el.querySelector('.cd').style.setProperty('--p',left>0?Math.min(1,left/x.dur):0);const ct=el.querySelector('.cdt');ct.textContent=left>=60?Math.ceil(left/60)+'m':left>=1.5?Math.ceil(left):left>0?left.toFixed(1):'';ct.classList.toggle('soon',left>0&&left<1.5)});
+    else{const hpf=hpFrac(tg),fr=isFriendly(tg);$('tName').textContent=tg===P?P.name+' (you)':tg.name;t.style.setProperty('--tc',fr?'#7dff8a':'#ff7a6a');$('tLvl').textContent='Lv '+tg.lvl;$('tFill').style.width=(hpf*100)+'%';$('tTxt').textContent=Math.round(hpf*100)+'% \u00b7 '+(fr?'Friendly':FAC[tg.f].short)+(tg.bot?' '+CLASSES[tg.cls].n:'')}}else t.hidden=true;
+  const sl=hotSlots();$('hotbar').querySelectorAll('.slot').forEach(el=>{const x=sl.find(s=>s.k===el.dataset.k);if(!x)return;el.classList.toggle('no',!!x.cost&&P.res<x.cost);el.classList.toggle('oor',!!x.rg&&!!(x.heal?(target&&target!==P&&isFriendly(target)&&Math.hypot(target.x-P.x,target.z-P.z)>x.rg):(hostileTgt()&&edist(hostileTgt())>x.rg)));el.querySelector('em').textContent=x.n!==undefined?x.n:'';const left=x.cd?cds[x.cd]:0;el.querySelector('.cd').style.setProperty('--p',left>0?Math.min(1,left/x.dur):0);const ct=el.querySelector('.cdt');ct.textContent=left>=60?Math.ceil(left/60)+'m':left>=1.5?Math.ceil(left):left>0?left.toFixed(1):'';ct.classList.toggle('soon',left>0&&left<1.5)});
   const pr=$('prompt'),touch=document.body.classList.contains('touchUI'),key=padActive?padGlyph('B'):touch?'Tap Talk:':'<kbd>F</kbd>';let ptxt='';
   if(!dead&&!panelOpen){if(INST&&INST.kind==='bg'&&P.flag<0){const fl=INST.flags[1-P.f];if(fl.atHome&&Math.hypot(P.x-fl.home.x,P.z-fl.home.z)<3.6)ptxt=`${key} Take the ${FAC[fl.team].short} flag`}
     if(!ptxt){const n=nearNpc();if(n)ptxt=`${key} Talk to ${esc(n.n)}`}
@@ -2080,7 +2148,8 @@ function interact(){if(dead||!started)return;if(INST&&INST.kind==='bg'&&tryFlag(
   const n=nearNpc();if(n){talkNpc=n;questEvent('talk',n.k);
     if(n.f!==P.f){openPanel(n.n,`<p>${esc(n.n)} glares at you.</p><p>"${esc(ENEMYTALK[n.f][n.k==='shop'?1:0])}"</p><div class="row"><button class="btn alt" data-act="close">Leave</button></div>`);return}
     if(n.k==='cap'||n.k==='scout')openQuests(n);else if(n.k==='shop'){shopTab='buy';openShop()}else if(n.k==='bm'){shopTab='buy';openBM()}else if(n.k==='prof')openTrainer();else talkInn(n);return}
-  const m=nearCorpse();if(m){skin(m);return}const nd=nearNode();if(nd){gather(nd);return}}
+  const m=nearCorpse();if(m){skin(m);return}const nd=nearNode();if(nd){gather(nd);return}
+  let pl=null,pd=4.5;for(const o of peers.values())if(!o.away&&!INST){const d=Math.hypot(o.x-P.x,o.z-P.z);if(d<pd){pd=d;pl=o}}if(pl)openPlayerCard(pl)}
 const qRew=q=>`${q.xp} XP, ${Math.round(q.g*(P.race==='human'?1.1:1))} gold${q.gear?', a piece of gear':''}${q.rew?', 4 Health Potions':''}`;
 const qProg=(q,a)=>a.p>=q.need?'Complete':q.t==='kill'?`${MOBS[q.k].n}: ${a.p}/${q.need}`:q.t==='collect'?`${q.i}: ${a.p}/${q.need}`:q.t==='explore'?`Find ${q.k}`:q.t==='talk'?'Talk to them':`${a.p}/${q.need}`;
 function openQuests(n){n=n||talkNpc;const A=P.quests.a.map(a=>[qById(a.id),a]).filter(x=>x[0]),ready=A.filter(([q,a])=>a.p>=q.need),act=A.filter(([q,a])=>a.p<q.need),av=availQuests().slice(0,6);
@@ -2185,6 +2254,7 @@ $('pBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
     pickleg:()=>{const it=legendary(P.cls,+id);it.u=uid();P.leg=true;P.bag.push(it);chat(`You claim [${it.n}]! Equip it from your bags.`,'q5');toast('Legendary!');closePanel();bagSel='g'+(P.bag.length-1);openBags()},
     save:()=>{save();openMenu()},switch:()=>{save();backToSelect()},fs:()=>{try{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}closePanel()},
     spec:()=>pickSpec(id),tal:()=>{const[r,i]=id.split('|').map(Number);pickTal(r,i)},talreset:()=>{P.tal=[];hotSig='';saveSoon();openTalents()},ctl:()=>{toggleSetting(id);openMenu()},sens:()=>{SET.sens=+id;saveSettings();openMenu()},
+    inspect:()=>inspectPeer(id),tgt:()=>{const o=peers.get(id);if(o)target=o;closePanel()},ptgt:()=>{const o=peers.get(id);if(o)target=o},
     pinv:()=>invParty(id),paccept:acceptParty,pleave:leaveParty,addfrn:()=>{addFriend(id);openSocial()},
     stab:()=>openSocial(id),addfr:()=>{const v=$('frIn').value;addFriend(v);openSocial()},rmfr:()=>{removeFriend(id);openSocial()},ginvn:()=>inviteGuild(id),
     mkguild:()=>createGuild($('gIn').value),ginv:()=>{inviteGuild($('gInv').value);$('gInv').value=''},gleave:()=>{openPanel('Are you sure?',`<p>${P.guild.rank==='Leader'?`Disband <b>&lt;${esc(P.guild.n)}&gt;</b>? Every member loses the guild. This cannot be undone.`:`Leave <b>&lt;${esc(P.guild.n)}&gt;</b>?`}</p><div class="row"><button class="btn" data-act="gleave2" style="background:#a8322a">${P.guild.rank==='Leader'?'Disband':'Leave'}</button><button class="btn alt" data-act="stab:guild">Cancel</button></div>`)},gleave2:()=>{panelKind=null;leaveGuild()},gaccept:acceptGuild}[a]||(()=>{}))()});
@@ -2209,7 +2279,7 @@ addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(k))e.preventDefault();
   keys[k]=true;if(e.repeat)return;
   const dk=/^Digit([0-9])$/.exec(k);if(dk){SLOTACT[dk[1]]();return}
-  const map={KeyF:interact,KeyE:openBags,KeyB:openBags,KeyI:openBags,KeyL:openLog,KeyK:openProfs,KeyG:openGroup,KeyO:()=>openSocial(),KeyN:openTalents,KeyM:openMap,KeyP:togglePvp,KeyV:toggleView,KeyH:toggleRide,Tab:cycleTarget,Escape:openMenu,
+  const map={KeyF:interact,KeyE:openBags,KeyB:openBags,KeyI:openBags,KeyL:openLog,KeyK:openProfs,KeyG:openGroup,KeyO:()=>openSocial(),KeyN:openTalents,KeyM:openMap,KeyP:togglePvp,KeyV:toggleView,KeyH:toggleRide,Tab:()=>cycleTarget(keys.ShiftLeft||keys.ShiftRight?!healerish():undefined),Escape:openMenu,
     Enter:()=>{e.preventDefault();exitLock();$('chatIn').focus();chatDirty=1}};
   if(map[k])map[k]()});
 addEventListener('keyup',e=>{keys[e.code]=false});
@@ -2222,13 +2292,14 @@ view.addEventListener('pointerdown',e=>{if(!started||panelOpen||dead)return;
   if(e.button===0){tryLock();drag={lx:e.clientX,ly:e.clientY,moved:0,t:performance.now(),hold:false}}});
 addEventListener('pointermove',e=>{if(!P)return;
   if(locked()){const mx=clamp(e.movementX,-150,150),my=clamp(e.movementY,-150,150);P.a+=mx*.0024;P.pitch=clamp(P.pitch-my*.0024,-1.35,1.25);return}
-  if(lookT&&e.pointerId===lookT.id){P.a+=(e.clientX-lookT.x)*.008;P.pitch=clamp(P.pitch-(e.clientY-lookT.y)*.006,-1.35,1.25);lookT.x=e.clientX;lookT.y=e.clientY;return}
+  if(lookT&&e.pointerId===lookT.id){lookT.moved=(lookT.moved||0)+Math.abs(e.clientX-lookT.x)+Math.abs(e.clientY-lookT.y);P.a+=(e.clientX-lookT.x)*.008;P.pitch=clamp(P.pitch-(e.clientY-lookT.y)*.006,-1.35,1.25);lookT.x=e.clientX;lookT.y=e.clientY;return}
   if(rdrag&&(e.buttons&2)){const dx=e.clientX-rdrag.x,dy=e.clientY-rdrag.y;rdrag.x=e.clientX;rdrag.y=e.clientY;rdrag.moved+=Math.abs(dx)+Math.abs(dy);if(rdrag.moved>4){view.style.cursor='none';rmbUsed=true}
     P.a+=dx*.0055*(SET.sens||1);P.pitch=clamp(P.pitch-dy*.0045*(SET.sens||1),-1.35,1.25);return}
   if(drag&&(e.buttons&1)){const dx=e.clientX-drag.lx,dy=e.clientY-drag.ly;drag.lx=e.clientX;drag.ly=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);P.a+=dx*.006;P.pitch=clamp(P.pitch-dy*.005,-1.35,1.25)}});
-addEventListener('pointerup',e=>{if(lookT&&e.pointerId===lookT.id)lookT=null;
+addEventListener('pointerup',e=>{const lt=lookT;if(lookT&&e.pointerId===lookT.id)lookT=null;
   if(rdrag&&e.button===2){const click=rdrag.moved<6;rdrag=null;view.style.cursor='';try{view.releasePointerCapture(e.pointerId)}catch(x){}if(click&&started&&!panelOpen&&!dead)interact();return}
-  if(e.pointerType==='mouse'&&e.button===0){useHeld=false;if(drag&&!drag.hold&&drag.moved<6&&!locked()&&started&&!panelOpen){useEdge=true;const h=hoverE;if(h)target=h}}drag=null});
+  if(lt&&e.pointerId===lt.id&&e.pointerType==='touch'&&(lt.moved||0)<10&&started&&!panelOpen){const pk=pickAt(e.clientX,e.clientY);if(pk){if(pk.peer!==undefined&&!pk.mob&&!pk.bot&&!peerAttackable(pk))openPlayerCard(pk);else target=pk}}
+  if(e.pointerType==='mouse'&&e.button===0){useHeld=false;if(drag&&!drag.hold&&drag.moved<6&&!locked()&&started&&!panelOpen){const pk=pickAt(e.clientX,e.clientY);if(pk&&pk.peer!==undefined&&!pk.mob&&!pk.bot&&!peerAttackable(pk)){openPlayerCard(pk)}else if(pk&&isFriendly(pk)){target=pk}else{if(pk)target=pk;else if(hoverE)target=hoverE;useEdge=true}}}drag=null});
 addEventListener('blur',()=>{rdrag=null;view.style.cursor=''});
 view.addEventListener('contextmenu',e=>e.preventDefault());
 view.addEventListener('wheel',e=>{if(!started||panelOpen)return;e.preventDefault();camDist=clamp(camDist+Math.sign(e.deltaY)*.8,0,11);fpMode=camDist<1.2;hud()},{passive:false});
@@ -2339,9 +2410,33 @@ function partyPresence(o,pr){const first=!o.seen;
     openPanel('Party invitation',`<p><b>${esc(o.name)}</b> (level ${o.lvl} ${esc(CLASSES[o.k].n)}) invites you to a party.</p><div class="row"><button class="btn" data-act="paccept">Join party</button><button class="btn alt" data-act="close">No thanks</button></div>`)}}
   const pc=pr.pc;if(pc&&typeof pc==='object'&&pc.st!==o.pcSt){o.pcSt=pc.st;if(!first&&P&&P.party&&pc.id===P.party.id&&typeof pc.s==='string'){chatLines.push({t:pc.s.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,120),name:o.name,c:'party',at:performance.now()});chatDirty=1}}
   const pk=pr.pk;if(Array.isArray(pk)&&pk[4]!==o.pkSt){o.pkSt=pk[4];if(!first&&P&&P.party&&o.pt===P.party.id&&MOBS[pk[0]]&&Math.hypot((+pk[2]||0)-P.x,(+pk[3]||0)-P.z)<90)questEvent('kill',pk[0])}}
-function partyFrames(){const el=$('party');if(!el)return;const M=partyMembers();if(!P.party||!M.length){if(el.innerHTML)el.innerHTML='';el.hidden=true;return}el.hidden=false;
-  const sig=M.map(o=>o.peer+o.lvl+Math.round(o.h*20)+(o.away?1:0)).join();if(el.dataset.sig===sig)return;el.dataset.sig=sig;
-  el.innerHTML=M.map(o=>`<div class="pm"><img src="${iconOf('main_'+o.k)}" alt=""><div><b>${esc(o.name)}</b><small>Lv ${o.lvl}${o.spec&&SPECS[o.k]&&SPECS[o.k].find(s=>s.k===o.spec)?' \u00b7 '+ROLEN[SPECS[o.k].find(s=>s.k===o.spec).role]:''}${o.away?' \u00b7 away':''}</small><div class="bar"><i style="width:${Math.round(o.h*100)}%"></i></div></div></div>`).join('')}
+function partyFrames(){const el=$('party');if(!el)return;const bAll=INST?bots.filter(b=>b.team===P.f):[],M=INST?bAll:partyMembers();if(!M.length||(!INST&&!P.party)){if(el.innerHTML)el.innerHTML='';el.hidden=true;return}el.hidden=false;
+  const hp=o=>o.bot?(o.dead?0:o.hp/o.maxhp):o.h,id=o=>o.bot?'b'+bots.indexOf(o):o.peer;
+  const sig=M.map(o=>id(o)+o.lvl+Math.round(hp(o)*20)+(o.away?1:0)+(target===o?'t':'')).join();if(el.dataset.sig===sig)return;el.dataset.sig=sig;
+  el.innerHTML=M.map(o=>{const ok=o.bot?o.cls:o.k,role=o.bot?(o.tank?'Tank':o.role==='heal'?'Healer':'Damage'):(o.spec&&SPECS[o.k]&&SPECS[o.k].find(s=>s.k===o.spec)?ROLEN[SPECS[o.k].find(s=>s.k===o.spec).role]:'');
+    return`<div class="pm ${target===o?'on':''}" data-id="${esc(id(o))}" role="button" title="Target ${esc(o.name)}"><img src="${iconOf('main_'+ok)}" alt=""><div><b>${esc(o.name)}</b><small>Lv ${o.lvl}${role?' \u00b7 '+role:''}${o.away?' \u00b7 away':''}${o.bot&&o.dead?' \u00b7 dead':''}</small><div class="bar"><i style="width:${Math.round(hp(o)*100)}%"></i></div></div></div>`}).join('')}
+// ================= player card, inspect, click-picking =================
+let inspectWait=null;
+function openPlayerCard(o){if(!o||!P)return;if(o.f===P.f)target=o;const same=o.f===P.f,inParty=P.party&&o.pt===P.party.id,isFr=friends().some(f=>nameKey(f)===nameKey(o.name)),sp=o.spec&&SPECS[o.k]&&SPECS[o.k].find(s=>s.k===o.spec);
+  const h=`<div class="item"><img src="${iconOf('main_'+o.k)}" alt=""><div><b>${esc(o.name)}</b><small>Level ${o.lvl} ${esc(RACES[o.race].n)} ${esc(CLASSES[o.k].n)}${sp?` \u00b7 ${esc(sp.n)} (${ROLEN[sp.role]})`:''}</small><small>${esc(FAC[o.f].n)}${o.gn?` \u00b7 &lt;${esc(o.gn)}&gt;`:''}${inParty?' \u00b7 In your party':''}</small></div><span></span></div>
+  <div class="row">${same&&!inParty?`<button class="btn" data-act="pinv:${esc(o.peer)}">Invite to party</button>`:''}<button class="btn alt" data-act="inspect:${esc(o.peer)}">Inspect</button>${isFr?'':`<button class="btn alt" data-act="addfrn:${esc(o.name)}">Add friend</button>`}${same&&P.guild&&!o.gk?`<button class="btn alt" data-act="ginvn:${esc(o.name)}">Invite to guild</button>`:''}${same?`<button class="btn alt" data-act="tgt:${esc(o.peer)}">Target (for heals)</button>`:''}</div>`;
+  openPanel(o.name,h,false,true);setTimeout(()=>{if(padActive)navMove(0,1)},30)}
+function inspectPeer(peer){const o=peers.get(peer);if(!o||!net.room)return;inspectWait={peer,t:performance.now()};net.room.presence({iq:{to:peer,st:Date.now()}}).catch(()=>{});
+  openPanel('Inspect: '+o.name,`<p>Looking at ${esc(o.name)}'s gear\u2026</p>`,false,true);setTimeout(()=>{if(inspectWait&&inspectWait.peer===peer&&panelKind==='Inspect: '+o.name){$('pBody').innerHTML=`<p>${esc(o.name)} didn\u2019t answer. They may be busy or using an older version of the game.</p>`;inspectWait=null}},4000)}
+function showInspect(o,items){inspectWait=null;const L=SLOTS.map(s=>{const it=Array.isArray(items)?items.find(x=>x&&x.s===s):null;if(!it||!RAR[it.q|0])return`<div class="item"><div class="emptyslot"></div><div><b>${SLOTN[s]}</b><small>Empty</small></div><span></span></div>`;
+    const fake={s,q:it.q|0,c:o.k,wt:s==='weapon'?CLASSES[o.k].wep:undefined,n:String(it.n).slice(0,60),il:it.il|0,u:it.n};return`<div class="item"><img class="r${fake.q}" src="${iconOf(fake)}" alt=""><div><b class="q${fake.q}">${esc(fake.n)}</b><small>${RAR[fake.q].n} ${SLOTN[s]} \u00b7 item level ${fake.il}</small></div><span></span></div>`}).join('');
+  openPanel('Inspect: '+o.name,`<p><small>Level ${o.lvl} ${esc(RACES[o.race].n)} ${esc(CLASSES[o.k].n)}</small></p>${L}`,false,true)}
+function socialPresence2(o,pr){const first=!o.seen;
+  const iq=pr.iq;if(iq&&typeof iq==='object'&&iq.to===net.myPeer&&iq.st!==o.iqSt){o.iqSt=iq.st;if(!first&&P&&started&&net.room)net.room.presence({ia:{to:o.peer,st:Date.now(),items:SLOTS.map(s=>P.eq[s]?{s,n:P.eq[s].n,q:P.eq[s].q,il:P.eq[s].il}:null).filter(Boolean)}}).catch(()=>{})}
+  const ia=pr.ia;if(ia&&typeof ia==='object'&&ia.to===net.myPeer&&ia.st!==o.iaSt){o.iaSt=ia.st;if(!first&&inspectWait&&inspectWait.peer===o.peer)showInspect(o,ia.items)}}
+// click a character on screen: players open their card, enemies get targeted
+function pickAt(cx,cy){const r=ov.getBoundingClientRect(),sx=(cx-r.left)*ov.width/r.width,sy=(cy-r.top)*ov.height/r.height,lim=55*DPR;let best=null,bd=lim;
+  const test=(e,x,y,z)=>{const p=project(x,y,z);if(!p||p.d>60)return;const d=Math.hypot(p.x-sx,p.y-sy);if(d<bd){bd=d;best=e}};
+  for(const o of peers.values())if(!o.away&&!INST){test(o,o.x,o.y+1,o.z);test(o,o.x,o.y+1.8,o.z)}
+  for(const b of bots)if(!b.dead){test(b,b.x,b.y+1,b.z);test(b,b.x,b.y+1.8,b.z)}
+  for(const m of mobs)if(!m.dead){const T=MOBS[m.t],h=T.h*(T.s||1);test(m,m.x,m.y+h*.5,m.z);test(m,m.x,m.y+h*.9,m.z)}
+  return best}
+document.getElementById('party').addEventListener('pointerdown',e=>{const el=e.target.closest('.pm');if(!el)return;e.preventDefault();e.stopPropagation();const k=el.dataset.id,o=k[0]==='b'&&!peers.get(k)?bots[+k.slice(1)]:peers.get(k);if(o){target=o;hud()}});
 
 // ================= controller (Gamepad API, standard mapping) =================
 // World: LS move (click = sprint) \u00b7 RS look (click = camera) \u00b7 A jump \u00b7 B interact \u00b7 X health potion \u00b7 Y racial
@@ -2484,7 +2579,7 @@ function drawNode(n,t){const N=NODES[n.k];MS.reset().t(n.x,n.y,n.z).ry(n.r);
 // ================= saving: hero roster =================
 const RKEY='drakareth-v4';let lastSaved=0,saveTimer=20;
 let roster={heroes:[],last:null};
-const net={room:null,db:null,uid:null,cloudReady:false,online:1,writing:{},pending:{},myPeer:null,hits:[],seq:0,sigs:{}};
+const net={room:null,db:null,uid:null,cloudReady:false,online:1,writing:{},pending:{},myPeer:null,hits:[],heals:[],seq:0,sigs:{}};
 const peers=new Map();
 const heroPath=id=>`data/users/${net.uid}/lists/heroes/${id}`;
 const saveSoon=()=>{saveTimer=Math.min(saveTimer,1.2)};
@@ -2528,7 +2623,7 @@ function loadHero(h){newHero({id:h.id,name:String(h.name).slice(0,16)||'Hero',f:
 // ================= multiplayer: presence + PvP =================
 let lastPres='';
 function sayPresence(force){if(!net.room||!P||!started)return;const p={n:P.name,f:P.f,rc:P.race,g:P.g,sk:P.sk,hr:P.hr,hc:P.hc,k:P.cls,l:P.lvl,x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),a:+P.a.toFixed(2),h:+(P.hp/maxHp()).toFixed(2),pv:P.pvp&&!INST?1:0,
-    wq:P.eq.weapon?P.eq.weapon.q:0,aq:P.eq.chest?P.eq.chest.q:0,gv:gearSig(P.eq),gs:gearVar(P.eq),sp:P.spec||'',pt:P.party?P.party.id:'',bf:P.bear?1:0,rd:P.riding?(P.drake?2:1):0,an:animSeq,cs:castT>0?1:0,sp:spinT>0?1:0,dd:dead?1:0,ins:INST?1:0,gk:P.guild?P.guild.k:'',gn:P.guild?P.guild.n:'',hits:net.hits};
+    wq:P.eq.weapon?P.eq.weapon.q:0,aq:P.eq.chest?P.eq.chest.q:0,gv:gearSig(P.eq),gs:gearVar(P.eq),sp:P.spec||'',pt:P.party?P.party.id:'',bf:P.bear?1:0,rd:P.riding?(P.drake?2:1):0,an:animSeq,cs:castT>0?1:0,sn:spinT>0?1:0,dd:dead?1:0,ins:INST?1:0,gk:P.guild?P.guild.k:'',gn:P.guild?P.guild.n:'',hits:net.hits,hl:net.heals};
   const sig=JSON.stringify(p);if(sig===lastPres&&!force)return;lastPres=sig;net.room.presence(p).catch(()=>{})}
 function hitPeer(o,v){net.seq++;net.hits.push([o.peer,v,net.seq]);if(net.hits.length>4)net.hits.shift();o.myHit=performance.now();pvpT=10;sayPresence(true)}
 function syncPeers(list){const seen=new Set();let n=0;
@@ -2537,16 +2632,19 @@ function syncPeers(list){const seen=new Set();let n=0;
     n++;seen.add(p.peer);let o=peers.get(p.peer);const name=pr.n.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,16)||'Hero';
     if(!o){o={peer:p.peer,x:clamp(pr.x,0,X),y:num(pr.y,0,Y,10),z:clamp(pr.z,0,Z),a:0,walk:0,move:0,atkT:0,castT:0,spinT:0,sayT:0,lastSeq:0,vis:true,visT:0};peers.set(p.peer,o);
       if(Array.isArray(pr.hits))for(const h of pr.hits)if(Array.isArray(h))o.lastSeq=Math.max(o.lastSeq,+h[2]||0);
+      o.lastHeal=0;if(Array.isArray(pr.hl))for(const h of pr.hl)if(Array.isArray(h))o.lastHeal=Math.max(o.lastHeal,+h[2]||0);
       if(started)chat(`${name} (${FAC[pr.f===1?1:0].short}) is here${p.isMe?' (your other tab)':''}.`,'sys')}
     o.tx=clamp(pr.x,0,X);o.ty=num(pr.y,0,Y,o.y);o.tz=clamp(pr.z,0,Z);o.ta=num(pr.a,-99,99,0);o.name=name;o.lvl=num(pr.l,1,MAXL,1)|0;o.f=pr.f===1?1:0;o.k=CLASSES[pr.k]?pr.k:'warrior';
     o.race=RACES[pr.rc]&&RACES[pr.rc].f===o.f?pr.rc:(o.f?'orc':'human');o.g=pr.g?1:0;o.sk=RACES[o.race].sk[num(pr.sk,0,9,0)|0]||RACES[o.race].sk[0];o.hr=num(pr.hr,0,4,0)|0;o.hc=HAIRC[num(pr.hc,0,7,0)|0];
     o.wq=num(pr.wq,0,5,0)|0;o.aq=num(pr.aq,0,5,0)|0;o.gv=typeof pr.gv==='string'&&/^[0-5-]{7}$/.test(pr.gv)?pr.gv:null;o.gs=typeof pr.gs==='string'&&/^[0-2]{7}$/.test(pr.gs)?pr.gs:null;o.spec=typeof pr.sp==='string'?pr.sp.slice(0,12):'';o.pt=typeof pr.pt==='string'?pr.pt.slice(0,40):'';o.bear=!!pr.bf&&o.k==='druid';o.rd=pr.rd===2?2:pr.rd?1:0;o.pv=!!pr.pv;o.h=num(pr.h,0,1,1);o.isMe=p.isMe;o.away=!!pr.ins;
     const wasDead=o.dd;o.dd=!!pr.dd;if(o.dd&&!wasDead&&o.myHit&&performance.now()-o.myHit<6000&&P&&o.f!==P.f){P.honor++;chat(`You defeated ${name}! +1 honor.`,'pvp');toast('Victory!')}
-    if(pr.an!==undefined&&o.an!==undefined&&pr.an!==o.an){if(pr.cs)o.castT=.4;else o.atkT=1}o.an=pr.an;if(pr.sp)o.spinT=.7;
+    if(pr.an!==undefined&&o.an!==undefined&&pr.an!==o.an){if(pr.cs)o.castT=.4;else o.atkT=1}o.an=pr.an;if(pr.sn)o.spinT=.7;
     if(typeof pr.s==='string'&&pr.st!==undefined&&pr.st!==o.st){const first=o.st===undefined&&!o.seen;o.st=pr.st;if(!first){o.say=pr.s.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,120);o.sayT=7;chatSay(name,o.say,o.f)}}
     if(Array.isArray(pr.hits)&&started&&P)for(const h of pr.hits){if(!Array.isArray(h))continue;const seq=+h[2]||0;if(seq<=o.lastSeq)continue;o.lastSeq=seq;
       if(h[0]===net.myPeer&&P.pvp&&!INST&&o.pv&&o.f!==P.f&&!dead&&Math.hypot(o.x-P.x,o.z-P.z)<40)hitPlayer(clamp(+h[1]||0,0,3000),name,true)}
-    socialPresence(o,pr);partyPresence(o,pr);o.seen=true}
+    if(Array.isArray(pr.hl)){if(o.lastHeal===undefined){o.lastHeal=0;for(const h of pr.hl)if(Array.isArray(h))o.lastHeal=Math.max(o.lastHeal,+h[2]||0)}else for(const h of pr.hl){if(!Array.isArray(h))continue;const seq=+h[2]||0;if(seq<=o.lastHeal)continue;o.lastHeal=seq;
+      if(h[0]===net.myPeer&&started&&P&&o.f===P.f&&!dead&&Math.hypot(o.x-P.x,o.z-P.z)<60){const amt=clamp(+h[1]||0,0,maxHp()*1.2),k=h[3]==='o'||h[3]==='s'?h[3]:'h';healUnit(P,amt,k,clamp(+h[4]||8,1,20));if(k!=='h')floatTxt(P.x,P.y+2.4,P.z,k==='s'?'Bubble from '+o.name:'Heal from '+o.name,'#7dff8a')}}}
+    socialPresence(o,pr);partyPresence(o,pr);socialPresence2(o,pr);o.seen=true}
   for(const[k,o]of peers)if(!seen.has(k)){peers.delete(k);if(target===o)target=null;if(started)chat(`${o.name} left.`,'sys')}
   net.online=n+(started?1:0);if(!started)refreshNetStatus()}
 async function initNet(){let cl=window.claude;if(!cl||typeof cl.use!=='function'){cl=selfHostClient();if(!cl)return;net.self=true}
@@ -2596,7 +2694,7 @@ const heroState=()=>({x:P.x,y:P.y,z:P.z,a:P.a,f:P.f,race:P.race,k:P.cls,g:P.g,sk
 let preview=null;
 function collect(t){IO.n=0;IA.n=0;IV.n=0;CUR=IO;
   const ex=CAM.eye[0],ez=CAM.eye[2],far=ENV.fogR[1]+6;
-  for(const m of mobs){if(m.dead&&m.deadT<=0&&!(m.corpse>0))continue;if(Math.hypot(m.x-ex,m.z-ez)>far+(m.t==='wyrm'?30:0))continue;drawMob(m,t)}
+  for(const m of mobs){if(m.dead&&m.deadT<=0&&!(m.body>0)&&!(m.corpse>0&&!m.skinned))continue;if(Math.hypot(m.x-ex,m.z-ez)>far+(m.t==='wyrm'?30:0))continue;drawMob(m,t)}
   for(const n of allNpcs())if(Math.hypot(n.x-ex,n.z-ez)<far)drawNPC(n,t);
   for(const n of nodes)if(n.cd<=0&&Math.hypot(n.x-ex,n.z-ez)<far)drawNode(n,t);
   for(const o of peers.values()){if(o.away||Math.hypot(o.x-ex,o.z-ez)>far||INST)continue;drawHero({x:o.x,y:o.y,z:o.z,a:o.a,f:o.f,race:o.race,k:o.k,g:o.g,sk:o.sk,hr:o.hr,hc:o.hc,wq:o.wq,aq:o.aq,gv:o.gv,gs:o.gs,spec:o.spec,bear:o.bear,t,walk:o.walk,move:o.move,atk:o.atkT,cast:o.castT>0?o.castT/.4:0,spin:o.spinT>0?1-o.spinT/.7:0,ride:o.rd,dead:o.dd?1:0})}
@@ -2632,11 +2730,11 @@ function overlay(t){octx.clearRect(0,0,ov.width,ov.height);if(!started)return;co
     if(mine&&(n.k==='cap'||n.k==='scout')&&qm)txt(qm,p.x,p.y-30*DPR,'#ffd21a',Math.round(fs*2.4))}
   for(const b of bots){if(b.dead)continue;const p=project(b.x,b.y+2.3,b.z);if(!p||p.d>50||!visCheck(b,b.x,b.y+1.8,b.z,now))continue;const en=b.team!==P.f;
     txt(`${b.flag>=0?'\u2691 ':''}${b.name} \u00b7 ${CLASSES[b.cls].n}`,p.x,p.y-6*DPR,en?'#ff7a6a':'#7ff0a0',fs);hpBar(p.x,p.y-2*DPR,b.hp/b.maxhp,en?'#d9362d':'#3ad06a');
-    if(b===target||b===hoverE){octx.fillStyle='#ffe14a';octx.beginPath();octx.moveTo(p.x,p.y-20*DPR);octx.lineTo(p.x-6*DPR,p.y-28*DPR);octx.lineTo(p.x+6*DPR,p.y-28*DPR);octx.fill()}}
+    if(b===target||b===hoverE){octx.fillStyle=!en&&b===target?'#7dff8a':'#ffe14a';octx.beginPath();octx.moveTo(p.x,p.y-20*DPR);octx.lineTo(p.x-6*DPR,p.y-28*DPR);octx.lineTo(p.x+6*DPR,p.y-28*DPR);octx.fill()}}
   if(INST&&INST.kind==='bg')for(const fl of INST.flags){if(fl.carrier)continue;const p=project(fl.x,fl.y+2.8,fl.z);if(p&&p.d<70)txt(FAC[fl.team].short+' flag',p.x,p.y,fl.team===P.f?'#8fe3ff':'#ff8a7a',fs)}
   for(const o of peers.values()){if(o.away||INST)continue;const p=project(o.x,o.y+2.3+(o.rd?.7:0),o.z);if(!p||p.d>70||!visCheck(o,o.x,o.y+1.8,o.z,now))continue;const enemy=o.f!==P.f;
     txt(`${o.name} \u00b7 Lv ${o.lvl}${o.pv?' \u00b7 PvP':''}`,p.x,p.y-4*DPR,enemy?'#ff7a6a':'#8fe3ff',fs);if(o.gn)txt(`<${o.gn}>`,p.x,p.y-4*DPR-fs*1.1,enemy?'#ffb0a0':'#9ff0b0',Math.round(fs*.85));
-    if(o===target||(enemy&&o.pv&&P.pvp))hpBar(p.x,p.y+1*DPR,o.h);
+    if(o===target||(enemy&&o.pv&&P.pvp))hpBar(p.x,p.y+1*DPR,o.h,enemy?null:'#3ad06a');if(o===target){octx.fillStyle=enemy?'#ffe14a':'#7dff8a';octx.beginPath();octx.moveTo(p.x,p.y-20*DPR);octx.lineTo(p.x-6*DPR,p.y-28*DPR);octx.lineTo(p.x+6*DPR,p.y-28*DPR);octx.fill()}
     if(o.sayT>0&&o.say){octx.font=`500 ${fs}px Inter,system-ui,-apple-system,"Segoe UI",sans-serif`;const tt=o.say.length>42?o.say.slice(0,40)+'\u2026':o.say,w=octx.measureText(tt).width+14*DPR,bh=fs+10*DPR,by=p.y-22*DPR-bh;octx.fillStyle='rgba(14,18,28,.88)';octx.beginPath();octx.roundRect?octx.roundRect(p.x-w/2,by,w,bh,8*DPR):octx.rect(p.x-w/2,by,w,bh);octx.fill();octx.strokeStyle='rgba(255,255,255,.18)';octx.lineWidth=1;octx.stroke();octx.fillStyle='#eef1f6';octx.fillText(tt,p.x,by+fs+2*DPR)}}
   for(const q of texts){const p=project(q.x,q.y+(1.2-q.life)*.8,q.z);if(!p||p.d>40)continue;octx.globalAlpha=clamp(q.life*1.5,0,1);txt(q.t,p.x,p.y,q.c,Math.round(fs*1.3));octx.globalAlpha=1}
   if(dead&&INST){txt(`Returning in ${Math.max(0,Math.ceil(INST.rt))}\u2026`,ov.width/2,ov.height*.4,'#ffe9a8',Math.round(fs*2))}
@@ -2712,7 +2810,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
   try{try{pollPad(dt)}catch(e){padBlocked=true}
     if(started){if(!panelOpen||panelKind==='Character'){if(!dead){if(drag&&!drag.hold&&drag.moved<6&&!locked()&&now-drag.t>220){drag.hold=true;useHeld=true}updatePlayer(dt,t)}}
       if(dead)deadT+=dt;if(!panelOpen||panelKind==='Character'||INST){updMobs(dt,t);updProjs(dt);updInst(dt)}
-      for(const m of mobs)if(m.dead&&m.corpse>0)m.corpse-=dt;for(const n of nodes)if(n.cd>0)n.cd-=dt;
+      for(const m of mobs)if(m.dead){if(m.corpse>0)m.corpse-=dt;if(m.body>0)m.body-=dt}if(oorT>0)oorT-=dt;for(const n of nodes)if(n.cd>0)n.cd-=dt;
       if(!INST)dayT+=dt}
     else{dayT+=dt*.3;if(preview){preview.t=t;preview.a=Math.PI/2+Math.sin(t*.4)*.6}}
     updParts(dt);for(const q of texts)q.life-=dt;if(texts.length&&texts[0].life<=0)texts=texts.filter(q=>q.life>0);

@@ -36,22 +36,23 @@ const SEG = /^[A-Za-z0-9_-]{1,64}$/;
 const validPath = p => typeof p === 'string' && p.length < 300 && p.split('/').every(s => SEG.test(s));
 // Who may read/write what:
 //   data/users/<uid>/...   only that player (private saves, friends list)
-//   names/<uid>, guilds/<uid>   everyone can read, only that player can write (unique names and guilds)
+//   names/<uid>, guilds/<uid>, ah/<uid>, ahb/<uid>   everyone can read, only that player can write
+//   (unique names, guilds, and the auction house: listings and purchase claims)
 function canRead(uid, p) {
   const s = p.split('/');
   if (s[0] === 'data') return s[1] === 'users' && s[2] === uid;
-  if (s[0] === 'names' || s[0] === 'guilds') return s.length <= 2;
+  if (s[0] === 'names' || s[0] === 'guilds' || s[0] === 'ah' || s[0] === 'ahb') return s.length <= 2;
   return false;
 }
 function canWrite(uid, p) {
   const s = p.split('/');
   if (s[0] === 'data') return s[1] === 'users' && s[2] === uid && s.length >= 4;
-  if (s[0] === 'names' || s[0] === 'guilds') return s.length === 2 && s[1] === uid;
+  if (s[0] === 'names' || s[0] === 'guilds' || s[0] === 'ah' || s[0] === 'ahb') return s.length === 2 && s[1] === uid;
   return false;
 }
 function bytesFor(uid) {
   let n = 0;
-  for (const k in store) if (k.startsWith(`data/users/${uid}/`) || k === `names/${uid}` || k === `guilds/${uid}`) n += JSON.stringify(store[k]).length;
+  for (const k in store) if (k.startsWith(`data/users/${uid}/`) || k === `names/${uid}` || k === `guilds/${uid}` || k === `ah/${uid}` || k === `ahb/${uid}`) n += JSON.stringify(store[k]).length;
   return n;
 }
 

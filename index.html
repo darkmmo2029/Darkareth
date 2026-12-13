@@ -21,6 +21,8 @@ body.padnav :focus{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0
 #view,#ov{position:absolute;inset:0;width:100%;height:100%;display:block}
 #view{cursor:crosshair}#ov{pointer-events:none}
 #loading{position:absolute;inset:0;display:grid;place-items:center;font:600 15px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:#cfd6e2;background:radial-gradient(circle at 50% 40%,#1a2233,#07090e)}
+#target.rare{box-shadow:0 0 0 2px #e8eef8,0 0 18px rgba(232,238,248,.55)}#target.rare #tLvl{background:linear-gradient(#ffffff,#aab4c4);color:#1a1e28}
+.qline{display:block;margin-top:4px;color:#9fe3a0}
 </style>
 </head>
 <body>
@@ -868,27 +870,27 @@ function drawBear(h){const fur=C(h.race==='nelf'?'#4a3a5a':'#5a3a22'),dk=C('#2a1
   for(const[x,z,k]of[[-.32,.55,0],[.32,.55,1],[-.32,-.55,1],[.32,-.55,0]]){MS.push().t(x,.75,z).rx(Math.sin(ph+k*Math.PI)*.7*mv);box(0,-.36,0,.3,.76,.34,fur);box(0,-.72,.08,.32,.08,.42,dk);MS.pop()}
   MS.push().t(0,1.2,.9).rx(-a*.4);box(0,0,.15,.6,.56,.56,fur);box(0,-.08,.48,.32,.28,.3,C('#8a6a4a'));box(0,-.02,.64,.12,.08,.02,dk);
   box(-.24,.32,.05,.14,.16,.1,fur);box(.24,.32,.05,.14,.16,.1,fur);box(-.14,.1,.44,.07,.06,.01,C('#9aff6a'),1);box(.14,.1,.44,.07,.06,.01,C('#9aff6a'),1);MS.pop()}
-function drawMount(f,mv,ph,t){const S=f===1,body=S?'#4a4a52':'#6e4a2c',dark=S?'#2a2a30':'#3e2a18';
-  box(0,1.05,0,.62,.62,1.5,C(body));box(0,1.38,-.1,.66,.08,.7,C(FAC[f].main));
+function drawMount(f,mv,ph,t,mk){const M=MOUNTS[mk],S=M?M.sh===1:f===1,body=M?M.body:S?'#4a4a52':'#6e4a2c',dark=M?M.dark:S?'#2a2a30':'#3e2a18';
+  box(0,1.05,0,.62,.62,1.5,C(body));box(0,1.38,-.1,.66,.08,.7,C(FAC[f].main));if(M&&M.arm){box(0,1.08,.42,.68,.5,.5,C(M.arm),M.lv>=55?.25:0);box(0,1.0,-.5,.68,.4,.36,C(M.arm),M.lv>=55?.25:0);box(0,1.36,.12,.7,.05,.9,C(FAC[f].main))}
   for(const[a,b,k]of[[-1,1,0],[1,1,1],[-1,-1,1],[1,-1,0]]){MS.push().t(a*.22,.82,b*.55).rx(Math.sin(ph+k*Math.PI)*.8*mv);box(0,-.38,0,.18,.82,.2,C(body));box(0,-.78,0,.2,.08,.22,C(dark));MS.pop()}
   MS.push().t(0,1.25,.7).rx(S?-.2:-.7+Math.sin(ph*2)*.05*mv);box(0,.25,.1,.36,.6,.4,C(body));
   if(S){box(0,.2,.38,.42,.38,.5,C(body));box(0,.12,.68,.24,.2,.24,C(dark));box(-.12,.45,.3,.08,.16,.06,C(dark));box(.12,.45,.3,.08,.16,.06,C(dark));box(-.1,.26,.62,.06,.05,.02,C('#ff3a2a'),1);box(.1,.26,.62,.06,.05,.02,C('#ff3a2a'),1)}
   else{box(0,.5,.32,.34,.3,.6,C(body));box(0,.52,.66,.26,.22,.2,C(dark));box(0,.45,-.05,.1,.5,.2,C(dark))}
   MS.pop();MS.push().t(0,1.2,-.75).rx(.6+Math.sin(t*3)*.1);box(0,-.3,-.05,.14,.6,.14,C(dark));MS.pop()}
-function drawDrakeMount(mv,ph,t){const B=C('#9a2218'),D=C('#5a120e'),Bl=C('#e0a860'),H=C('#efe4cc'),E=C('#ffd23a');
+function drawDrakeMount(mv,ph,t,mk){const M=MOUNTS[mk],B=C(M?M.body:'#9a2218'),D=C(M?M.dark:'#5a120e'),Bl=C(M?M.belly:'#e0a860'),H=C('#efe4cc'),E=C('#ffd23a');
   box(0,1.15,-.05,.74,.7,1.7,B);box(0,.92,0,.56,.2,1.4,Bl);box(0,1.52,-.15,.8,.1,.7,C('#2a1a14'));box(0,1.58,-.15,.6,.06,.5,C('#d9b23a'),.2);
   for(let k=0;k<5;k++)box(0,1.55,.55-k*.32,.12,.14,.14,D);
   for(const[a,b,k]of[[-1,1,0],[1,1,1],[-1,-1,1],[1,-1,0]]){MS.push().t(a*.3,.95,b*.55).rx(Math.sin(ph+k*Math.PI)*.7*mv);box(0,-.35,0,.24,.75,.28,B);box(0,-.76,.06,.28,.1,.38,D);MS.pop()}
   MS.push().t(0,1.35,.8).rx(-.55+Math.sin(ph*2)*.05*mv);box(0,.3,0,.36,.75,.38,B);box(0,.3,.17,.26,.6,.06,Bl);
   MS.push().t(0,.7,.05).rx(.65);box(0,.05,.2,.46,.36,.6,B);box(0,-.08,.5,.36,.2,.34,D);for(const x of[-.16,.16]){box(x,.22,.28,.08,.07,.03,E,1);MS.push().t(x,.25,-.05).rx(-.7);box(0,.22,0,.08,.42,.08,H);MS.pop()}box(0,.25,.15,.06,.14,.5,D);MS.pop();MS.pop();
   const fl=.25+Math.sin(t*2.2)*.12+(mv>.3?Math.sin(ph*1.5)*.25:0);
-  for(const sd of[-1,1]){MS.push().t(sd*.38,1.42,.15).rz(sd*(.35+fl));box(sd*.55,0,0,1.1,.06,.12,D);for(let k=0;k<3;k++){MS.push().t(sd*(.25+k*.4),0,-.05).ry(sd*.1);box(0,0,-.35,.06,.05,.7,D);box(0,-.01,-.35,.38,.03,.7,C('#c0402a'));MS.pop()}MS.pop()}
+  for(const sd of[-1,1]){MS.push().t(sd*.38,1.42,.15).rz(sd*(.35+fl));box(sd*.55,0,0,1.1,.06,.12,D);for(let k=0;k<3;k++){MS.push().t(sd*(.25+k*.4),0,-.05).ry(sd*.1);box(0,0,-.35,.06,.05,.7,D);box(0,-.01,-.35,.38,.03,.7,C(M?M.wing:'#c0402a'));MS.pop()}MS.pop()}
   MS.push().t(0,1.1,-.9).rx(.35+Math.sin(t*2.5)*.08);box(0,0,-.4,.3,.3,.8,B);MS.push().t(0,0,-.75).rx(.25).ry(Math.sin(t*2)*.3);box(0,0,-.35,.2,.2,.7,B);box(0,.14,-.4,.06,.12,.2,D);box(0,0,-.75,.3,.06,.2,D);MS.pop();MS.pop()}
 function drawHero(h){MS.reset().t(h.x,h.y,h.z).ry(Math.PI/2-h.a);FLASH=h.flash||0;
   if(h.dead){MS.t(0,.2,0).rx(-Math.PI/2*Math.min(1,h.dead))}
   if(h.bear){drawBear(h);FLASH=0;return}
   if(h.spin)MS.ry(h.spin*Math.PI*4);
-  if(h.ride===2){drawDrakeMount(h.move,h.walk,h.t);MS.t(0,.82,-.15)}else if(h.ride){drawMount(h.f||0,h.move,h.walk,h.t);MS.t(0,.68,-.1)}
+  if(h.ride===2){drawDrakeMount(h.fly?1:h.move,h.fly?h.t*5:h.walk,h.t,h.mk);MS.t(0,.82,-.15)}else if(h.ride){drawMount(h.f||0,h.move,h.walk,h.t,h.mk);MS.t(0,.68,-.1)}
   const R=RACES[h.race||(h.f?'orc':'human')]||RACES.human;MS.s(R.sw,R.sh,R.sw);
   humanoid(heroOpts(h));
   if(h.wall||h.stone){MS.reset().t(h.x,h.y+1,h.z);box(0,0,0,1.3,2.1,1.3,col(h.stone?'#a8a8a0':FAC[h.f||0].trim),.6,.18)}
@@ -906,6 +908,12 @@ const NPCLOOK={
   scout0:{skin:'#e0b48e',hc:'#8a5a2a',body:'#4a6a3a',legs:'#4a3a2a',tabard:'#2f5fb3',emb:'#d9b23a',cape:'#2f5fb3',hat:'hood',hatc:'#3a5a2a',held:'spear'},
   prof0:{race:'dwarf',skin:'#e0a882',hc:'#c86a2a',body:'#6a4a32',legs:'#4a3a2a',belt:'#8a6a3a',tabard:'#3a2a1c',held:'mace',wq:1,g:1,hr:3},
   prof1:{race:'orc',skin:'#6f9a4a',hc:'#1e1a16',body:'#4a3a2a',legs:'#2a2220',belt:'#8a6a3a',tabard:'#5a3a22',held:'mace',wq:1,hr:2},
+  ah0:{race:'human',skin:'#e8c09a',hc:'#3a2a1a',hr:2,body:'#5a2a6a',legs:'#3a2a3a',belt:'#d9b23a',tabard:'#d9b23a',hat:'hat',hatc:'#2a1a2a',bag:1},
+  ah1:{race:'undead',skin:'#9aa39a',hc:'#2a2a24',hr:1,body:'#3a2a4a',legs:'#2a2230',belt:'#c9a23a',tabard:'#8a6a2a',hat:'hood',hatc:'#2a1a2a',bag:1},
+  stable0:{skin:'#d8a882',hc:'#6a4a2a',body:'#7a5a3a',legs:'#4a3a2a',belt:'#3a2a1a',tabard:'#2f5fb3',hat:'hat',hatc:'#5a3a22',held:'spear'},
+  prov0:{race:'human',skin:'#e8c09a',hc:'#c8a070',hr:4,body:'#4a7a5a',legs:'#5a4630',belt:'#c9a23a',tabard:'#f1ece0',bag:1},
+  stable1:{race:'orc',skin:'#6f9a4a',hc:'#1e1a16',hr:3,body:'#5a3a22',legs:'#3a2a1c',pauld:'#4a4a52',tabard:'#a3241c',held:'spear'},
+  prov1:{race:'orc',skin:'#7aa052',hc:'#3a2a1a',hr:2,body:'#6a4a2a',legs:'#3a2a1c',belt:'#8a6a3a',tabard:'#d8c8a8',bag:1,g:1},
   scout1:{race:'orc',skin:'#7aa052',hc:'#1e1a16',body:'#5a3a22',legs:'#3a2a1c',tabard:'#a3241c',emb:'#e8dcc0',pauld:'#2a2220',held:'spear'}};
 function drawNPC(n,t){MS.reset().t(n.x,n.y,n.z).ry(Math.PI/2-n.a);const L=NPCLOOK[(n.look||n.k)+n.f];const R=RACES[L.race||(n.f?'orc':'human')];MS.s(R.sw,R.sh,R.sw);humanoid({...L,race:L.race||(n.f?'orc':'human'),t,look:Math.sin(t*.4+n.x)*.4,idleArm:1})}
 const MANLOOK={
@@ -1128,7 +1136,14 @@ const ABIL={
   corrupt:{n:'Corruption',cost:14,cd:2,d:'Shadow damage over 12 seconds on your target.'},drain:{n:'Drain Life',cost:18,cd:6,d:'Damage your target and heal yourself for the same amount.'}};
 // ---------- gear ----------
 const RAR=[{n:'Common',c:'#e8e8e8',m:.6},{n:'Uncommon',c:'#3ee06a',m:1},{n:'Rare',c:'#4a94ff',m:1.3},{n:'Epic',c:'#bf6cff',m:1.65},{n:'Mythic',c:'#ffd23a',m:2.0},{n:'Legendary',c:'#ff8a1a',m:2.5}];
-function rarityFor(l){if(l<15)return 1;if(l<25)return 2;if(l<30)return Math.random()<.4?3:2;if(l<40)return 3;if(l<50)return 4;return 5}
+// crafting keeps its fixed quality ladder
+function tierRarity(l){if(l<15)return 1;if(l<25)return 2;if(l<30)return Math.random()<.4?3:2;if(l<40)return 3;if(l<50)return 4;return 5}
+// quest rewards: green early, blue mid levels, sometimes purple late
+function rarityFor(l){if(l<10)return 1;if(l<30)return Math.random()<.35?2:1;if(l<50)return Math.random()<.25?3:2;return Math.random()<.4?3:2}
+// random drops from monsters: mostly green, sometimes blue, rarely purple. Never higher.
+function dropRarity(l){const r=Math.random();if(l<5)return r<.45?0:r<.97?1:2;return r<.16?0:r<.8?1:r<(l<20?.995:.98)?2:3}
+// gold from one kill: always random, grows with level
+function goldDrop(l){const B=l<=10?[1,5]:l<=20?[2,20]:l<=30?[4,30]:l<=40?[6,42]:l<=50?[9,55]:[12,70];return B[0]+Math.floor(Math.random()*(B[1]-B[0]+1))}
 const SLOTS=['weapon','head','shoulders','chest','hands','legs','feet'];
 const SLOTN={weapon:'Weapon',head:'Head',shoulders:'Shoulders',chest:'Chest',hands:'Hands',legs:'Legs',feet:'Feet'};
 const SLOTW={weapon:1,head:.85,shoulders:.75,chest:1,hands:.65,legs:.9,feet:.65};
@@ -1149,7 +1164,8 @@ function makeItem(il,slot,q,cl,R=Math.random){const C=CLASSES[cl],budget=(4+il*1
   it.n=`${adj} ${base}${q>=1&&q<=3?' '+SUF[prim]:''}`;it.sell=Math.round((il*2+5)*(1+q)*(slot==='weapon'?1.5:1));return it}
 function starterGear(cl){const w=makeItem(1,'weapon',0,cl,mulberry(7)),c=makeItem(1,'chest',0,cl,mulberry(8));w.n='Worn '+WEPN[CLASSES[cl].wep][0];c.n='Worn '+MAT[CLASSES[cl].mat].n.chest;return{weapon:w,chest:c}}
 const LEGN={warrior:['Forever Edge','Bulwark of Ages','Crown of the Conqueror'],mage:['Staff of Endless Stars','Mantle of the Archmage','Circlet of Infinite Thought'],cleric:['Dawnbringer','Vestments of the Undying Light','Halo of the First Prayer'],
-  shaman:['Stormcaller\'s Waraxe','Hauberk of the Thundering Sky','Helm of the Elder Storm'],druid:['Heartwood of the World Tree','Hide of the Great Bear','Antlers of the Moon'],warlock:['Soulreaper Scepter','Robes of the Abyss','Hood of a Thousand Whispers']};
+  shaman:['Stormcaller\'s Waraxe','Hauberk of the Thundering Sky','Helm of the Elder Storm'],druid:['Heartwood of the World Tree','Hide of the Great Bear','Antlers of the Moon'],warlock:['Soulreaper Scepter','Robes of the Abyss','Hood of a Thousand Whispers'],
+  ranger:['Windrunner, Bow of the Last Hunt','Mantle of the Wild Hunt','Hood of the Silent Stalker'],reaper:['Soulrend, the Harvest Blade','Shroud of the Last Winter','Helm of the Pale Rider']};
 const DRAGN={weapon:'Vaelgrim\'s Fang',head:'Crown of the Forever Wyrm',shoulders:'Wyrmwing Mantle',chest:'Heartscale Chestguard',hands:'Talons of Vaelgrim',legs:'Wyrmscale Legguards',feet:'Emberwalk Treads'};
 function dragonLegendary(cl){const slot=SLOTS[Math.floor(Math.random()*SLOTS.length)],it=makeItem(66,slot,5,cl);for(const k in it.st)it.st[k]=Math.round(it.st[k]*1.12);if(it.dmg)it.dmg=Math.round(it.dmg*1.12);if(it.arm)it.arm=Math.round(it.arm*1.12);it.n=DRAGN[slot];it.sell=250;return it}
 const LEGFX=[{k:'dmg',d:'Legendary: you deal 10% more damage.'},{k:'hp',d:'Legendary: +15% maximum health.'},{k:'crit',d:'Legendary: +8% critical strike chance.'}];
@@ -1215,7 +1231,10 @@ const WORLDMOBS=['wolf','boar','bandc','jackal','scorp','bandw','wraith','stalke
 // ---------- NPCs ----------
 const NPCS=[
   {k:'cap',f:0,n:'Captain Mirelle',t:'Quests',dx:-7,dz:-3},{k:'shop',f:0,n:'Quartermaster Orrin',t:'Shop',dx:7,dz:-3},{k:'inn',f:0,n:'Innkeeper Bram',t:'Rest',dx:-7,dz:3},{k:'bm',f:0,n:'Battlemaster Hale',t:'PvP gear',dx:7,dz:3},{k:'prof',f:0,n:'Craftmaster Edda',t:'Professions',dx:2,dz:-8},
-  {k:'cap',f:1,n:'Warlord Draka',t:'Quests',dx:-7,dz:-3},{k:'shop',f:1,n:'Trader Grisk',t:'Shop',dx:7,dz:-3},{k:'inn',f:1,n:'Hearthmother Ulka',t:'Rest',dx:-7,dz:3},{k:'bm',f:1,n:'Battlemaster Gorza',t:'PvP gear',dx:7,dz:3},{k:'prof',f:1,n:'Craftmaster Thokk',t:'Professions',dx:2,dz:-8}];
+  {k:'cap',f:1,n:'Warlord Draka',t:'Quests',dx:-7,dz:-3},{k:'shop',f:1,n:'Trader Grisk',t:'Shop',dx:7,dz:-3},{k:'inn',f:1,n:'Hearthmother Ulka',t:'Rest',dx:-7,dz:3},{k:'bm',f:1,n:'Battlemaster Gorza',t:'PvP gear',dx:7,dz:3},{k:'prof',f:1,n:'Craftmaster Thokk',t:'Professions',dx:2,dz:-8},
+  {k:'stable',f:0,n:'Stablemaster Hollis',t:'Mounts',dx:-2.5,dz:8},{k:'prov',f:0,n:'Provisioner Wenna',t:'Food & bags',dx:2.5,dz:8},
+  {k:'stable',f:1,n:'Stablemaster Rakka',t:'Mounts',dx:-2.5,dz:8},{k:'prov',f:1,n:'Provisioner Mogg',t:'Food & bags',dx:2.5,dz:8},
+  {k:'ah',f:0,n:'Auctioneer Fitch',t:'Auction House',dx:-2.5,dz:-8},{k:'ah',f:1,n:'Auctioneer Zagra',t:'Auction House',dx:-2.5,dz:-8}];
 for(const n of NPCS){const c=CAPS[n.f];n.x=c.x+.5+n.dx;n.z=c.z+.5+n.dz;n.y=c.g+1;n.a=n.k==='prof'?Math.PI/2:n.dz<0?Math.PI/2:-Math.PI/2}
 const CAMPS=[{f:0,n:'Scout Lyra',x:99,z:108,zn:'Sunscar Dunes'},{f:1,n:'Scout Varok',x:142,z:132,zn:'Sunscar Dunes'},{f:0,n:'Ranger Tomas',x:108,z:78,zn:'Ironroot Peaks'},{f:1,n:'Grunt Mazz',x:135,z:80,zn:'Ironroot Peaks'},{f:0,n:'Sister Elna',x:102,z:165,zn:'Hollow Marsh'},{f:1,n:'Deathguard Rell',x:140,z:165,zn:'Hollow Marsh'}];
 const ENEMYTALK=[["Covenant scum. Leave before I take your head.","No trade with Covenant dogs. Out."],["Begone, Warband brute. You'll find no welcome here.","I don't sell to the Warband. Guards!"]];
@@ -1381,6 +1400,33 @@ for(const id of['heal','wave','riptide','regrowth','rejuv','renew','shield'])ABI
 for(const[id,r]of[['consecrate',8],['quake',8],['swipe',7],['bboil',8]]){Object.assign(ABIL[id],{threat:1,taunt:6,r:Math.max(ABIL[id].r,r)});ABIL[id].d=ABIL[id].d.replace(/ and holds? their attention\.?|\.$/,'')+'. Taunts every enemy hit: they attack you for 6 seconds.'}
 ABIL.taunt.r=12;ABIL.taunt.d='Taunt every enemy within 12 yards: they attack you instead of your friends, and you take 20% less damage for 6 seconds.';
 
+// ---- mounts sold by the Stable Masters (stage 1) ----
+const MOUNTS={
+  brownhorse:{n:'Brown Riding Horse',f:0,lv:10,price:40,spd:1.5,body:'#6e4a2c',dark:'#3e2a18',sh:0},
+  greywolf:{n:'Grey Riding Wolf',f:1,lv:10,price:40,spd:1.5,body:'#5a5a62',dark:'#2a2a30',sh:1},
+  whitestallion:{n:'White Stallion',f:0,lv:25,price:250,spd:1.75,body:'#e8e4dc',dark:'#8a847a',sh:0},
+  redwolf:{n:'Red Wolf',f:1,lv:25,price:250,spd:1.75,body:'#8a3a22',dark:'#4a1a10',sh:1},
+  warhorse:{n:'Swift Black Warhorse',f:0,lv:40,price:800,spd:2,body:'#25252c',dark:'#0e0e12',sh:0,arm:'#c8ccd2'},
+  direwolf:{n:'Swift Black Dire Wolf',f:1,lv:40,price:800,spd:2,body:'#25252a',dark:'#0e0e10',sh:1,arm:'#8a8a90'},
+  charger:{n:'Gilded Charger',f:0,lv:55,price:2000,spd:2.15,body:'#f2ead8',dark:'#b8a070',sh:0,arm:'#d9b23a'},
+  bonewolf:{n:'Bonefang Wolf',f:1,lv:55,price:2000,spd:2.15,body:'#cfc8b8',dark:'#5a5048',sh:1,arm:'#a3241c'},
+  gryphon:{n:'Golden Gryphon',f:0,lv:50,price:1500,spd:2.3,body:'#e8dcc0',dark:'#b08a3a',belly:'#fff6e0',wing:'#d9b23a',sh:2,fly:1},
+  wyvern:{n:'Tawny Wyvern',f:1,lv:50,price:1500,spd:2.3,body:'#b0642a',dark:'#5a2a10',belly:'#e0a860',wing:'#7a2a14',sh:2,fly:1},
+  stormgryphon:{n:'Swift Storm Gryphon',f:0,lv:58,price:4000,spd:2.6,body:'#cfd8e8',dark:'#3a4a7a',belly:'#ffffff',wing:'#2f5fb3',sh:2,fly:1},
+  redwyvern:{n:'Swift Red Wyvern',f:1,lv:58,price:4000,spd:2.6,body:'#a8301e',dark:'#3a0a08',belly:'#e8b060',wing:'#2a2220',sh:2,fly:1}};
+const FLY_LV=50;
+const MOUNTK=Object.keys(MOUNTS);
+const BAGS=[{n:"Traveler's Pack",lv:5,price:25},{n:"Explorer's Pack",lv:20,price:150},{n:"Champion's Pack",lv:40,price:600}];
+const PROVFOOD=[['food1',1,8],['food2',15,20],['food3',30,45]];
+// ---- silver rare mobs: one named rare for each level band ----
+const RARES=[
+  {id:'r_greymane',b:'wolf',n:'Old Greymane',lv:6},{id:'r_sandfang',b:'jackal',n:'Sandfang the Ravenous',lv:6},
+  {id:'r_mudfoot',b:'bandc',n:'Mudfoot Mak',lv:10},{id:'r_grukk',b:'bandw',n:'Scar-eye Grukk',lv:10},
+  {id:'r_sirocco',b:'wraith',n:'Sirocco the Dust Wraith',lv:15},{id:'r_razorback',b:'stalker',n:'Razorback Matriarch',lv:21},
+  {id:'r_granite',b:'golem',n:'Granitehide',lv:28},{id:'r_rimefang',b:'frost',n:'Rimefang',lv:37},
+  {id:'r_varr',b:'skel',n:'Bonelord Varr',lv:45},{id:'r_mire',b:'knight',n:'The Mirewalker',lv:54}];
+for(const r of RARES){const B=MOBS[r.b];MOBS[r.id]={...B,n:r.n,rare:1,lv:[r.lv,r.lv],hp:B.hp*3.2,dmg:B.dmg*1.3,s:(B.s||1)*1.28,agg:(B.agg||9)+2}}
+
 // ================= state =================
 let P=null,G={sta:0,str:0,agi:0,int:0,arm:0,pvp:0,dmg:3},mobs=[],bots=[],projs=[],parts=[],texts=[],decor=[],target=null,hoverE=null,edits=new Map(),INST=null,QUEUE=null;
 let started=false,dead=false,deadT=0,panelOpen=false,tool=0,useHeld=false,useEdge=false;
@@ -1409,11 +1455,11 @@ const rangedDmg=()=>(G.dmg+P.lvl*2.1+G.agi*1.1)*(cls().rng||1)*dmgMult();
 const mitig=()=>{const a=armorV();return a/(a+40+P.lvl*14)};
 const healAmt=()=>Math.round((30+P.lvl*8+G.int*.8)*(cls().heal||1)*(1+TM('heal')));
 const pvpPow=()=>G.pvp/100;
-const speed=()=>4.4*(P.riding?(P.drake?1.7:1.5):1)*(P.race==='nelf'?1.08:1)*(P.bear?1.08:1)*(1+TM('speed'));
+const speed=()=>4.4*(P.riding?rideSpd():1)*(P.race==='nelf'?1.08:1)*(P.bear?1.08:1)*(1+TM('speed'));
 const capOf=f=>CAPS[f];
 const inTown=(x,z)=>!INST&&zoneAt(x,z)<=1;
 const say=(t,c)=>{if(performance.now()-msgT>900){msgT=performance.now();chat(t,c||'bad')}};
-const bagUsed=()=>P.bag.length+Object.keys(P.inv).filter(k=>P.inv[k]>0).length,BAGMAX=36;
+const bagUsed=()=>P.bag.length+Object.keys(P.inv).filter(k=>P.inv[k]>0).length,BAGMAX=36,bagMax=()=>BAGMAX+(P&&P.bagX||0);
 function newHero(o){const SL=CLASSES[o.cls].start||1,st=starterGear(o.cls);if(SL>1){st.weapon=makeItem(SL,'weapon',2,o.cls);st.chest=makeItem(SL,'chest',2,o.cls)}P={id:o.id||uid(),name:o.name,f:o.f,race:o.race,cls:o.cls,g:o.g|0,sk:o.sk|0,hr:o.hr|0,hc:o.hc|0,lvl:SL,spec:null,tal:[],xp:0,gold:20,tokens:0,honor:0,kills:0,hp:0,res:0,x:0,y:0,z:0,vy:0,a:-Math.PI/2,pitch:-.15,onGround:false,
   inv:{hpot:SL>1?10:3},bag:[],eq:{weapon:st.weapon,head:SL>1?makeItem(SL,'head',1,o.cls):null,shoulders:SL>1?makeItem(SL,'shoulders',1,o.cls):null,chest:st.chest,hands:SL>1?makeItem(SL,'hands',1,o.cls):null,legs:SL>1?makeItem(SL,'legs',1,o.cls):null,feet:SL>1?makeItem(SL,'feet',1,o.cls):null},mount:false,riding:false,quests:{a:[],d:[]},profs:{},made:Date.now(),leg:false,pvp:false,buffs:{},hots:[],bear:false,flag:-1,absorb:0};
   if(SL>1){P.gold=120;P.mount=SL>=20}recalc();P.hp=maxHp();P.res=usesMana()||cls().res==='focus'?maxRes():0;toSpawn()}
@@ -1423,8 +1469,10 @@ function toSpawn(){const c=capOf(P.f);P.x=c.x+.5;P.z=c.z+3.5;P.y=c.g+1;P.vy=0;P.
 const PW=.3,PH=1.8;
 function collides(x,y,z){const x0=Math.floor(x-PW),x1=Math.floor(x+PW),y0=Math.floor(y),y1=Math.floor(y+PH-.01),z0=Math.floor(z-PW),z1=Math.floor(z+PW);
   for(let yy=y0;yy<=y1;yy++)for(let zz=z0;zz<=z1;zz++)for(let xx=x0;xx<=x1;xx++)if(opaque(get(xx,yy,zz)))return true;return false}
-function physics(dt,mx,mz,jump){
+function physics(dt,mx,mz,jump,fly){
   if(collides(P.x,P.y,P.z)){P.y=Math.floor(P.y)+1;P.vy=0;if(P.y>Y-2)toSpawn();return false}
+  if(fly!==undefined){for(const[dx,dz]of[[mx,0],[0,mz]]){const nx=P.x+dx,nz=P.z+dz;if(!collides(nx,P.y,nz)){P.x=nx;P.z=nz}else if(!collides(nx,P.y+1.05,nz)&&!collides(P.x,P.y+1.05,P.z)){P.y+=1.05;P.x=nx;P.z=nz}}
+    P.vy=0;const ny=clamp(P.y+fly*dt,1,Y-3.2);if(!collides(P.x,ny,P.z))P.y=ny;P.onGround=collides(P.x,P.y-.06,P.z);return false}
   const stepH=(dx,dz)=>{const nx=P.x+dx,nz=P.z+dz;if(!collides(nx,P.y,nz)){P.x=nx;P.z=nz;return}
     if(P.onGround){const up=Math.floor(P.y)+1;if(up-P.y<1.1&&!collides(nx,up,nz)&&!collides(P.x,up,P.z)){P.x=nx;P.z=nz;P.y=up}}};
   stepH(mx,0);stepH(0,mz);
@@ -1442,13 +1490,13 @@ function mobMove(m,dx,dz,r,town){const nx=m.x+dx,nz=m.z+dz;if(!town&&inTown(nx,n
 function losTo(ax,ay,az,bx,by,bz){const dx=bx-ax,dy=by-ay,dz=bz-az,d=Math.hypot(dx,dy,dz),n=Math.ceil(d*2);for(let i=1;i<n;i++){const t=i/n;if(opaque(get(Math.floor(ax+dx*t),Math.floor(ay+dy*t),Math.floor(az+dz*t))))return false}return true}
 
 // ================= blocks / items =================
-function addItem(id,n=1){if(!P.inv[id]&&bagUsed()>=BAGMAX){say('Your bags are full.');return false}P.inv[id]=(P.inv[id]||0)+n;return true}
+function addItem(id,n=1){if(!P.inv[id]&&bagUsed()>=bagMax()){say('Your bags are full.');return false}P.inv[id]=(P.inv[id]||0)+n;return true}
 function takeItem(id,n=1){if((P.inv[id]||0)<n)return false;P.inv[id]-=n;if(!P.inv[id])delete P.inv[id];return true}
-function addGear(it){if(bagUsed()>=BAGMAX){chat(`Your bags are full, so you leave the ${it.n} behind.`,'bad');return false}P.bag.push(it);chat(`You receive: [${it.n}] (${RAR[it.q].n})`,'q'+it.q);return true}
-function rollGear(L,force,qOverride){if(!force&&Math.random()>(INST&&INST.kind==='dun'?.25:.12))return null;const slot=SLOTS[Math.floor(Math.random()*SLOTS.length)],cl=Math.random()<.75?P.cls:Object.keys(CLASSES)[Math.floor(Math.random()*6)];
-  return makeItem(clamp(L+Math.floor(Math.random()*2),1,MAXL),slot,qOverride!==undefined?qOverride:rarityFor(L),cl)}
+function addGear(it){if(bagUsed()>=bagMax()){chat(`Your bags are full, so you leave the ${it.n} behind.`,'bad');return false}P.bag.push(it);chat(`You receive: [${it.n}] (${RAR[it.q].n})`,'q'+it.q);return true}
+function rollGear(L,force,qOverride,own){if(!force&&Math.random()>(INST&&INST.kind==='dun'?.07:.1))return null;const ks=Object.keys(CLASSES),slot=SLOTS[Math.floor(Math.random()*SLOTS.length)],cl=own||Math.random()<.75?P.cls:ks[Math.floor(Math.random()*ks.length)];
+  return makeItem(clamp(L+Math.floor(Math.random()*2),1,MAXL),slot,qOverride!==undefined?qOverride:dropRarity(L),cl)}
 function equip(it){if(it.c!==P.cls){say(`Only ${CLASSES[it.c].n}s can use that.`);return}const i=P.bag.indexOf(it);if(i<0)return;const old=P.eq[it.s];P.bag.splice(i,1);if(old)P.bag.push(old);P.eq[it.s]=it;const fr=P.hp/maxHp();recalc();P.hp=Math.round(maxHp()*fr);chat(`You equip [${it.n}].`,'q'+it.q);hotSig='';saveSoon()}
-function unequip(slot){const it=P.eq[slot];if(!it)return;if(bagUsed()>=BAGMAX){say('Your bags are full.');return}P.eq[slot]=null;P.bag.push(it);recalc();P.hp=Math.min(P.hp,maxHp());saveSoon()}
+function unequip(slot){const it=P.eq[slot];if(!it)return;if(bagUsed()>=bagMax()){say('Your bags are full.');return}P.eq[slot]=null;P.bag.push(it);recalc();P.hp=Math.min(P.hp,maxHp());saveSoon()}
 
 // ================= particles / text =================
 function puff(x,y,z,c,n,sp,life,opt={}){for(let i=0;i<n;i++){const a=Math.random()*6.283,u=Math.random()*2-1,r=Math.sqrt(1-u*u)*sp*(.4+Math.random()*.6);parts.push({x,y,z,vx:Math.cos(a)*r,vy:u*sp*.6+(opt.up||0),vz:Math.sin(a)*r,life:life*(.6+Math.random()*.6),max:life,c:col(c),s:opt.s||.12,e:opt.e===undefined?1:opt.e,g:opt.g===undefined?-4:opt.g})}}
@@ -1465,33 +1513,37 @@ function hitEnemy(e,dmg,noCrit){const crit=!noCrit&&Math.random()<critCh();let v
   const c=eCenter(e);floatTxt(c[0],c[1]+1.2,c[2],crit?v+'!':''+v,crit?'#ffd34d':'#ffffff');puff(c[0],c[1],c[2],'#ff5a3a',5,3,.4,{e:.6});
   combatT=6;if(e.mob&&roleOf()==='tank'){e.tauntT=Math.max(e.tauntT||0,3);e.tgt=P;if(e.state==='idle')e.state='chase'}if(cls().res==='rage'||cls().res==='runic')P.res=Math.min(100,P.res+9);{const L=TM('leech');if(L>0&&!dead)P.hp=Math.min(maxHp(),P.hp+v*L)}P.buffs.meld=0;
   if(e.mob)hurtMob(e,v,P);else if(e.bot){hurtBot(e,v,P);pvpT=10}else hitPeer(e,v);target=e}
-function hurtMob(m,v,src){if(m.dead)return;m.hp-=v;m.flash=.15;if(src&&(!m.tgt||m.tgt.dead))m.tgt=src;
+function hurtMob(m,v,src){if(m.dead)return;if(src===P)m.myDmg=(m.myDmg||0)+v;
+  if(m.rp&&netSync()){m.flash=.15;if(src===P){m.hp=Math.max(1,m.hp-v);m.hitAt=performance.now();netDamage(m,v)}return}
+  m.hp-=v;m.flash=.15;if(src&&(!m.tgt||m.tgt.dead))m.tgt=src;
   if(m.t==='wyrm'&&(m.state==='sleep'||m.state==='walkin'||m.state==='wake'||m.state==='walkout'||m.state==='land')){m.state='fight';m.cave=inLair(m.x,m.y,m.z);m.stT=0;chat('Vaelgrim wakes with a furious roar!','pvp')}
   else if(m.t==='wyrm'&&(m.state==='fly'||m.state==='takeoff'||m.state==='flyhome')){m.state='dive';m.stT=0}else if(m.state!=='chase'&&m.t!=='wyrm'){m.state='chase';packAggro(m)}
-  if(m.hp<=0)killMob(m)}
+  if(m.hp<=0){m.wasOwn=true;killMob(m)}}
 function packAggro(m){const r=m.lvl<=5?4:8;let n=m.lvl<=5?1:3;for(const o of mobs){if(n<=0)break;if(o!==m&&!o.dead&&o.t===m.t&&o.state==='idle'&&Math.hypot(o.x-m.x,o.z-m.z)<r){o.state='chase';o.tgt=m.tgt;n--}}}
-function killMob(m){const T=MOBS[m.t];m.dead=true;m.deadT=MDEAD;deathFx(m);m.corpse=T.skin?30:0;m.skinned=false;m.resp=INST?1e9:T.boss?300:30+Math.random()*12;m.hp=0;m.atkT=0;m.dots=[];
+function killMob(m,noReward){const T=MOBS[m.t];m.dead=true;m.deadT=MDEAD;deathFx(m);m.corpse=T.skin?30:0;m.skinned=false;m.resp=INST?1e9:T.boss?300:T.rare?600+Math.random()*600:30+Math.random()*12;m.hp=0;m.atkT=0;m.dots=[];m.deadAt=performance.now();m.rp=null;
+  if(noReward||(!INST&&net.room&&!(m.myDmg>0))){if(target===m)target=null;return}
   if(T.boss){killWyrm(m);return}
   const diff=m.lvl-P.lvl;let xp=Math.round(mobXP(m.lvl)*clamp(1+.1*diff,.25,1.5)*(T.boss?30:T.dboss?6:1));if(diff<=-8&&!T.boss)xp=0;
-  let g=Math.round((2+m.lvl*1.6)*(.7+Math.random()*.6)*(T.boss?60:T.dboss?8:1)*(P.race==='human'?1.1:1));P.gold+=g;P.kills++;
+  let g=goldDrop(m.lvl);if(T.dboss)for(let k=0;k<4;k++)g+=goldDrop(m.lvl);if(T.rare)for(let k=0;k<3;k++)g+=goldDrop(m.lvl);if(P.race==='human')g=Math.round(g*1.1);P.gold+=g;P.kills++;if(T.rare)xp*=3;
   chat(`${T.n} dies. +${g} gold${xp?`, +${xp} XP`:''}`,'loot');
   if(T.loot&&Math.random()<(T.boss||T.dboss?1:.5)){if(addItem(T.loot))chat('You loot: '+ITEMS[T.loot].n,'loot')}
   if(T.skin&&P.profs.skinning)chat(`You can skin the ${T.n}: press F next to it.`,'sys');
   if(T.skin&&Math.random()<.45){const id=m.lvl>=30?'prime':'meat';addItem(id,1);chat('You loot: '+ITEMS[id].n,'loot')}
-  let gear;if(INST&&INST.kind==='dun'&&INST.over){gear=(T.dboss||Math.random()<.08)?makeItem(P.lvl,SLOTS[Math.floor(Math.random()*SLOTS.length)],2,P.cls):null;if(gear){for(const a in gear.st)gear.st[a]=Math.max(1,Math.round(gear.st[a]*.78));if(gear.dmg)gear.dmg=Math.round(gear.dmg*.85);if(gear.arm)gear.arm=Math.round(gear.arm*.85);gear.n='Timeworn '+gear.n}}
-  else gear=T.boss?rollGear(60,1,4):T.dboss?rollGear(m.lvl,1,2):rollGear(m.lvl);if(gear)addGear(gear);
+  let gear;if(T.rare){gear=makeItem(m.lvl,SLOTS[Math.floor(Math.random()*SLOTS.length)],Math.random()<(m.lvl<30?.12:.2)?3:2,P.cls);toast(`${T.n} is slain!`)}
+  else if(INST&&INST.kind==='dun'&&INST.over){gear=(T.dboss||Math.random()<.05)?makeItem(P.lvl,SLOTS[Math.floor(Math.random()*SLOTS.length)],2,P.cls):null;if(gear){for(const a in gear.st)gear.st[a]=Math.max(1,Math.round(gear.st[a]*.78));if(gear.dmg)gear.dmg=Math.round(gear.dmg*.85);if(gear.arm)gear.arm=Math.round(gear.arm*.85);gear.n='Timeworn '+gear.n}}
+  else gear=T.boss?rollGear(60,1,4):T.dboss?rollGear(m.lvl,1,m.t===(INST&&DUNGEONS[INST.dun]&&DUNGEONS[INST.dun].final)?2:(Math.random()<.4?2:1),1):rollGear(m.lvl);if(gear)addGear(gear);
   if(T.boss)toast('Vaelgrim is slain!');
   puff(m.x,m.y+.5,m.z,'#d8d0c0',16,2.5,.8,{e:0,g:1,s:.18});
   questEvent('kill',m.t);shareKill(m.t);if(xp)gainXp(xp);if(target===m)target=null;if(INST&&INST.kind==='dun')dunKill(m);saveSoon()}
 const WYRM_LOCK=5*3600e3,MOUNT_CHANCE=0.0001;
 const wyrmLeft=()=>P?Math.max(0,(P.wyrmT||0)+WYRM_LOCK-Date.now()):0;
 const fmtH=ms=>{const mn=Math.ceil(ms/60000),h=Math.floor(mn/60);return h?`${h}h ${mn%60}m`:`${mn}m`};
-function forceGear(it){P.bag.push(it);chat(`You receive: [${it.n}] (${RAR[it.q].n})`,'q'+it.q);if(bagUsed()>BAGMAX)chat('Your bags are overflowing. Sell or throw something away soon.','bad')}
+function forceGear(it){P.bag.push(it);chat(`You receive: [${it.n}] (${RAR[it.q].n})`,'q'+it.q);if(bagUsed()>bagMax())chat('Your bags are overflowing. Sell or throw something away soon.','bad')}
 function killWyrm(m){const T=MOBS.wyrm;P.kills++;toast('Vaelgrim is slain!');puff(m.x,m.y+1,m.z,'#ff7a1a',40,5,1.2);questEvent('kill','wyrm');shareKill('wyrm');if(target===m)target=null;
   const left=wyrmLeft();
   if(left>0){m.corpse=0;m.noloot=true;chat(`Vaelgrim is slain, but you already looted it. Your loot is ready again in ${fmtH(left)}.`,'bad');saveSoon();return}
   m.noloot=false;P.wyrmT=Date.now();
-  const xp=Math.round(mobXP(m.lvl)*30),g=Math.round((2+m.lvl*1.6)*(.9+Math.random()*.2)*60*(P.race==='human'?1.1:1));P.gold+=g;
+  const xp=Math.round(mobXP(m.lvl)*30),g=Math.round((600+Math.floor(Math.random()*601))*(P.race==='human'?1.1:1));P.gold+=g;
   chat(`${T.n} dies! +${g} gold${P.lvl<MAXL?`, +${xp} XP`:''}`,'loot');
   addItem('scale',3);chat('You loot: 3 \u00d7 '+ITEMS.scale.n,'loot');
   const lg=dragonLegendary(P.cls);forceGear(lg);toast('Legendary: '+lg.n);
@@ -1552,7 +1604,7 @@ function useAbility(slot){if(!started||dead)return;const id=abList()[slot],A=ABI
   switch(A.k){
   case'aoe':spinT=.7;animSeq++;for(const e of enemies()){const d=Math.hypot(e.x-P.x,e.z-P.z)-eRad(e);if(d<A.r&&Math.abs(e.y-P.y)<3)hitEnemy(e,meleeDmg()*A.m)}ring(P.x,P.y+1,P.z,A.r*.5,'#e8e8f0',24,3);break;
   case'buff':P.buffs[A.buff]=A.dur;if(A.buff==='wall')wallT=A.dur;chat(A.txt,'sys');puff(P.x,P.y+1,P.z,A.buff==='enrage'?'#ff4a2a':A.buff==='stoneskin'?'#c8c0b0':'#9ad0ff',20,1.5,.7);break;
-  case'taunt':P.buffs.taunt=6;for(const m of mobs)if(!m.dead&&Math.hypot(m.x-P.x,m.z-P.z)<A.r){m.tgt=P;m.state='chase';m.tauntT=6}for(const b of bots)if(!b.dead&&b.team!==P.f&&Math.hypot(b.x-P.x,b.z-P.z)<A.r)b.tgt=P;floatTxt(P.x,P.y+2.3,P.z,'Taunt!','#ffb060');ring(P.x,P.y+.3,P.z,A.r*.6,'#ffb060',30,4);break;
+  case'taunt':P.buffs.taunt=6;for(const m of mobs)if(!m.dead&&Math.hypot(m.x-P.x,m.z-P.z)<A.r){m.tgt=P;m.state='chase';m.tauntT=6;m.tauntAt=performance.now()}for(const b of bots)if(!b.dead&&b.team!==P.f&&Math.hypot(b.x-P.x,b.z-P.z)<A.r)b.tgt=P;floatTxt(P.x,P.y+2.3,P.z,'Taunt!','#ffb060');ring(P.x,P.y+.3,P.z,A.r*.6,'#ffb060',30,4);break;
   case'bolt':shoot(A.pk,(A.phys?rangedDmg():spellPow())*A.m,A.spd,{chain:A.chain||0,slow:A.slow||0});break;
   case'nova':castT=.4;animSeq++;for(const e of enemies()){const d=Math.hypot(e.x-P.x,e.z-P.z);if(d<A.r&&Math.abs(e.y-P.y)<3){hitEnemy(e,spellPow()*A.m);e.frozen=A.freeze}}ring(P.x,P.y+.3,P.z,A.r,'#9fe8ff',40,9);break;
   case'heal':{castT=.4;const v=Math.round(hl*A.m);healUnit(ht,v,'h');if(ht===P)puff(P.x,P.y+1,P.z,A.fx||'#7dff8a',24,1.5,1,{g:2,up:1.5});break}
@@ -1565,12 +1617,12 @@ function useAbility(slot){if(!started||dead)return;const id=abList()[slot],A=ABI
   case'dot':castT=.4;animSeq++;if(tg.mob||tg.bot){tg.dots=tg.dots||[];tg.dots.push({dmg:sp*A.m*(1+TM('dot')),left:A.dur,dur:A.dur,iv:1.5,t:0});floatTxt(tg.x,tg.y+2.4,tg.z,A.txt,A.c)}else hitEnemy(tg,sp*A.m*.75);if(A.burst)hitEnemy(tg,sp*A.burst);beam([P.x,P.y+1.4,P.z],eCenter(tg),A.c);break;
   case'drain':castT=.4;animSeq++;P.chan={tg,left:A.dur,dur:A.dur,tick:0,m:A.m,n:A.n,x:P.x,z:P.z};break;
   case'shield':{castT=.4;const v=Math.round((40+P.lvl*16)*(cls().heal||1)*(1+TM('heal'))*A.m);healUnit(ht,v,'s');if(ht===P){floatTxt(P.x,P.y+2.3,P.z,'Bubble '+v,'#fff3b0');puff(P.x,P.y+1,P.z,'#fff3b0',30,1.6,1)}break}
-  case'strike':{atkT=1;animSeq++;const v0=(cls().res==='mana'&&!cls().mel?spellPow():meleeDmg())*A.m;hitEnemy(tg,v0);if(A.heal){const h=Math.round(v0*A.heal*.6);P.hp=Math.min(maxHp(),P.hp+h);floatTxt(P.x,P.y+2.1,P.z,'+'+h,'#7dff8a')}if(A.threat&&tg.mob){tg.tgt=P;tg.state='chase';tg.tauntT=3}break}
+  case'strike':{atkT=1;animSeq++;const v0=(cls().res==='mana'&&!cls().mel?spellPow():meleeDmg())*A.m;hitEnemy(tg,v0);if(A.heal){const h=Math.round(v0*A.heal*.6);P.hp=Math.min(maxHp(),P.hp+h);floatTxt(P.x,P.y+2.1,P.z,'+'+h,'#7dff8a')}if(A.threat&&tg.mob){tg.tgt=P;tg.state='chase';tg.tauntT=3;tg.tauntAt=performance.now()}break}
   case'aoeTarget':{castT=.4;animSeq++;const c=[tg.x,tg.y,tg.z];for(const e of enemies()){if(Math.hypot(e.x-c[0],e.z-c[2])<A.r&&Math.abs(e.y-c[1])<4){hitEnemy(e,sp*A.m);if(A.freeze)e.frozen=A.freeze}}ring(c[0],c[1]+.3,c[2],A.r,A.c,40,2,true);break}
-  case'aoeSelf':{atkT=1;animSeq++;spinT=A.k==='aoeSelf'&&cls().mel?.5:0;const pwr=cls().res==='mana'&&!cls().mel?spellPow():meleeDmg();for(const e of enemies()){const d=Math.hypot(e.x-P.x,e.z-P.z)-eRad(e);if(d<A.r&&Math.abs(e.y-P.y)<3){hitEnemy(e,pwr*A.m);if(A.freeze)e.frozen=A.freeze;if(A.threat&&e.mob){e.tgt=P;e.state='chase';e.tauntT=A.taunt||4}else if(A.threat&&e.bot)e.tgt=P}}if(A.taunt){floatTxt(P.x,P.y+2.4,P.z,'Taunt!','#ffb060');P.buffs.taunt=Math.max(P.buffs.taunt||0,3)}ring(P.x,P.y+.3,P.z,A.r,A.c,40,3,true);break}
+  case'aoeSelf':{atkT=1;animSeq++;spinT=A.k==='aoeSelf'&&cls().mel?.5:0;const pwr=cls().res==='mana'&&!cls().mel?spellPow():meleeDmg();for(const e of enemies()){const d=Math.hypot(e.x-P.x,e.z-P.z)-eRad(e);if(d<A.r&&Math.abs(e.y-P.y)<3){hitEnemy(e,pwr*A.m);if(A.freeze)e.frozen=A.freeze;if(A.threat&&e.mob){e.tgt=P;e.state='chase';e.tauntT=A.taunt||4;e.tauntAt=performance.now()}else if(A.threat&&e.bot)e.tgt=P}}if(A.taunt){floatTxt(P.x,P.y+2.4,P.z,'Taunt!','#ffb060');P.buffs.taunt=Math.max(P.buffs.taunt||0,3)}ring(P.x,P.y+.3,P.z,A.r,A.c,40,3,true);break}
   case'selfheal':{const v=Math.round(maxHp()*A.m);P.hp=Math.min(maxHp(),P.hp+v);floatTxt(P.x,P.y+2.1,P.z,'+'+v,'#7dff8a');if(A.buff)P.buffs[A.buff]=A.dur;puff(P.x,P.y+1,P.z,'#ff8a9a',20,1.5,.8,{g:2,up:1});break}
   case'cc':castT=.4;animSeq++;tg.frozen=A.dur;if(tg.bot)tg.stun=A.dur;floatTxt(tg.x,tg.y+2.4,tg.z,A.txt,A.c);beam([P.x,P.y+1.4,P.z],eCenter(tg),A.c);break;
-  case'grip':{castT=.4;animSeq++;const a=Math.atan2(tg.z-P.z,tg.x-P.x);beam(eCenter(tg),[P.x,P.y+1.4,P.z],'#9ad0ff');if(tg.mob||tg.bot){const nx=P.x+Math.cos(a)*1.8,nz=P.z+Math.sin(a)*1.8;tg.x=nx;tg.z=nz;tg.y=groundAt(nx,nz,P.y+3);if(tg.mob){tg.tgt=P;tg.state='chase';tg.tauntT=4}else tg.tgt=P}floatTxt(tg.x,tg.y+2.4,tg.z,'Death Grip','#9ad0ff');break}
+  case'grip':{castT=.4;animSeq++;const a=Math.atan2(tg.z-P.z,tg.x-P.x);beam(eCenter(tg),[P.x,P.y+1.4,P.z],'#9ad0ff');if(tg.mob||tg.bot){const nx=P.x+Math.cos(a)*1.8,nz=P.z+Math.sin(a)*1.8;tg.x=nx;tg.z=nz;tg.y=groundAt(nx,nz,P.y+3);if(tg.mob){tg.tgt=P;tg.state='chase';tg.tauntT=4;tg.tauntAt=performance.now()}else tg.tgt=P}floatTxt(tg.x,tg.y+2.4,tg.z,'Death Grip','#9ad0ff');break}
   case'multi':{castT=.4;animSeq++;const L=enemies().filter(e=>{const d=edist(e);return d<RNG.ranged&&Math.abs(angDiff(Math.atan2(e.z-P.z,e.x-P.x),P.a))<.9}).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z)).slice(0,3);
     if(!L.length){shoot('arrow',rangedDmg()*A.m,32);break}for(const e of L){const o=[P.x,P.y+1.4,P.z],c=eCenter(e),v=[c[0]-o[0],c[1]-o[1],c[2]-o[2]],l=Math.hypot(...v);projs.push({kind:'arrow',x:o[0],y:o[1],z:o[2],vx:v[0]/l*32,vy:v[1]/l*32,vz:v[2]/l*32,dmg:rangedDmg()*A.m,from:'p',life:(RNG.ranged+3)/32,tgt:e})}break}
   }}
@@ -1637,10 +1689,10 @@ function recipesFor(k){if(k==='alchemy')return ALCH.map((r,i)=>({...r,id:'a'+i})
   if(t)L.push({id:'ldragon',n:'Dragonhide Legendary armor',req:275,mats:{dragonhide:1,tleather:6},tier:4,lvl:55});return L}
 function hasMats(m){for(const k in m)if((P.inv[k]||0)<m[k])return false;return true}
 function craft(k,id,slot){const r=recipesFor(k).find(x=>x.id===id);if(!r)return;if((P.profs[k]||0)<r.req){say(`Requires ${PROFS[k].n} ${r.req}.`);return}if(r.lvl&&P.lvl<r.lvl){say(`Requires level ${r.lvl}.`);return}if(!hasMats(r.mats)){say('You are missing materials.');return}
-  if(k!=='alchemy'&&k!=='cooking'&&bagUsed()>=BAGMAX){say('Your bags are full.');return}
+  if(k!=='alchemy'&&k!=='cooking'&&bagUsed()>=bagMax()){say('Your bags are full.');return}
   for(const m in r.mats)takeItem(m,r.mats[m]);skillUp(k,r.req);
   if(k==='alchemy'){addItem(r.out[0],r.out[1]);chat(`You brew ${r.n}.`,'loot');return}
-  const il=Math.max(1,Math.min(P.lvl,r.tier===4?60:TIERL[r.tier])),q=r.tier===4?5:Math.min(rarityFor(il),Math.max(1,(P.profs[k]>=TIERS[r.tier]+50?1:0)+Math.max(1,rarityFor(il)-1)));
+  const il=Math.max(1,Math.min(P.lvl,r.tier===4?60:TIERL[r.tier])),q=r.tier===4?5:Math.min(tierRarity(il),Math.max(1,(P.profs[k]>=TIERS[r.tier]+50?1:0)+Math.max(1,tierRarity(il)-1)));
   const it=makeItem(r.tier===4?60:il,slot||'chest',q,P.cls);if(r.tier===4){it.n="Vaelgrim's Dragonhide "+MAT[CLASSES[P.cls].mat].n[slot==='weapon'?'chest':slot||'chest'];if(slot==='weapon')it.s='chest'}
   else it.n=`${TIERN[k==='blacksmithing'?0:1][r.tier]} ${slot==='weapon'?WEPN[CLASSES[P.cls].wep][1]:MAT[CLASSES[P.cls].mat].n[slot]}`;
   addGear(it)}
@@ -1655,17 +1707,20 @@ function spawnMobs(){const R=mulberry(777);mobs=[];
   add('wraith',30,c=>c.zn===5&&!c.road&&Math.hypot(c.x-MID,c.z-MID)<27,(c,r)=>10+r*7);add('stalker',28,c=>c.zn===5&&!c.road&&Math.hypot(c.x-MID,c.z-MID)>=24,(c,r)=>15+r*8);
   add('golem',30,c=>c.zn===4&&!c.road&&c.y<20&&c.z>60,(c,r)=>22+r*9);add('frost',26,c=>c.zn===4&&!c.road&&c.y>=20,(c,r)=>30+r*9);add('drake',16,c=>c.zn===4&&Math.abs(c.x-MID)<15&&c.z>LAIR_DOOR.z-22&&c.z<LAIR_DOOR.z+12,(c,r)=>55+r*6);
   add('skel',30,c=>c.zn===6&&c.top!==WATER&&c.z<195,(c,r)=>38+r*9);add('knight',26,c=>c.zn===6&&c.top!==WATER&&c.z>=195,(c,r)=>46+r*10);
-  const w=mkMob('wyrm',LAIR.x,LAIR.y,LAIR.z,63);w.state='sleep';w.wp=0;mobs.push(w)}
+  for(const r of RARES){const c=mobs.filter(m=>m.t===r.b).sort((a,b)=>Math.abs(a.lvl-r.lv)-Math.abs(b.lvl-r.lv)||a.hx-b.hx);if(!c.length)continue;const h=c[Math.floor(R()*Math.min(4,c.length))];mobs.push(mkMob(r.id,h.hx+1.5,h.hy,h.hz+1.5,r.lv))}
+  const w=mkMob('wyrm',LAIR.x,LAIR.y,LAIR.z,63);w.state='sleep';w.wp=0;mobs.push(w);mobs.forEach((m,i)=>m.ix=i);MOBV=mobs.length*31+X}
 function mkMob(t,x,y,z,lvl){const T=MOBS[t];return{t,x,y,z,ty:y,a:Math.random()*6.28,hx:x,hy:y,hz:z,lvl,maxhp:Math.round(mobHP(lvl)*T.hp),hp:Math.round(mobHP(lvl)*T.hp),dmg:mobDmg(lvl)*T.dmg,
-  state:'idle',cd:0,atkT:0,atkDur:T.atk,hitPend:false,walk:0,moving:0,flash:0,frozen:0,dead:false,deadT:0,resp:0,wt:Math.random()*3,wx:x,wz:z,losT:0,los:false,stuck:0,howl:0,mob:1,breath:0,breathCd:4,biteCd:0,fireCd:3,bank:0,stT:0,tgt:null,dots:[]}}
+  state:'idle',cd:0,atkT:0,atkDur:T.atk,hitPend:false,walk:0,moving:0,flash:0,frozen:0,dead:false,deadT:0,resp:0,wt:Math.random()*3,wx:x,wz:z,losT:0,los:false,stuck:0,howl:0,mob:1,breath:0,breathCd:4,biteCd:0,fireCd:3,bank:0,stT:0,tgt:null,dots:[],myDmg:0,own:false,rp:null,wasOwn:false}}
 function faceTo(m,ta,dt,rate){m.a+=clamp(angDiff(ta,m.a),-rate*dt,rate*dt)}
 function tickDots(e,dt){if(!e.dots||!e.dots.length)return;for(const d of e.dots){d.t+=dt;d.left-=dt;if(d.t>=d.iv){d.t-=d.iv;const v=Math.round(d.dmg*d.iv/d.dur);if(e.mob)hurtMob(e,v,P);else hurtBot(e,v,P);floatTxt(e.x,e.y+2,e.z,''+v,'#c08aff')}}e.dots=e.dots.filter(d=>d.left>0&&!e.dead)}
-function mobCands(){const L=[];if(!dead&&!(P.buffs.meld>0))L.push(P);if(INST&&INST.kind==='dun')for(const b of bots)if(!b.dead)L.push(b);return L}
+function mobCands(){const L=[];if(!dead&&!(P.buffs.meld>0))L.push(P);if(INST&&INST.kind==='dun')for(const b of bots)if(!b.dead&&!b.ghost)L.push(b);return L}
 function strikeTarget(m,tg,dmg,src){if(tg===P)hitPlayer(dmg,src);else hurtBot(tg,dmg,m)}
 function updMobs(dt,t){const cands=mobCands();
   for(const m of mobs){const T=MOBS[m.t];m.flash=Math.max(0,m.flash-dt);
-    if(m.t==='wyrm'){updWyrm(m,dt,t);continue}
+    if(m.rp&&!m.dead&&netSync()){if(remoteMob(m,dt))continue}
+    if(m.t==='wyrm'){updWyrm(m,dt,t);claimCheck(m);continue}
     if(m.dead){if(m.deadT>0)deathTick(m,dt);m.deadT=Math.max(0,m.deadT-dt);m.resp-=dt;if(m.resp<=0&&Math.hypot(m.hx-P.x,m.hz-P.z)>16)Object.assign(m,mkMob(m.t,m.hx,m.hy,m.hz,m.lvl));continue}
+    claimCheck(m);
     tickDots(m,dt);if(m.dead)continue;
     if(Math.hypot(P.x-m.x,P.z-m.z)>70){m.moving=0;continue}
     m.cd-=dt;m.moving=0;
@@ -1684,10 +1739,10 @@ function updMobs(dt,t){const cands=mobCands();
       const hd=Math.hypot(m.x-m.hx,m.z-m.hz);
       if(!tg||inTown(tg.x,tg.z)||Math.hypot(tg.x-m.x,tg.z-m.z)>T.agg*2.8||(!INST&&hd>34)){m.state='return';m.tgt=null}
       else{const dx=tg.x-m.x,dz=tg.z-m.z,d=Math.hypot(dx,dz);faceTo(m,Math.atan2(dz,dx),dt,6);m.losT-=dt;if(m.losT<=0){m.losT=.35;m.los=losTo(m.x,m.y+T.h*.8,m.z,tg.x,tg.y+1.5,tg.z)}
-        if(T.rng&&d<T.rng.r&&d>2.5&&m.cd<=0&&m.los){m.cd=T.rng.cd;m.atkT=m.atkDur;const sy=m.y+T.h*.75*(T.s||1),v=[tg.x-m.x,tg.y+1-sy,tg.z-m.z],l=Math.hypot(...v);projs.push({kind:T.rng.k,x:m.x,y:sy,z:m.z,vx:v[0]/l*12,vy:v[1]/l*12,vz:v[2]/l*12,dmg:m.dmg*T.rng.dmg,from:'m',src:T.n,life:3})}
+        if(T.rng&&d<T.rng.r&&d>2.5&&m.cd<=0&&m.los){m.cd=T.rng.cd;m.atkT=m.atkDur;m.as=(m.as||0)+1;const sy=m.y+T.h*.75*(T.s||1),v=[tg.x-m.x,tg.y+1-sy,tg.z-m.z],l=Math.hypot(...v);projs.push({kind:T.rng.k,x:m.x,y:sy,z:m.z,vx:v[0]/l*12,vy:v[1]/l*12,vz:v[2]/l*12,dmg:m.dmg*T.rng.dmg,from:'m',src:T.n,life:3})}
         const reach=eRad(m)+.95;
         if(d>reach&&!(T.rng&&d<T.rng.r*.7&&m.los)){const sp=T.spd*(T.m==='boar'&&d<6?1.6:1);if(mobMove(m,Math.cos(m.a)*sp*dt,Math.sin(m.a)*sp*dt,T.r,!!INST)){m.moving=1;m.stuck=0}else{m.stuck+=dt;const sa=m.a+(Math.sin(t*2+m.x)>0?1.3:-1.3);if(mobMove(m,Math.cos(sa)*sp*dt,Math.sin(sa)*sp*dt,T.r,!!INST))m.moving=1;if(m.stuck>4&&!INST)m.state='return'}}
-        else if(d<=reach&&m.cd<=0&&m.atkT<=0){m.cd=T.cd;m.atkT=m.atkDur;m.hitPend=true}}}
+        else if(d<=reach&&m.cd<=0&&m.atkT<=0){m.cd=T.cd;m.atkT=m.atkDur;m.as=(m.as||0)+1;m.hitPend=true}}}
     if(m.state==='return'){const rx=m.hx-m.x,rz=m.hz-m.z,rd=Math.hypot(rx,rz);m.hp=Math.min(m.maxhp,m.hp+m.maxhp*dt*.3);faceTo(m,Math.atan2(rz,rx),dt,6);
       if(rd<.8||!mobMove(m,rx/rd*T.spd*1.3*dt,rz/rd*T.spd*1.3*dt,T.r,!!INST)){if(rd>=.8){m.x=m.hx;m.z=m.hz;m.ty=m.hy;m.y=m.hy}m.state='idle';m.hp=m.maxhp;m.dots=[]}else m.moving=1}
     if(m.ty>m.y)m.y=Math.min(m.ty,m.y+7*dt);else m.y=Math.max(m.ty,m.y-10*dt);
@@ -1723,7 +1778,7 @@ function updWyrm(m,dt,t){const T=MOBS.wyrm;
     case'fight':{ground();m.bank=0;faceTo(m,Math.atan2(dz,dx),dt,2.4);
       if(!pOk||d>36||INST||(m.cave&&!pCave)){const home=inLair(m.x,m.y,m.z);m.cave=false;m.stT=0;if(home)m.state='walkin';else{m.state=night?'takeoff':'flyhome';if(!night)m.y+=1}break}
       if(d>5.8&&m.atkT<=0&&m.breath<=0){m.x+=Math.cos(m.a)*T.spd*dt;m.z+=Math.sin(m.a)*T.spd*dt;m.moving=1;m.walk+=dt*5}
-      if(d<6.6&&m.biteCd<=0&&m.breath<=0){m.biteCd=2.3;m.atkT=m.atkDur;m.hitPend=true}
+      if(d<6.6&&m.biteCd<=0&&m.breath<=0){m.biteCd=2.3;m.atkT=m.atkDur;m.as=(m.as||0)+1;m.hitPend=true}
       else if(d<12&&m.breathCd<=0&&m.atkT<=0){m.breathCd=8;m.breath=1.8}
       else if(d>=12&&m.fireCd<=0){m.fireCd=3.5;wyrmShoot(m,14,m.dmg*.7)}break}
     case'flyhome':{wyrmFly(m,LAIR_DOOR.x,24,LAIR_DOOR.z+8,9,dt);if(Math.hypot(LAIR_DOOR.x-m.x,LAIR_DOOR.z+8-m.z)<4){m.state='land';m.stT=0}break}
@@ -1758,7 +1813,8 @@ function oorSay(r,melee){if(oorT>0)return;oorT=1.2;say(melee?'Too far away. Get 
 // pick an enemy for a ranged attack inside range r; refuses a far target when nothing else is close
 function rangedPick(r){const h=hostileTgt();if(h&&edist(h)<=r)return foe=h;const t=softTarget(r);if(t&&edist(t)<=r)return t;if(h){oorSay(r);return false}return null}
 const isFriendly=e=>!!e&&(e===P||(e.bot&&e.team===P.f)||(e.peer!==undefined&&!e.mob&&!e.bot&&e.f===P.f));
-function allies(r){const L=[P],R=r||45;for(const o of peers.values())if(!o.away&&!INST&&!o.dd&&o.f===P.f&&Math.hypot(o.x-P.x,o.z-P.z)<R)L.push(o);for(const b of bots)if(!b.dead&&b.team===P.f&&Math.hypot(b.x-P.x,b.z-P.z)<R)L.push(b);return L}
+const here=o=>INST?!!(INST.grp&&o.ii===INST.grp):!o.away;
+function allies(r){const L=[P],R=r||45;for(const o of peers.values())if(here(o)&&!o.dd&&o.f===P.f&&Math.hypot(o.x-P.x,o.z-P.z)<R)L.push(o);for(const b of bots)if(!b.dead&&b.team===P.f&&Math.hypot(b.x-P.x,b.z-P.z)<R)L.push(b);return L}
 const hpFrac=u=>u===P?P.hp/maxHp():u.bot?u.hp/u.maxhp:(u.h!==undefined?u.h:1);
 function cycleFriendly(){const L=allies(40).sort((a,b)=>hpFrac(a)-hpFrac(b)||((b.peer&&P.party&&b.pt===P.party.id)?1:0)-((a.peer&&P.party&&a.pt===P.party.id)?1:0));if(!L.length)return;const i=L.indexOf(target);target=L[(i+1)%L.length];
   const n=target===P?'yourself':target.name;floatTxt(target.x,target.y+2.5,target.z,'\u271a','#7dff8a');if(typeof chat==='function'&&target!==P&&hpFrac(target)<.999)say(`Healing target: ${n} (${Math.round(hpFrac(target)*100)}%)`)}
@@ -1766,6 +1822,7 @@ function healTarget(r){const t=target;if(t&&t!==P&&isFriendly(t)&&!t.dead&&!t.dd
 // kind: h = heal now, o = heal over time, s = absorb shield
 function healUnit(u,amt,kind,dur){amt=Math.round(amt);if(u===P){if(kind==='o')P.hots.push({amt,left:dur,dur,c:'#7aff6a'});else if(kind==='s'){P.absorb=Math.max(P.absorb,amt);P.buffs.shield=15}else{P.hp=Math.min(maxHp(),P.hp+amt);floatTxt(P.x,P.y+2.1,P.z,'+'+amt,'#7dff8a')}return}
   const c=eCenter(u);beam([P.x,P.y+1.4,P.z],c,kind==='s'?'#fff3b0':'#7dff8a');floatTxt(c[0],c[1]+1.3,c[2],kind==='s'?'Bubble':(kind==='o'?'+':'+')+amt,kind==='s'?'#fff3b0':'#7dff8a');puff(c[0],c[1],c[2],kind==='s'?'#fff3b0':'#9aff6a',12,1.2,.7,{g:2,up:1});
+  if(u.ghost&&INST&&net.room){net.seq++;net.heals.push([INST.lead,amt,net.seq,kind,dur||0,u.gi]);if(net.heals.length>6)net.heals.shift();sayPresence(true);return}
   if(u.bot){if(kind==='o')(u.hots=u.hots||[]).push({amt,left:dur,dur});else if(kind==='s')u.absorb=Math.max(u.absorb||0,amt);else u.hp=Math.min(u.maxhp,u.hp+amt);return}
   if(u.peer!==undefined&&net.room){net.seq++;net.heals.push([u.peer,amt,net.seq,kind,dur||0]);if(net.heals.length>6)net.heals.shift();sayPresence(true)}}
 
@@ -1784,6 +1841,51 @@ function deathTick(m,dt){const T=MOBS[m.t],s=T.s||1,st=MDSTYLE[T.m]||'side',e=MD
     if(st==='front')puff(m.x,m.y+.4,m.z,'#6a645a',12,3,.8,{g:12})}
   if(st==='fade'&&Math.random()<dt*30)parts.push({x:m.x+(Math.random()-.5)*.8*s,y:m.y+Math.random()*1.6*s,z:m.z+(Math.random()-.5)*.8*s,vx:0,vy:1.4,vz:0,life:.8,max:.8,c:col('#bfe8ff'),s:.12,e:1,g:0})}
 
+// ---- mounts ----
+function ownMounts(){const L=(P.mounts||[]).filter(k=>MOUNTS[k]);if(P.mount&&!L.some(k=>MOUNTS[k].f===P.f))L.unshift(P.f?'greywolf':'brownhorse');return L}
+function rideKind(){if(P.mk==='drake'&&P.drake)return'drake';const L=ownMounts();if(L.includes(P.mk))return P.mk;if(P.drake&&!L.length)return'drake';return L.sort((a,b)=>MOUNTS[b].spd-MOUNTS[a].spd)[0]||(P.drake?'drake':'')}
+function rideSpd(){const k=rideKind();return k==='drake'?2.5:MOUNTS[k]?MOUNTS[k].spd:1.5}
+const isFlyer=k=>k==='drake'||!!(MOUNTS[k]&&MOUNTS[k].fly);
+const canFly=()=>P.lvl>=FLY_LV&&isFlyer(rideKind())&&!INST;
+
+// ================= shared mobs: every player sees and fights the same monsters =================
+// Each mob is run by one player's game (its "owner"): the player it is attacking. Everyone else draws it
+// from the owner's updates and sends their damage to the owner. A higher claim number (oc) wins; ties go to the lower player id.
+let MOBV=0;const netSync=()=>!!net.room&&(!INST||!!INST.grp),mobV=()=>INST?(INST.grp?mobs.length*31+7:0):MOBV;const MSTATE=['idle','chase','return','sleep','wake','walkout','walkin','land','fight','fly','takeoff','flyhome','dive'];
+function claimCheck(m){if(!netSync())return;const now=performance.now();
+  const busy=m.t==='wyrm'?m.state!=='sleep':(m.state!=='idle'&&(m.tgt===P||(m.tgt&&m.tgt.bot&&!m.tgt.ghost)));
+  if(busy&&!m.own&&!m.rp){m.own=true;m.oc=(m.oc||0)+1;m.ownT=now}
+  if(m.own){if(busy)m.ownT=now;else if(now-(m.ownT||0)>1500)m.own=false}}
+function remoteMob(m,dt){const now=performance.now();
+  if(m.tauntAt&&now-m.tauntAt<1200&&m.tgt===P){m.rp=null;m.own=true;m.oc=(m.oc||0)+1;m.ownT=now;m.state='chase';return false}
+  if(now-(m.rt||0)>2600){m.rp=null;if(m.t!=='wyrm')m.state='return';return false}
+  const k=Math.min(1,dt*9),ox=m.x,oz=m.z;m.x+=(m.tx-m.x)*k;m.z+=(m.tz-m.z)*k;m.y+=(m.ty-m.y)*k;m.a+=angDiff(m.ta,m.a)*k;
+  const mv=Math.hypot(m.x-ox,m.z-oz)/Math.max(dt,1e-3);m.moving=mv>.3?Math.min(1,mv/3):0;m.walk+=dt*mv*1.6;
+  if(m.atkT>0)m.atkT-=dt;if(m.frozen>0)m.frozen-=dt;
+  if(m.t==='wyrm'&&m.breath>0){m.breath-=dt;wyrmBreathHit(m)}
+  return true}
+function wyrmBreathHit(m){const h=m.headM;if(!h||dead)return;if(((m.breath*4)|0)===(((m.breath+.016)*4)|0))return;const o=[h[12],h[13],h[14]],f=[h[8],h[9],h[10]];
+  const hd=Math.atan2(f[2],f[0]),ad=Math.abs(angDiff(Math.atan2(P.z-o[2],P.x-o[0]),hd)),pd=Math.hypot(P.x-o[0],P.z-o[2]);if(ad<.5&&pd<13&&Math.abs(P.y+1-o[1])<6)hitPlayer(m.dmg*.3,MOBS.wyrm.n+"'s fire")}
+function netDamage(m,v){net.mobSeq=(net.mobSeq||0)+1;net.md.push([m.ix,Math.round(v),net.mobSeq]);if(net.md.length>12)net.md.shift()}
+// what this game sends about the mobs it runs
+function mobStates(){if(!netSync())return[];const now=performance.now(),L=[];
+  for(const m of mobs){if(L.length>=14)break;if(m.own&&!m.dead)L.push([m.ix,Math.round(m.x*10),Math.round(m.y*10),Math.round(m.z*10),Math.round(m.a*100),Math.round(m.hp),m.oc||0,MSTATE.indexOf(m.state),m.as||0,m.t==='wyrm'?+(m.breath||0).toFixed(2):0]);
+    else if(m.dead&&m.deadAt&&now-m.deadAt<3000&&m.wasOwn)L.push([m.ix,0,0,0,0,0,m.oc||0,-1,0,0])}
+  return L}
+// what other players send
+function recvMobs(o,pr){const V=mobV();if(!netSync()||!here(o)||pr.mv!==V||!V)return;const now=performance.now();
+  if(Array.isArray(pr.mb))for(const s of pr.mb){if(!Array.isArray(s))continue;const m=mobs[s[0]|0];if(!m)continue;const oc=+s[6]||0;
+    if(s[7]===-1){if(!m.dead&&(m.rp===o.peer||oc>=(m.oc||0))){m.oc=Math.max(m.oc||0,oc);m.own=false;killMob(m)}continue}
+    if(m.dead)continue;
+    if(m.own){if(oc<(m.oc||0)||(oc===(m.oc||0)&&net.myPeer<o.peer))continue;m.own=false}
+    else if(m.rp&&m.rp!==o.peer&&oc<(m.oc||0))continue;
+    m.rp=o.peer;m.oc=oc;m.rt=now;m.tx=num(s[1]/10,0,X,m.x);m.ty=num(s[2]/10,0,Y,m.y);m.tz=num(s[3]/10,0,Z,m.z);m.ta=num(s[4]/100,-99,99,m.a);
+    const hp=num(s[5],0,m.maxhp,m.hp);m.hp=m.hitAt&&now-m.hitAt<700?Math.min(m.hp,hp):hp;
+    const st=MSTATE[s[7]|0]||'chase';m.state=st;m.tgt=o;if((s[8]|0)!==(m.as|0)){m.as=s[8]|0;m.atkT=m.atkDur}if(m.t==='wyrm')m.breath=num(s[9],0,5,0)}
+  if(Array.isArray(pr.md)){if(o.lastMd===undefined){o.lastMd=0;for(const d of pr.md)if(Array.isArray(d))o.lastMd=Math.max(o.lastMd,+d[2]||0)}
+    else for(const d of pr.md){if(!Array.isArray(d))continue;const sq=+d[2]||0;if(sq<=o.lastMd)continue;o.lastMd=sq;const m=mobs[d[0]|0];
+      if(m&&m.own&&!m.dead&&Math.hypot(o.x-m.x,o.z-m.z)<60){const v=clamp(+d[1]||0,0,m.maxhp);m.flash=.15;m.hp-=v;if(m.hp<=0){m.wasOwn=true;killMob(m,!(m.myDmg>0))}}}}}
+
 // ================= AI heroes, battleground, dungeon =================
 function mkBot(o){const L=o.lvl,K=CLASSES[o.cls],races=Object.keys(RACES).filter(r=>RACES[r].f===o.f&&RACES[r].cls.includes(o.cls)),rc=o.race||races[Math.floor(Math.random()*races.length)]||(o.f?'orc':'human');
   const hp=Math.round((250+61*L)*(o.tank?1.6:1));
@@ -1793,7 +1895,7 @@ function mkBot(o){const L=o.lvl,K=CLASSES[o.cls],races=Object.keys(RACES).filter
 const botLook=b=>({x:b.x,y:b.y,z:b.z,a:b.a,f:b.f,race:b.race,k:b.k,g:b.g,sk:RACES[b.race].sk[b.skI],hr:b.hr,hc:HAIRC[b.hcI],wq:b.wq,aq:b.aq,t:performance.now()/1000,walk:b.walk,move:b.move,atk:b.atkT,cast:b.castT>0?1:0,dead:b.dead?1:0,flash:b.flash>0?.35:0,flag:b.flag});
 function pickName(f,used){const L=BOTN[f].filter(n=>!used.has(n));const n=L[Math.floor(Math.random()*L.length)]||'Hero';used.add(n);return n}
 function botClasses(f){return[...new Set(Object.values(RACES).filter(r=>r.f===f).flatMap(r=>r.cls))]}
-function alliesOf(b){const L=bots.filter(o=>!o.dead&&o.team===b.team);if(!dead&&P.f===b.team)L.push(P);return L}
+function alliesOf(b){const L=bots.filter(o=>!o.dead&&o.team===b.team);if(!dead&&P.f===b.team)L.push(P);if(INST&&INST.grp)for(const o of peers.values())if(here(o)&&!o.dd&&o.f===b.team)L.push(o);return L}
 function foesOf(b){if(INST.kind==='dun'){const L=[];for(const m of mobs)if(!m.dead&&(m.state==='chase'||m===target||(b.tank&&Math.hypot(m.x-P.x,m.z-P.z)<9&&m.state!=='return')))L.push(m);return L}
   const L=bots.filter(o=>!o.dead&&o.team!==b.team);if(!dead&&P.f!==b.team)L.push(P);return L}
 function hurtBot(b,v,src){if(b.dead)return;if(b.absorb>0){const a=Math.min(b.absorb,v);b.absorb-=a;v-=a;if(v<=0)return}b.hp-=v;b.flash=.15;if(src&&src!==b&&!b.tgt)b.tgt=src;if(b.hp<=0)botDie(b,src)}
@@ -1814,12 +1916,13 @@ function botAttack(b,foe){b.a=Math.atan2(foe.z-b.z,foe.x-b.x);
   else{b.cd=1.1;b.atkT=1;const v=b.mel*(.85+Math.random()*.3);if(foe===P)hitPlayer(v,b.name,true);else if(foe.mob)hurtMob(foe,v,b);else hurtBot(foe,v,b)}}
 function updBots(dt){const I=INST;
   for(const b of bots){b.flash=Math.max(0,b.flash-dt);b.atkT=Math.max(0,b.atkT-dt*2.4);b.castT=Math.max(0,b.castT-dt);b.move=0;
+    if(b.ghost){const k=Math.min(1,dt*9),ox=b.x,oz=b.z;b.x+=(b.tx-b.x)*k;b.z+=(b.tz-b.z)*k;b.y+=(b.ty-b.y)*k;b.a+=angDiff(b.ta,b.a)*k;b.move=Math.min(1,Math.hypot(b.x-ox,b.z-oz)/Math.max(dt,1e-3)/3);b.walk=(b.walk||0)+dt*b.move*6;continue}
     if(b.dead){b.rt-=dt;if(b.rt<=0){b.dead=false;b.hp=b.maxhp;const s=I.kind==='bg'?BGSPAWN[b.team]:{x:P.x-1,z:P.z};b.x=s.x+(Math.random()-.5)*3;b.z=s.z+(Math.random()-.5)*3;b.y=b.ty=I.kind==='bg'?BGY:P.y;b.tgt=null}continue}
     if(b.hots&&b.hots.length){for(const h of b.hots){b.hp=Math.min(b.maxhp,b.hp+h.amt/h.dur*dt);h.left-=dt}b.hots=b.hots.filter(h=>h.left>0)}
     if(b.stun>0){b.stun-=dt;b.frozen=0;continue}if(b.frozen>0){b.stun=b.frozen;b.frozen=0;continue}
     tickDots(b,dt);if(b.dead)continue;b.cd-=dt;b.hcd-=dt;
-    if(b.healer&&b.hcd<=0){const al=alliesOf(b).filter(a=>(a===P?P.hp/maxHp():a.hp/a.maxhp)<.7&&Math.hypot(a.x-b.x,a.z-b.z)<14).sort((p,q)=>(p===P?P.hp/maxHp():p.hp/p.maxhp)-(q===P?P.hp/maxHp():q.hp/q.maxhp))[0];
-      if(al){b.hcd=3.2;b.castT=.5;const v=Math.round(b.healV*(.9+Math.random()*.2));if(al===P){P.hp=Math.min(maxHp(),P.hp+v);floatTxt(P.x,P.y+2.1,P.z,'+'+v,'#7dff8a')}else al.hp=Math.min(al.maxhp,al.hp+v);puff(al.x,al.y+1,al.z,'#7dff8a',10,1.2,.7,{g:2,up:1});continue}}
+    if(b.healer&&b.hcd<=0){const al=alliesOf(b).filter(a=>hpFrac(a)<.7&&Math.hypot(a.x-b.x,a.z-b.z)<14).sort((p,q)=>hpFrac(p)-hpFrac(q))[0];
+      if(al){b.hcd=3.2;b.castT=.5;const v=Math.round(b.healV*(.9+Math.random()*.2));if(al.peer!==undefined&&!al.bot){healUnit(al,v,'h');continue}if(al===P){P.hp=Math.min(maxHp(),P.hp+v);floatTxt(P.x,P.y+2.1,P.z,'+'+v,'#7dff8a')}else al.hp=Math.min(al.maxhp,al.hp+v);puff(al.x,al.y+1,al.z,'#7dff8a',10,1.2,.7,{g:2,up:1});continue}}
     const F=foesOf(b);let foe=b.tgt;if(foe&&(foe.dead||(foe===P&&dead)||!F.includes(foe)||Math.hypot(foe.x-b.x,foe.z-b.z)>22))foe=null;
     if(!foe){let nd=I.kind==='bg'?13:12;for(const o of F){const d=Math.hypot(o.x-b.x,o.z-b.z);if(d<nd){nd=d;foe=o}}}
     if(I.kind==='bg'&&b.flag<0){const own=I.flags[b.team];if(!own.atHome&&own.carrier&&Math.hypot(own.carrier.x-b.x,own.carrier.z-b.z)<30)foe=own.carrier}
@@ -1834,12 +1937,12 @@ function updBots(dt){const I=INST;
     if(b.ty>b.y)b.y=Math.min(b.ty,b.y+7*dt);else b.y=Math.max(b.ty,b.y-10*dt);b.walk+=dt*4.2*2.2*b.move}}
 function mkBGBots(){const used=new Set(),L=[];for(const t of[0,1]){const roles=t===P.f?['attack','attack','defend','escort']:['attack','attack','defend','defend','escort'],cl=botClasses(t);
   for(const r of roles){const s=BGSPAWN[t];L.push(mkBot({f:t,team:t,cls:cl[Math.floor(Math.random()*cl.length)],lvl:clamp(P.lvl+Math.floor(Math.random()*3)-1,10,15),role:r,name:pickName(t,used),x:s.x+(Math.random()-.5)*4,y:BGY,z:s.z+(Math.random()-.5)*6}))}}return L}
-function mkDunAllies(){const used=new Set(),role=roleOf(),D=DUNGEONS[INST.dun],st=D.start,L=[],add=(cls,r,tank)=>{const k=L.length;L.push(mkBot({f:P.f,team:P.f,cls,lvl:P.lvl,role:r,tank,name:pickName(P.f,used),x:st.x-1-(k%2),y:st.y,z:st.z-1.5+k}))};
+function mkDunAllies(mateRoles){const used=new Set(),role=roleOf(),have=[role].concat(mateRoles||[]),D=DUNGEONS[INST.dun],st=D.start,L=[],add=(cls,r,tank)=>{const k=L.length;L.push(mkBot({f:P.f,team:P.f,cls,lvl:P.lvl,role:r,tank,name:pickName(P.f,used),x:st.x-1-(k%2),y:st.y,z:st.z-1.5+k}))};
   const dps=botClasses(P.f).filter(c=>['mage','warlock','ranger','reaper','warrior','shaman'].includes(c));const pick=()=>dps[Math.floor(Math.random()*dps.length)]||'mage';
-  if(role!=='tank')add('warrior','tank',1);if(role!=='heal')add('cleric','heal',0);while(L.length<4)add(pick(),'dps',0);return L}
-function mkDunMobs(){const D=DUNGEONS[INST.dun],up=Math.max(0,P.lvl-D.max);return D.mobs.map(([t,x,z,l])=>{const m=mkMob(t,x+.5,11,z+.5,l+up);m.a=Math.PI;return m})}
+  const n=4-(mateRoles||[]).length;if(n>0&&!have.includes('tank'))add('warrior','tank',1);if(L.length<n&&!have.includes('heal'))add('cleric','heal',0);while(L.length<n)add(pick(),'dps',0);return L}
+function mkDunMobs(lv){const D=DUNGEONS[INST.dun],up=Math.max(0,(lv||P.lvl)-D.max);return D.mobs.map(([t,x,z,l])=>{const m=mkMob(t,x+.5,11,z+.5,l+up);m.a=Math.PI;return m})}
 function dunKill(m){const D=DUNGEONS[INST.dun];if(m.t===D.mid)chat(`${MOBS[m.t].n} falls! Push on to ${MOBS[D.final].n}.`,'sys');
-  if(m.t===D.final&&!INST.done){INST.done=true;const g=Math.round((40+P.lvl*4)*(P.race==='human'?1.1:1));P.gold+=g;P.tokens+=2;gainXp(Math.round(xpNeed(P.lvl)*.3));
+  if(m.t===D.final&&!INST.done){INST.done=true;let g=0;for(let k=0;k<5;k++)g+=goldDrop(P.lvl);g=Math.round(g*(P.race==='human'?1.1:1));P.gold+=g;P.tokens+=2;gainXp(Math.round(xpNeed(P.lvl)*.3));
     setTimeout(()=>{if(INST&&INST.kind==='dun')openPanel(`${D.n} cleared!`,`<p>${esc(MOBS[D.final].n)} is defeated. Your party splits the spoils.</p><p>+${g} gold, +2 War Tokens and bonus XP. Boss loot went to your bags.</p><div class="row"><button class="btn" data-act="leaveinst">Return to ${esc(capOf(P.f).n)}</button><button class="btn alt" data-act="close">Stay a while</button></div>`)},2200)}}
 function endBG(win){const I=INST;if(I.over)return;I.over=true;const mine=win===P.f,tok=mine?3+2*I.score[P.f]:win<0?2:1+I.score[P.f];P.tokens+=tok;const xp=Math.round(xpNeed(P.lvl)*(mine?.15:.07));gainXp(xp);if(mine)P.honor+=5;
   exitLock();openPanel(win<0?'Draw':mine?'Victory!':'Defeat',`<p>${FAC[0].short} ${I.score[0]} \u00b7 ${I.score[1]} ${FAC[1].short}</p><p>You earned <b>${tok} War Tokens</b>${mine?', 5 honor':''} and ${xp} XP. Spend tokens with your Battlemaster in ${esc(capOf(P.f).n)}.</p><div class="row"><button class="btn" data-act="leaveinst">Leave the battleground</button></div>`,true);saveSoon()}
@@ -1849,24 +1952,57 @@ function updBG(dt){const I=INST;if(I.over)return;I.time-=dt;if(I.time<=0){endBG(
   for(const fl of I.flags){if(fl.carrier){fl.x=fl.carrier.x;fl.y=fl.carrier.y;fl.z=fl.carrier.z}else{fl.x=fl.home.x;fl.y=fl.home.y;fl.z=fl.home.z}}}
 function updInst(dt){if(!INST)return;if(dead){INST.rt-=dt;if(INST.rt<=0){dead=false;P.hp=maxHp();if(cls().res==='mana')P.res=maxRes();if(INST.kind==='bg'){const s=BGSPAWN[P.f];P.x=s.x;P.z=s.z;P.y=BGY}else{const st=DUNGEONS[INST.dun].start;P.x=st.x;P.z=st.z;P.y=st.y;for(const m of mobs)if(m.tgt===P){m.tgt=null}}P.vy=0;camY=P.y}}
   if(INST.kind==='bg')updBG(dt);updBots(dt)}
-function enterInstance(kind,dun){if(INST||!P)return;dun=dun||(QUEUE&&QUEUE.dun)||'ember';const stash={vox:vox.slice(),zone:zoneMap.slice(),mobs,decor,nodes,pos:{x:P.x,y:P.y,z:P.z,a:P.a}};
+function dunRecent(){const now=Date.now();P.dunLog=(P.dunLog||[]).filter(t=>t>now-3600e3&&t<=now+6e4);return P.dunLog}
+function dunWait(){const L=dunRecent();return L.length>=5?L[0]+3600e3-Date.now():0}
+function enterInstance(kind,dun){if(INST||!P)return;const G=QUEUE&&QUEUE.grp;if(kind==='dun'){dunRecent().push(Date.now());saveSoon()}dun=dun||(QUEUE&&QUEUE.dun)||'ember';const stash={vox:vox.slice(),zone:zoneMap.slice(),mobs,decor,nodes,pos:{x:P.x,y:P.y,z:P.z,a:P.a}};
   projs=[];parts=[];target=null;castBar=null;P.riding=false;dead=false;QUEUE=null;
   if(kind==='bg'){genBG();mobs=[];nodes=[];INST={kind,stash,score:[0,0],time:600,over:false,rt:0,flags:[0,1].map(t=>({team:t,home:{x:BGFLAG[t].x,y:BGY,z:BGFLAG[t].z},x:BGFLAG[t].x,y:BGY,z:BGFLAG[t].z,carrier:null,atHome:true}))};bots=mkBGBots();const s=BGSPAWN[P.f];P.x=s.x;P.z=s.z;P.y=BGY;P.a=P.f?Math.PI:0}
-  else{const D=DUNGEONS[dun];D.gen();nodes=[];INST={kind,dun,stash,done:false,rt:0,over:P.lvl>D.max};mobs=mkDunMobs();bots=mkDunAllies();P.x=D.start.x;P.z=D.start.z;P.y=D.start.y;P.a=0}
+  else{const D=DUNGEONS[dun];D.gen();nodes=[];INST={kind,dun,stash,done:false,rt:0,over:P.lvl>D.max,grp:G?G.id:'',lead:G?G.lead:'',mates:G?G.m:[]};mobs=mkDunMobs(G?G.lv:P.lvl);mobs.forEach((m,i)=>m.ix=i);bots=G&&G.lead!==net.myPeer?[]:mkDunAllies(G?G.roles:[]);P.x=D.start.x;P.z=D.start.z;P.y=D.start.y;P.a=0}
   decor=[];rebuildDecor();for(const c of chunks)c.dirty=true;buildMap();curZone=-1;P.vy=0;camY=P.y;P.hp=maxHp();if(cls().res==='mana')P.res=maxRes();
   panelOpen=false;$('panel').hidden=true;$('bgHud').hidden=kind!=='bg';
   if(kind==='bg')chat(`Welcome to the Gorge of Banners! Take the enemy flag (click it or press F next to it) and carry it to your own flag. First to 3 captures wins.`,'pvp');
-  else{const D=DUNGEONS[dun];chat(`Your party enters ${D.n}: ${bots.map(b=>b.name+' ('+(b.tank?'tank':b.healer&&b.role==='heal'?'healer':CLASSES[b.cls].n)+')').join(', ')}.${INST.over?` The dungeon scales to your level, but loot is weaker than in harder dungeons.`:''}`,'sys');if(dun==='ember')chat('Beware the lava!','sys');decorDungeon(dun)}
+  else{const D=DUNGEONS[dun];chat(`Your party enters ${D.n}: ${(G?G.names:[]).concat(bots.map(b=>b.name+' ('+(b.tank?'tank':b.healer&&b.role==='heal'?'healer':CLASSES[b.cls].n)+')')).join(', ')||'you and AI heroes from the group leader'}.${INST.over?` The dungeon scales to your level, but loot is weaker than in harder dungeons.`:''}`,'sys');if(dun==='ember')chat('Beware the lava!','sys');decorDungeon(dun)}
   tryLock();saveSoon()}
 function exitInstance(home){if(!INST)return;const st=INST.stash,goHome=home||INST.done||(INST.kind==='bg'&&INST.over);vox.set(st.vox);zoneMap.set(st.zone);mobs=st.mobs;decor=st.decor;nodes=st.nodes;rebuildDecor();for(const c of chunks)c.dirty=true;buildMap();
   if(goHome){toSpawn();chat(`You return to ${capOf(P.f).n}.`,'sys')}else{P.x=st.pos.x;P.y=st.pos.y;P.z=st.pos.z;P.a=st.pos.a}camY=P.y;P.flag=-1;bots=[];INST=null;target=null;projs=[];dead=false;P.hp=Math.max(P.hp,Math.round(maxHp()*.5));curZone=-1;
   $('bgHud').hidden=true;panelOpen=false;$('panel').hidden=true;hud();saveSoon()}
 function queueFor(kind){if(INST){say('You are already inside.');return}let dun=null;if(kind.startsWith('dun')){dun=kind.split('|')[1]||'ember';kind='dun'}
   if(kind==='bg'&&(P.lvl<10||P.lvl>15)){say('The Gorge of Banners is for heroes of level 10 to 15.');return}
-  if(kind==='dun'){const D=DUNGEONS[dun];if(P.lvl<D.min){say(`${D.n} requires level ${D.min}.`);return}}
-  QUEUE={kind,dun,t:0,pop:4+Math.random()*4,ready:false};chat(`You joined the queue for ${kind==='bg'?'the Gorge of Banners':DUNGEONS[dun].n} as ${ROLEN[roleOf()]}.`,'sys');closePanel()}
-function updQueue(dt){if(!QUEUE||QUEUE.ready)return;QUEUE.t+=dt;if(QUEUE.t>=QUEUE.pop&&!panelOpen&&!dead&&combatT<=0){QUEUE.ready=true;const n=QUEUE.kind==='bg'?'Gorge of Banners':DUNGEONS[QUEUE.dun].n;
+  if(kind==='dun'){const D=DUNGEONS[dun];if(P.lvl<D.min){say(`${D.n} requires level ${D.min}.`);return}const w=dunWait();if(w>0){say(`You have entered 5 dungeons in the last hour. You can enter another in ${Math.ceil(w/60000)} min.`);return}}
+  QUEUE={kind,dun,t:0,pop:4+Math.random()*4,ready:false,j:Date.now()};chat(`You joined the queue for ${kind==='bg'?'the Gorge of Banners':DUNGEONS[dun].n} as ${ROLEN[roleOf()]}.${kind==='dun'&&net.room?' Other players can see you in the queue and join your group. AI heroes fill empty spots after a minute.':''}`,'sys');sayPresence(true);closePanel()}
+function updQueue(dt){if(!QUEUE||QUEUE.ready)return;QUEUE.t+=dt;if(QUEUE.kind==='dun'&&net.room){groupQueue(dt);return}if(QUEUE.t>=QUEUE.pop&&!panelOpen&&!dead&&combatT<=0){QUEUE.ready=true;const n=QUEUE.kind==='bg'?'Gorge of Banners':DUNGEONS[QUEUE.dun].n;
   openPanel(`${n} is ready`,`<p>${QUEUE.kind==='bg'?'Your team of five is ready: you and four AI heroes against five from the other faction.':`Your party of five is ready: you as ${ROLEN[roleOf()].toLowerCase()} and four AI heroes.`}</p><div class="row"><button class="btn" data-act="enterq">Enter</button><button class="btn alt" data-act="leaveq">Leave queue</button></div>`)}}
+
+// ================= group dungeon queue: real players first, AI heroes fill in =================
+const QWAIT=60;
+function queuedWith(d){return[...peers.values()].filter(o=>!o.away&&o.f===P.f&&o.qd&&o.qd.d===d)}
+function groupQueue(dt){const Q=QUEUE,d=Q.dun,now=Date.now();Q.st=Q.st||now;Q.t=(now-Q.st)/1000;
+  // someone formed a group that includes me
+  for(const o of peers.values()){const g=o.qp;if(g&&g.d===d&&Array.isArray(g.m)&&g.m.includes(net.myPeer)&&now-g.st<20000&&o.f===P.f){Q.ready=true;const ms=g.m.filter(x=>x!==net.myPeer);Q.grp={id:g.id,lead:o.peer,lv:g.lv,m:ms.concat([o.peer]),roles:[],names:[o.name+' (leader)'].concat(ms.map(x=>peers.get(x)&&peers.get(x).name).filter(Boolean))};groupReady(o.name);return}}
+  const others=queuedWith(d),me={peer:net.myPeer,qd:{j:Q.j}},all=others.concat([me]).sort((a,b)=>(a.qd.j-b.qd.j)||(a.peer<b.peer?-1:1));
+  const pm=P.party?others.filter(o=>o.qd.pt===P.party.id).length:0,onlyParty=others.length&&pm===others.length,lead=all[0]===me,waitFor=!peers.size?6:onlyParty?15:QWAIT;Q.lead=lead;Q.others=others;Q.left=Math.max(0,Math.ceil(waitFor-Q.t));
+  if(panelKind==='Group finder'&&now-(Q.gfT||0)>800){Q.gfT=now;openGroup()}
+  if(!lead||panelOpen&&panelKind!=='Group finder'||dead||combatT>0)return;
+  if(all.length>=5||Q.t>=waitFor||Q.now){const mates=all.filter(o=>o!==me).slice(0,4),id=net.myPeer+'-'+now.toString(36);
+    Q.ready=true;Q.grp={id,lead:net.myPeer,lv:P.lvl,m:mates.map(o=>o.peer),roles:mates.map(o=>o.qd.r||'dps'),names:mates.map(o=>o.name)};
+    if(net.room)net.room.presence({qp:{id,d,m:Q.grp.m,lv:P.lvl,st:now}}).catch(()=>{});groupReady()}}
+function groupReady(leadName){const Q=QUEUE,D=DUNGEONS[Q.dun],G=Q.grp,n=G.m.length;
+  openPanel(`${D.n} is ready`,`<p>${n?`Your group: you${leadName?'':' (leader)'}, ${G.names.map(esc).join(', ')}${n+1<5?` and ${4-n} AI hero${4-n>1?'es':''}`:''}.`:'No one else queued, so four AI heroes join you.'}</p><div class="row"><button class="btn" data-act="enterq">Enter</button><button class="btn alt" data-act="leaveq">Leave queue</button></div>`)}
+function queueLine(d){const L=net.room?queuedWith(d):[];const mine=QUEUE&&QUEUE.kind==='dun'&&QUEUE.dun===d&&!QUEUE.ready;
+  if(!L.length&&!mine)return'';return`<small class="qline">In queue: ${mine?'<b>you</b>':''}${L.map(o=>`${mine?', ':''}${esc(o.name)} (${ROLEN[o.qd.r]||'Damage'})`).join(mine?'':', ')}${mine&&QUEUE.lead!==undefined?(QUEUE.lead?` \u00b7 AI heroes fill empty spots in ${QUEUE.left}s`:' \u00b7 waiting for the group leader'):''}</small>`}
+// leader shares its AI heroes; everyone else draws them
+function botStates(){if(!INST||!INST.grp||INST.lead!==net.myPeer)return null;return bots.map((b,i)=>[i,b.cls,b.name,b.role,b.tank?1:0,b.race,b.lvl,Math.round(b.x*10),Math.round(b.y*10),Math.round(b.z*10),Math.round(b.a*100),Math.round(b.hp/b.maxhp*100),b.dead?1:0,b.atkT>0||b.castT>0?1:0])}
+function recvBots(o,pr){if(!INST||!INST.grp||o.peer!==INST.lead||!Array.isArray(pr.bt))return;
+  for(const s of pr.bt){if(!Array.isArray(s)||!CLASSES[s[1]])continue;let b=bots.find(x=>x.ghost&&x.gi===s[0]);
+    if(!b){b=mkBot({f:P.f,team:P.f,cls:s[1],lvl:num(s[6],1,MAXL,P.lvl)|0,role:s[3],tank:!!s[4],name:String(s[2]).slice(0,16),race:RACES[s[5]]?s[5]:undefined,x:s[7]/10,y:s[8]/10,z:s[9]/10});b.ghost=true;b.gi=s[0];bots.push(b)}
+    b.tx=num(s[7]/10,0,X,b.x);b.ty=num(s[8]/10,0,Y,b.y);b.tz=num(s[9]/10,0,Z,b.z);b.ta=num(s[10]/100,-99,99,b.a);b.hp=Math.round(num(s[11],0,100,100)/100*b.maxhp);b.dead=!!s[12];if(s[13])b.atkT=Math.max(b.atkT,.6)}}
+
+// a party member queued: the whole party queues together
+function partyQueue(o,q){const D=DUNGEONS[q.d];if(INST||(QUEUE&&QUEUE.kind==='dun'&&QUEUE.dun===q.d))return;
+  if(QUEUE){chat(`${o.name} queued your party for ${D.n}, but you are already in another queue.`,'sys');return}
+  if(P.lvl<D.min){chat(`${o.name} queued your party for ${D.n}, but it needs level ${D.min}.`,'sys');return}
+  if(dunWait()>0){chat(`${o.name} queued your party for ${D.n}, but you have entered 5 dungeons in the last hour.`,'sys');return}
+  QUEUE={kind:'dun',dun:q.d,t:0,pop:6,ready:false,j:q.j};chat(`${o.name} queued your party for ${D.n}. You are in the queue as ${ROLEN[roleOf()]}.`,'sys');sayPresence(true)}
 
 // ================= painted ability icons (64px) =================
 const VICON={};
@@ -2015,6 +2151,10 @@ for(const id in ABICON){const[gl,bg,ac]=ABICON[id],key=id.includes('_')?id:'ab_'
 function mixC(a,b,t){const A=col(a),B=col(b);return'rgb('+[0,1,2].map(i=>Math.round((A[i]+(B[i]-A[i])*t)*255)).join(',')+')'}
 for(const[id,liq,hi]of[['food1','#c87a3a','#ffd8a0'],['food2','#8a5a2a','#ffb060'],['food3','#a03a1a','#ffa070'],['food4','#d04a1a','#ffe27a']])if(!VICON[id])VICON[id]={c1:mixC(liq,'#ffffff',.15),c2:mixC(liq,'#000000',.6),fn:g=>{g.save();glow(g,hi,8);g.fillStyle='#e8e0d0';g.beginPath();g.ellipse(32,42,24,10,0,0,Math.PI*2);g.fill();g.fillStyle=liq;g.beginPath();g.ellipse(32,36,16,11,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(255,255,255,.45)';g.beginPath();g.ellipse(27,32,6,3,-.4,0,Math.PI*2);g.fill();g.restore();g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=2.5;for(const x of[24,32,40]){g.beginPath();g.moveTo(x,22);g.quadraticCurveTo(x+4,16,x,10);g.stroke()}}};
 
+vI('mount','#6a4a2a','#2a1a0c',g=>{g.save();glow(g,'#ffd88a',6);g.lineWidth=7;g.strokeStyle=lin(g,0,10,0,54,['#f0e2c0','#a08a60']);g.beginPath();g.arc(32,30,17,Math.PI*.15,Math.PI*.85,true);g.stroke();g.fillStyle='#3a2a1a';for(const a of[-2.5,-1.9,-1.25,-.6])circ(g,32+Math.cos(a)*17,30+Math.sin(a)*17,2,'#3a2a1a');g.restore()});
+vI('pack','#5a3a20','#20120a',g=>{rrect(g,16,18,32,36,7);g.fillStyle=lin(g,0,18,0,54,['#b07a44','#6a4422']);g.fill();g.lineWidth=2;g.strokeStyle='#3a2210';g.stroke();rrect(g,20,30,24,14,4);g.fillStyle='#8a5a30';g.fill();g.stroke();g.lineWidth=3;g.strokeStyle='#c8a060';g.beginPath();g.arc(32,18,8,Math.PI,0);g.stroke();circ(g,32,37,2.5,'#e8c060')});
+vI('flymount','#3a5a9a','#101a3a',g=>{g.save();glow(g,'#cfe0ff',8);pth(g,[32,40,8,22,18,24,10,14,24,20,30,30],'#e8eef8','#5a6a8a',1.5);pth(g,[32,40,56,22,46,24,54,14,40,20,34,30],'#e8eef8','#5a6a8a',1.5);circ(g,32,36,7,'#d9b23a','#5a4a1a',1.5);pth(g,[32,28,36,34,28,34],'#f0c040');g.restore()});
+
 // ================= chat / banners =================
 const chatLines=[];let chatDirty=1;
 function chat(t,c){chatLines.push({t,c,at:performance.now()});if(chatLines.length>60)chatLines.shift();chatDirty=1}
@@ -2109,7 +2249,7 @@ function hud(){if(!P||!started)return;buildHotbar();
   const rk=cls().res;$('resBar').className='bar '+(rk==='mana'?'mp':rk==='focus'?'focus':rk==='runic'?'runic':'rage');$('mpFill').style.width=(P.res/mr*100)+'%';$('mpTxt').textContent=rk==='mana'?`${Math.floor(P.res)} / ${mr}`:`${RESN[rk]} ${Math.floor(P.res)}`;
   $('xpFill').style.width=(P.lvl>=MAXL?100:P.xp/xpNeed(P.lvl)*100)+'%';$('gold').textContent=P.gold+' gold'+(P.tokens?' \u00b7 '+P.tokens+' tokens':'');
   const t=$('target'),tg=target&&!target.dead&&!target.dd?target:null;
-  if(tg){t.hidden=false;if(tg.mob){const T=MOBS[tg.t];$('tName').textContent=T.n;t.style.setProperty('--tc',diffCol(tg.lvl,T.boss||T.dboss));$('tLvl').textContent=T.boss?'\u2620 ??':T.dboss?'Boss '+tg.lvl:'Lv '+tg.lvl;$('tFill').style.width=(tg.hp/tg.maxhp*100)+'%';$('tTxt').textContent=`${Math.max(0,Math.ceil(tg.hp))} / ${tg.maxhp}`}
+  if(tg){t.hidden=false;if(tg.mob){const T=MOBS[tg.t];$('tName').textContent=T.n;t.style.setProperty('--tc',diffCol(tg.lvl,T.boss||T.dboss));$('tLvl').textContent=T.boss?'\u2620 ??':T.dboss?'Boss '+tg.lvl:T.rare?'Rare '+tg.lvl:'Lv '+tg.lvl;t.classList.toggle('rare',!!T.rare);$('tFill').style.width=(tg.hp/tg.maxhp*100)+'%';$('tTxt').textContent=`${Math.max(0,Math.ceil(tg.hp))} / ${tg.maxhp}`}
     else{const hpf=hpFrac(tg),fr=isFriendly(tg);$('tName').textContent=tg===P?P.name+' (you)':tg.name;t.style.setProperty('--tc',fr?'#7dff8a':'#ff7a6a');$('tLvl').textContent='Lv '+tg.lvl;$('tFill').style.width=(hpf*100)+'%';$('tTxt').textContent=Math.round(hpf*100)+'% \u00b7 '+(fr?'Friendly':FAC[tg.f].short)+(tg.bot?' '+CLASSES[tg.cls].n:'')}}else t.hidden=true;
   const sl=hotSlots();$('hotbar').querySelectorAll('.slot').forEach(el=>{const x=sl.find(s=>s.k===el.dataset.k);if(!x)return;el.classList.toggle('no',!!x.cost&&P.res<x.cost);el.classList.toggle('oor',!!x.rg&&!!(x.heal?(target&&target!==P&&isFriendly(target)&&Math.hypot(target.x-P.x,target.z-P.z)>x.rg):(hostileTgt()&&edist(hostileTgt())>x.rg)));el.querySelector('em').textContent=x.n!==undefined?x.n:'';const left=x.cd?cds[x.cd]:0;el.querySelector('.cd').style.setProperty('--p',left>0?Math.min(1,left/x.dur):0);const ct=el.querySelector('.cdt');ct.textContent=left>=60?Math.ceil(left/60)+'m':left>=1.5?Math.ceil(left):left>0?left.toFixed(1):'';ct.classList.toggle('soon',left>0&&left<1.5)});
   const pr=$('prompt'),touch=document.body.classList.contains('touchUI'),key=padActive?padGlyph('B'):touch?'Tap Talk:':'<kbd>F</kbd>';let ptxt='';
@@ -2136,7 +2276,7 @@ function drawMini(){const m=$('mini'),g=m.getContext('2d'),S=m.width,sc=2.2;g.im
   g.save();g.beginPath();g.arc(S/2,S/2,S/2,0,7);g.clip();g.drawImage(mapCv,S/2-P.x*sc,S/2-P.z*sc,X*sc,Z*sc);
   const dot=(x,z,c,r)=>{const px=S/2+(x-P.x)*sc,py=S/2+(z-P.z)*sc;if(Math.hypot(px-S/2,py-S/2)>S/2)return;g.fillStyle='#000';g.fillRect(px-r-1,py-r-1,r*2+2,r*2+2);g.fillStyle=c;g.fillRect(px-r,py-r,r*2,r*2)};
   if(P.profs.mining!==undefined||P.profs.herbalism!==undefined)for(const n of nodes){if(n.cd>0)continue;const N=NODES[n.k];if(P.profs[N.p]===undefined)continue;dot(n.x,n.z,N.c,1.5)}
-  for(const mo of mobs)if(!mo.dead&&Math.abs(mo.x-P.x)<34&&Math.abs(mo.z-P.z)<34)dot(mo.x,mo.z,mo.t==='wyrm'?'#ff2a1a':'#e0503a',mo.t==='wyrm'?3.5:1.5);
+  for(const mo of mobs)if(!mo.dead&&Math.abs(mo.x-P.x)<34&&Math.abs(mo.z-P.z)<34)dot(mo.x,mo.z,mo.t==='wyrm'?'#ff2a1a':MOBS[mo.t].rare?'#e8eef8':'#e0503a',mo.t==='wyrm'||MOBS[mo.t].rare?3:1.5);
   for(const b of bots)if(!b.dead)dot(b.x,b.z,b.team===P.f?'#5fe3ff':'#ff6a4a',2);
   for(const n of allNpcs())if(n.f===P.f)dot(n.x,n.z,'#ffd84a',2);for(const o of peers.values())dot(o.x,o.z,o.f===P.f?'#5fe3ff':'#ff6a4a',2.5);
   if(INST&&INST.kind==='bg')for(const fl of INST.flags)dot(fl.x,fl.z,FAC[fl.team].main,3);
@@ -2152,9 +2292,9 @@ $('panel').addEventListener('pointerdown',e=>{if(e.target===$('panel'))closePane
 function interact(){if(dead||!started)return;if(INST&&INST.kind==='bg'&&tryFlag())return;
   const n=nearNpc();if(n){talkNpc=n;questEvent('talk',n.k);
     if(n.f!==P.f){openPanel(n.n,`<p>${esc(n.n)} glares at you.</p><p>"${esc(ENEMYTALK[n.f][n.k==='shop'?1:0])}"</p><div class="row"><button class="btn alt" data-act="close">Leave</button></div>`);return}
-    if(n.k==='cap'||n.k==='scout')openQuests(n);else if(n.k==='shop'){shopTab='buy';openShop()}else if(n.k==='bm'){shopTab='buy';openBM()}else if(n.k==='prof')openTrainer();else talkInn(n);return}
+    if(n.k==='cap'||n.k==='scout')openQuests(n);else if(n.k==='shop'){shopTab='buy';openShop()}else if(n.k==='bm'){shopTab='buy';openBM()}else if(n.k==='prof')openTrainer();else if(n.k==='stable')openStable();else if(n.k==='ah'){AH.tab='browse';openAHFresh()}else if(n.k==='prov')openProv();else talkInn(n);return}
   const m=nearCorpse();if(m){skin(m);return}const nd=nearNode();if(nd){gather(nd);return}
-  let pl=null,pd=4.5;for(const o of peers.values())if(!o.away&&!INST){const d=Math.hypot(o.x-P.x,o.z-P.z);if(d<pd){pd=d;pl=o}}if(pl)openPlayerCard(pl)}
+  let pl=null,pd=4.5;for(const o of peers.values())if(here(o)){const d=Math.hypot(o.x-P.x,o.z-P.z);if(d<pd){pd=d;pl=o}}if(pl)openPlayerCard(pl)}
 const qRew=q=>`${q.xp} XP, ${Math.round(q.g*(P.race==='human'?1.1:1))} gold${q.gear?', a piece of gear':''}${q.rew?', 4 Health Potions':''}`;
 const qProg=(q,a)=>a.p>=q.need?'Complete':q.t==='kill'?`${MOBS[q.k].n}: ${a.p}/${q.need}`:q.t==='collect'?`${q.i}: ${a.p}/${q.need}`:q.t==='explore'?`Find ${q.k}`:q.t==='talk'?'Talk to them':`${a.p}/${q.need}`;
 function openQuests(n){n=n||talkNpc;const A=P.quests.a.map(a=>[qById(a.id),a]).filter(x=>x[0]),ready=A.filter(([q,a])=>a.p>=q.need),act=A.filter(([q,a])=>a.p<q.need),av=availQuests().slice(0,6);
@@ -2181,7 +2321,7 @@ function openShop(){const mer=NPCS.find(n=>n.k==='shop'&&n.f===P.f).n;if(!shopLv
   let h=`<div class="gline">Your gold: <b>${P.gold}</b></div><div class="tabs"><button data-act="tab:buy" class="${shopTab==='buy'?'on':''}">Buy</button><button data-act="tab:sell" class="${shopTab==='sell'?'on':''}">Sell</button></div>`;
   if(shopTab==='buy'){const sup=[['hpot',2,hpotPrice()]];if(cls().res==='mana')sup.push(['mpot',2,hpotPrice()]);
     h+='<h3>Supplies</h3>'+sup.map(([id,n,pr])=>`<div class="item"><img src="${iconOf(id)}" alt=""><div><b>${n} \u00d7 ${ITEMS[id].n}</b><small>${esc(ITEMS[id].d)}</small></div><div class="acts"><span class="price">${pr}g</span><button class="btn" data-act="buys:${id}" ${P.gold<pr?'disabled':''}>Buy</button></div></div>`).join('');
-    h+=`<div class="item"><img src="${iconOf('ab_bear')}" alt=""><div><b>${P.f?'Dire Wolf':'Riding Horse'}</b><small>Ride 50% faster. Press H to mount up. Needs level 20.</small></div><div class="acts"><span class="price">400g</span><button class="btn" data-act="buymount" ${P.mount||P.gold<400||P.lvl<20?'disabled':''}>${P.mount?'Owned':P.lvl<20?'Level 20':'Buy'}</button></div></div>`;
+    h+=`<p><small>Mounts are sold by the Stable Master, and food and bigger bags by the Provisioner. Both stand by the south gate.</small></p>`;
     h+=`<h3>Gear for every level</h3>`+lvPicker('shoplv',shopLv)+VG.map((it,i)=>`<div class="item"><img class="r${it.q}" src="${iconOf(it)}" alt=""><div>${itemHTML(it,true)}</div><div class="acts"><span class="price">${it.price}g</span><button class="btn" data-act="buyg:${i}" ${P.gold<it.price||P.lvl<it.req?'disabled':''}>${P.lvl<it.req?'Level '+it.req:'Buy'}</button></div></div>`).join('')}
   else{const ids=Object.keys(P.inv).filter(k=>ITEMS[k]&&ITEMS[k].sell&&P.inv[k]>0);if(!ids.length&&!P.bag.length)h+='<p>Nothing to sell yet. Monsters drop loot, and professions gather materials.</p>';
     h+=P.bag.map((it,i)=>`<div class="item"><img class="r${it.q}" src="${iconOf(it)}" alt=""><div>${itemHTML(it)}</div><div class="acts"><button class="btn" data-act="sellg:${i}">Sell \u00b7 ${it.sell}g</button></div></div>`).join('');
@@ -2206,14 +2346,14 @@ function openBags(){const c=cls();const ids=Object.keys(P.inv).filter(k=>ITEMS[k
   <p><small><b>${esc(race().act.n)}</b> (key 7): ${esc(race().act.d)} \u00b7 <b>${esc(race().pas.n)}</b>: ${esc(race().pas.d)}</small></p>
   <h3>Equipped</h3>${SLOTS.map(s=>{const it=P.eq[s];return it?`<div class="item"><img class="r${it.q}" src="${iconOf(it)}" alt=""><div>${itemHTML(it)}</div><div class="acts"><button class="btn alt" data-act="uneq:${s}">Remove</button></div></div>`:`<div class="item"><div class="emptyslot"></div><div><b>${SLOTN[s]}</b><small>Empty</small></div><span></span></div>`}).join('')}
   ${P.mount||P.drake?`<div class="row"><button class="btn alt" data-act="ride">${P.riding?'Dismount':'Mount up'} (H)${P.drake?' \u00b7 Forever Brood dragon':''}</button></div>`:''}
-  <h3>Bags \u00b7 ${bagUsed()} / ${BAGMAX}</h3><div class="grid">${P.bag.map((it,i)=>`<button data-act="selg:${i}" class="r${it.q} ${bagSel==='g'+i?'sel':''}" title="${esc(it.n)}" aria-label="${esc(it.n)}"><img src="${iconOf(it)}" alt=""></button>`).join('')}${ids.map(id=>`<button data-act="sel:${id}" class="${bagSel===id?'sel':''} ${ITEMS[id].leg?'r5':''}" title="${esc(ITEMS[id].n)}" aria-label="${esc(ITEMS[id].n)} \u00d7 ${P.inv[id]}"><img src="${iconOf(id)}" alt=""><span>${P.inv[id]}</span></button>`).join('')}${Array.from({length:Math.max(0,BAGMAX-bagUsed())},()=>'<button class="empty" disabled aria-hidden="true" tabindex="-1"></button>').join('')}</div>`;
+  <h3>Bags \u00b7 ${bagUsed()} / ${bagMax()}</h3><div class="grid">${P.bag.map((it,i)=>`<button data-act="selg:${i}" class="r${it.q} ${bagSel==='g'+i?'sel':''}" title="${esc(it.n)}" aria-label="${esc(it.n)}"><img src="${iconOf(it)}" alt=""></button>`).join('')}${ids.map(id=>`<button data-act="sel:${id}" class="${bagSel===id?'sel':''} ${ITEMS[id].leg?'r5':''}" title="${esc(ITEMS[id].n)}" aria-label="${esc(ITEMS[id].n)} \u00d7 ${P.inv[id]}"><img src="${iconOf(id)}" alt=""><span>${P.inv[id]}</span></button>`).join('')}${Array.from({length:Math.max(0,bagMax()-bagUsed())},()=>'<button class="empty" disabled aria-hidden="true" tabindex="-1"></button>').join('')}</div>`;
   if(bagSel&&bagSel[0]==='g'&&P.bag[+bagSel.slice(1)]){const it=P.bag[+bagSel.slice(1)];h+=`<div class="detail">${itemHTML(it,true)}<small>Compared with what you wear now. Sells for ${it.sell}g.</small><div class="row"><button class="btn" data-act="equip:${bagSel.slice(1)}" ${it.c!==P.cls?'disabled':''}>Equip</button><button class="btn alt" data-act="destroy:${bagSel.slice(1)}">Throw away</button></div></div>`}
   else if(bagSel&&ITEMS[bagSel]&&P.inv[bagSel]){const it=ITEMS[bagSel];const usable=['hpot','elmight','elwis','fltitan'].includes(bagSel)||(bagSel==='mpot'&&c.res==='mana')||!!ITEMS[bagSel].food;h+=`<div class="detail"><b class="${it.leg?'q5':''}">${esc(it.n)} \u00d7 ${P.inv[bagSel]}</b><small>${esc(it.d||(it.mat?'Crafting material.':'Sell it to a merchant.'))} Sells for ${it.sell}g each.</small><div class="row">${usable?`<button class="btn" data-act="use:${bagSel}">Use</button>`:''}</div></div>`}
   else h+='<div class="detail"><small>Select an item to see its stats.</small></div>';
   openPanel('Character',h,false,true)}
 function openGroup(){if(INST){openPanel('Leave?',`<p>Leave ${INST.kind==='bg'?'the battleground':'the dungeon'}? ${INST.done?'You will return to your capital.':'You will return to where you were.'}</p><div class="row"><button class="btn" data-act="leaveinst">Leave</button><button class="btn alt" data-act="close">Stay</button></div>`);return}
   const q=QUEUE;openPanel('Group finder',`<div class="item"><img src="${iconOf('ab_wall')}" alt=""><div><b>Gorge of Banners</b><small>Battleground \u00b7 Capture the Flag \u00b7 levels 10\u201315. Five against five: grab the enemy flag and carry it to yours. First to 3 wins. Teams fill with AI heroes. Wins earn War Tokens for PvP gear.</small></div><div class="acts"><button class="btn" data-act="${q&&q.kind==='bg'?'leaveq':'queue:bg'}" ${P.lvl<10||P.lvl>15||(q&&q.kind!=='bg')?'disabled':''}>${q&&q.kind==='bg'?'Leave queue':P.lvl<10?'Level 10':P.lvl>15?'Levels 10\u201315':'Queue'}</button></div></div>
-  ${Object.entries(DUNGEONS).map(([k,D])=>{const mine=q&&q.kind==='dun'&&q.dun===k;return`<div class="item"><img src="${iconOf(D.icon)}" alt=""><div><b>${D.n}</b><small>${D.d} Your party fills with AI heroes around your role (${ROLEN[roleOf()]}). It scales to your level.</small></div><div class="acts"><button class="btn" data-act="${mine?'leaveq':'queue:dun|'+k}" ${P.lvl<D.min||(q&&!mine)?'disabled':''}>${mine?'Leave queue':P.lvl<D.min?'Level '+D.min:'Queue'}</button></div></div>`}).join('')}
+  ${Object.entries(DUNGEONS).map(([k,D])=>{const mine=q&&q.kind==='dun'&&q.dun===k;return`<div class="item"><img src="${iconOf(D.icon)}" alt=""><div><b>${D.n}</b><small>${D.d} Real players who queue for it are grouped with you; AI heroes fill any empty spots (${ROLEN[roleOf()]} is your role).</small>${queueLine(k)}</div><div class="acts"><button class="btn" data-act="${mine?'leaveq':'queue:dun|'+k}" ${P.lvl<D.min||(q&&!mine)?'disabled':''}>${mine?'Leave queue':P.lvl<D.min?'Level '+D.min:'Queue'}</button>${mine&&q.lead&&!q.ready?'<button class="btn alt" data-act="qnow">Go now</button>':''}</div></div>`}).join('')}
   <p><small>More dungeons and battlegrounds are coming.</small></p>`)}
 function openLegendary(){if(P.leg)return;const opts=[0,1,2].map(i=>legendary(P.cls,i));
   openPanel('Choose your Legendary',`<p>You have reached level ${MAXL}. The world offers you one Legendary item for your class. Choose carefully: you only get one.</p>`+opts.map((it,i)=>`<div class="item"><img class="r5" src="${iconOf(it)}" alt=""><div>${itemHTML(it,true)}</div><div class="acts"><button class="btn" data-act="pickleg:${i}">Choose</button></div></div>`).join(''),true)}
@@ -2233,7 +2373,7 @@ function openMenu(){const others=[...peers.values()];
   <h3>Settings</h3><div class="setrow"><button class="tog ${SET.invMove?'on':''}" data-act="ctl:invMove">Invert move up/down</button><button class="tog ${SET.invLookY?'on':''}" data-act="ctl:invLookY">Invert look up/down</button><button class="tog ${SET.invLookX?'on':''}" data-act="ctl:invLookX">Invert look left/right</button></div>
   <div class="setrow"><span>Look speed:</span>${[[.6,'Slow'],[1,'Normal'],[1.5,'Fast'],[2,'Very fast']].map(([v,n])=>`<button class="tog ${SET.sens===v?'on':''}" data-act="sens:${v}">${n}</button>`).join('')}<button class="tog" data-act="ctl:cam">Camera: ${fpMode?'1st person':'3rd person'}</button></div><div class="setrow"><span>Mouse:</span><button class="tog ${SET.mouseLock?'':'on'}" data-act="ctl:mouseLock">${SET.mouseLock?'Click to lock mouse (FPS style)':'Hold right button to look'}</button></div><h3>Keyboard and mouse</h3><ul class="keylist"><li>WASD: move \u00b7 Space: jump</li><li>Hold <b>right mouse button</b> and move: look around</li><li>Right-click (no drag): talk, loot, gather</li><li>Wheel or V: zoom / first person</li><li>Left click or 1: attack (clicks also pick a target)</li><li>2, 3, 4: abilities</li><li>5 health potion \u00b7 6 mana potion</li><li>7 racial \u00b7 8, 9 professions \u00b7 0 eat</li><li>N: talents</li><li>Tab: target \u00b7 F or right-click: talk, gather, skin, take the flag</li><li>B: character \u00b7 L: quests \u00b7 K: professions</li><li>G: group finder \u00b7 M: map \u00b7 P: PvP</li><li>H: mount \u00b7 Enter: chat \u00b7 Esc: menu</li></ul>`)}
 function togglePvp(){if(!P||!started)return;if(INST){say('PvP is always on in the battleground.');return}if(P.pvp&&pvpT>0){say('You can\u2019t turn PvP off during a fight.');return}P.pvp=!P.pvp;chat(P.pvp?'PvP is ON. Enemy-faction players with PvP on can fight you, and you them.':'PvP is off.',P.pvp?'pvp':'sys');hud();sayPresence(true)}
-function toggleRide(){if(!P.mount&&!P.drake){say('You need a mount. The merchant sells one at level 20.');return}if(INST){say('You can\u2019t ride here.');return}if(!P.riding&&combatT>0){say('You can\u2019t mount up in combat.');return}P.riding=!P.riding;P.bear=false;if(panelKind==='Character')openBags()}
+function toggleRide(){if(!rideKind()){say('You need a mount. Visit the Stable Master in your capital (from level 10).');return}if(INST){say('You can\u2019t ride here.');return}if(!P.riding&&combatT>0){say('You can\u2019t mount up in combat.');return}P.riding=!P.riding;P.bear=false;if(panelKind==='Character')openBags()}
 function toggleView(){fpMode=!fpMode;if(!fpMode&&camDist<2)camDist=5.5;hud()}
 document.addEventListener('change',e=>{if(e.target.id==='slotSel')profSlot=e.target.value;const ac=e.target.dataset&&e.target.dataset.actChange;if(ac==='shoplv'){shopLv=+e.target.value;openShop()}else if(ac==='pvplv'){pvpLv=+e.target.value;openBM()}});
 $('pBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const i=b.dataset.act.indexOf(':'),a=i<0?b.dataset.act:b.dataset.act.slice(0,i),id=i<0?'':b.dataset.act.slice(i+1);
@@ -2244,18 +2384,22 @@ $('pBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
     abandon:()=>{P.quests.a=P.quests.a.filter(x=>x.id!==id);hudQuest();openLog()},
     rest:()=>{P.hp=maxHp();if(cls().res==='mana')P.res=maxRes();chat('You rest by the fire. Fully restored.','sys');closePanel()},
     tab:()=>{shopTab=id;openShop()},
-    buys:()=>{const pr=hpotPrice();if(P.gold<pr)return;if(addItem(id,2)){P.gold-=pr;chat(`You bought 2 \u00d7 ${ITEMS[id].n}.`,'loot')}openShop()},
-    buymount:()=>{if(P.gold<400||P.lvl<20||P.mount)return;P.gold-=400;P.mount=true;chat('You bought a mount! Press H to ride.','sys');openShop()},
-    buyg:()=>{const it=VG[+id];if(!it||P.gold<it.price||P.lvl<it.req)return;if(bagUsed()>=BAGMAX){say('Your bags are full.');return}P.gold-=it.price;const c={...it,u:uid()};delete c.price;delete c.req;addGear(c);openShop()},
+    buys:()=>{const pr=hpotPrice();if(P.gold<pr)return;if(addItem(id,2)){P.gold-=pr;chat(`You bought 2 \u00d7 ${ITEMS[id].n}.`,'loot')}(talkNpc&&talkNpc.k==='prov'?openProv:openShop)()},
+    buymt:()=>{const M=MOUNTS[id];if(!M||M.f!==P.f||P.lvl<M.lv||P.gold<M.price||ownMounts().includes(id))return;P.gold-=M.price;(P.mounts=P.mounts||[]).push(id);P.mk=id;chat(`You bought the ${M.n}! Press H to ride.`,'sys');saveSoon();openStable()},
+    usemt:()=>{if(id==='drake'?P.drake:ownMounts().includes(id)){P.mk=id;saveSoon();sayPresence(true);openStable()}},
+    buyf:()=>{const F=PROVFOOD.find(f=>f[0]===id);if(!F||P.lvl<F[1]||P.gold<F[2]*5)return;if(addItem(id,5)){P.gold-=F[2]*5;chat(`You buy 5 \u00d7 ${ITEMS[id].n}.`,'loot');openProv()}},
+    buybag:()=>{const b=BAGS[(P.bagX||0)/6];if(!b||P.lvl<b.lv||P.gold<b.price)return;P.gold-=b.price;P.bagX=(P.bagX||0)+6;chat(`You equip the ${b.n}: 6 more bag slots.`,'sys');saveSoon();openProv()},
+    buyg:()=>{const it=VG[+id];if(!it||P.gold<it.price||P.lvl<it.req)return;if(bagUsed()>=bagMax()){say('Your bags are full.');return}P.gold-=it.price;const c={...it,u:uid()};delete c.price;delete c.req;addGear(c);openShop()},
     sell:()=>{const it=ITEMS[id];if(takeItem(id)){P.gold+=it.sell;chat(`Sold 1 \u00d7 ${it.n}.`,'loot')}openShop()},sellall:()=>{const it=ITEMS[id],n=P.inv[id]||0;if(takeItem(id,n)){P.gold+=n*it.sell;chat(`Sold ${n} \u00d7 ${it.n} for ${n*it.sell} gold.`,'loot')}openShop()},
     sellg:()=>{const it=P.bag[+id];if(!it)return;P.bag.splice(+id,1);P.gold+=it.sell;chat(`Sold [${it.n}] for ${it.sell} gold.`,'loot');openShop()},
-    buypvp:()=>{const it=pvpItem(SLOTS[+id],P.cls,pvpLv);if(P.tokens<it.tok||P.lvl<it.req)return;if(bagUsed()>=BAGMAX){say('Your bags are full.');return}P.tokens-=it.tok;it.u=uid();delete it.tok;delete it.req;addGear(it);openBM()},
+    buypvp:()=>{const it=pvpItem(SLOTS[+id],P.cls,pvpLv);if(P.tokens<it.tok||P.lvl<it.req)return;if(bagUsed()>=bagMax()){say('Your bags are full.');return}P.tokens-=it.tok;it.u=uid();delete it.tok;delete it.req;addGear(it);openBM()},
     learn:()=>{learnProf(id);openTrainer()},unlearn:()=>{unlearnProf(id);openTrainer()},
     craft:()=>{const[k,r]=id.split('|');craft(k,r,profSlot==='weapon'&&r==='ldragon'?'chest':profSlot);openProfs()},
     selg:()=>{bagSel='g'+id;openBags()},sel:()=>{bagSel=id;openBags()},equip:()=>{const it=P.bag[+id];if(it){equip(it);bagSel=null;openBags();drawPortrait()}},uneq:()=>{unequip(id);openBags()},
     destroy:()=>{const it=P.bag[+id];if(it){P.bag.splice(+id,1);chat(`You throw away [${it.n}].`,'bad');bagSel=null;openBags()}},
     use:()=>{if(ITEMS[id]&&ITEMS[id].food)eat(id);else drink(id);openBags()},ride:toggleRide,
-    queue:()=>queueFor(id),leaveq:()=>{QUEUE=null;chat('You left the queue.','sys');closePanel()},enterq:()=>{const k=QUEUE&&QUEUE.kind,dn=QUEUE&&QUEUE.dun;closePanel();if(k)enterInstance(k,dn)},leaveinst:()=>{exitInstance()},
+    queue:()=>queueFor(id),leaveq:()=>{QUEUE=null;chat('You left the queue.','sys');closePanel()},qnow:()=>{if(QUEUE)QUEUE.now=true},ahtab:()=>{AH.tab=id;openAH()},ahusable:()=>{AH.usable=!AH.usable;openAH()},ahrefresh:()=>{openAHFresh()},ahbuy:()=>{const[s,i]=id.split('|');ahBuy(s,i)},ahcancel:()=>{ahCancel(id)},
+    ahsell:()=>{const el=$('ahp_'+id),pr=el?el.value:0;if(id[0]==='g'){const it=P.bag[+id.slice(1)];if(it)ahList({gear:it},pr)}else{const k=id.slice(1);if(ITEMS[k])ahList({k,n:P.inv[k]||0},pr)}},enterq:()=>{const k=QUEUE&&QUEUE.kind,dn=QUEUE&&QUEUE.dun;closePanel();if(k)enterInstance(k,dn)},leaveinst:()=>{exitInstance()},
     pickleg:()=>{const it=legendary(P.cls,+id);it.u=uid();P.leg=true;P.bag.push(it);chat(`You claim [${it.n}]! Equip it from your bags.`,'q5');toast('Legendary!');closePanel();bagSel='g'+(P.bag.length-1);openBags()},
     save:()=>{save();openMenu()},switch:()=>{save();backToSelect()},fs:()=>{try{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}closePanel()},
     spec:()=>pickSpec(id),tal:()=>{const[r,i]=id.split('|').map(Number);pickTal(r,i)},talreset:()=>{P.tal=[];hotSig='';saveSoon();openTalents()},ctl:()=>{toggleSetting(id);openMenu()},sens:()=>{SET.sens=+id;saveSettings();openMenu()},
@@ -2324,6 +2468,19 @@ $('chatForm').addEventListener('submit',e=>{e.preventDefault();const inp=$('chat
   chatSay(P.name,t,P.f);if(net.room)net.room.presence({s:t,st:Date.now()}).catch(()=>{});else chat('Nobody else is here right now.','sys')});
 $('chatIn').addEventListener('focus',()=>{chatDirty=1;$('chatIn').placeholder='Say something, Enter to send'});
 $('chatIn').addEventListener('blur',()=>{chatDirty=1;$('chatIn').placeholder='Press Enter to chat'});
+
+// ---- Stable Master + Provisioner ----
+function openStable(){const own=ownMounts(),cur=rideKind(),L=MOUNTK.filter(k=>MOUNTS[k].f===P.f);
+  let h=`<div class="gline">Your gold: <b>${P.gold}</b></div><p><small>Press H to ride. Faster mounts unlock as you level. Your fastest mount is used unless you pick one. Flying mounts need level ${FLY_LV}: Space to rise, X to sink.</small></p>`;
+  if(P.drake)h+=`<div class="item"><img src="${iconOf('mount')}" alt=""><div><b class="q5">Vaelgrim's Drake</b><small>150% faster \u00b7 dragon mount${P.lvl>=FLY_LV?' \u00b7 flies':' \u00b7 flies from level '+FLY_LV}</small></div><div class="acts"><button class="btn${cur==='drake'?' alt':''}" data-act="usemt:drake" ${cur==='drake'?'disabled':''}>${cur==='drake'?'Riding':'Use'}</button></div></div>`;
+  h+=L.map(k=>{const M=MOUNTS[k],has=own.includes(k),pct=Math.round((M.spd-1)*100);return`<div class="item"><img src="${iconOf(M.fly?'flymount':'mount')}" alt=""><div><b class="q${M.lv>=55?4:M.lv>=40?3:M.lv>=25?2:1}">${M.n}</b><small>${M.fly?'Flying mount \u00b7 ':''}${pct}% faster \u00b7 needs level ${M.lv}</small></div><div class="acts">${has?`<button class="btn${cur===k?' alt':''}" data-act="usemt:${k}" ${cur===k?'disabled':''}>${cur===k?'Riding':'Use'}</button>`:`<span class="price">${M.price}g</span><button class="btn" data-act="buymt:${k}" ${P.gold<M.price||P.lvl<M.lv?'disabled':''}>${P.lvl<M.lv?'Level '+M.lv:'Buy'}</button>`}</div></div>`}).join('');
+  openPanel(talkNpc&&talkNpc.k==='stable'?talkNpc.n:'Stable Master',h)}
+function openProv(){let h=`<div class="gline">Your gold: <b>${P.gold}</b></div><h3>Food</h3><p><small>Eat out of combat (key 0) to heal quickly.</small></p>`;
+  h+=PROVFOOD.map(([id,lv,pr])=>`<div class="item"><img src="${iconOf(id)}" alt=""><div><b>5 \u00d7 ${ITEMS[id].n}</b><small>Needs level ${lv}</small></div><div class="acts"><span class="price">${pr*5}g</span><button class="btn" data-act="buyf:${id}" ${P.gold<pr*5||P.lvl<lv?'disabled':''}>${P.lvl<lv?'Level '+lv:'Buy'}</button></div></div>`).join('');
+  const sup=[['hpot',hpotPrice()]];if(usesMana())sup.push(['mpot',hpotPrice()]);
+  h+='<h3>Potions</h3>'+sup.map(([id,pr])=>`<div class="item"><img src="${iconOf(id)}" alt=""><div><b>2 \u00d7 ${ITEMS[id].n}</b><small>${esc(ITEMS[id].d)}</small></div><div class="acts"><span class="price">${pr}g</span><button class="btn" data-act="buys:${id}" ${P.gold<pr?'disabled':''}>Buy</button></div></div>`).join('');
+  const b=BAGS[(P.bagX||0)/6];h+=`<h3>Bags \u00b7 ${bagMax()} slots</h3>`+(b?`<div class="item"><img src="${iconOf('pack')}" alt=""><div><b>${b.n}</b><small>+6 bag slots \u00b7 needs level ${b.lv}</small></div><div class="acts"><span class="price">${b.price}g</span><button class="btn" data-act="buybag" ${P.gold<b.price||P.lvl<b.lv?'disabled':''}>${P.lvl<b.lv?'Level '+b.lv:'Buy'}</button></div></div>`:'<p><small>You have the biggest bags there are.</small></p>');
+  openPanel(talkNpc&&talkNpc.k==='prov'?talkNpc.n:'Provisioner',h)}
 
 // ================= names, friends, guilds =================
 const BADW=JSON.parse(atob('eyJzIjpbImZ1Y2siLCJzaGl0IiwiY3VudCIsIm5pZ2ciLCJuaWdnYSIsImJpdGNoIiwid2hvcmUiLCJzbHV0IiwicHVzc3kiLCJwZW5pcyIsInZhZ2luIiwicmFwaXN0IiwicmV0YXJkIiwiZmFnZ290IiwiZmFnZyIsImFzc2hvbGUiLCJkaWxkbyIsIndhbmsiLCJ0d2F0IiwibW90aGVyZiIsImppenoiLCJib2xsb2NrIiwicGVkbyIsImRvdWNoZSIsImtpa2UiLCJ0cmFubnkiLCJob3JueSIsImN1bXNob3QiLCJibG93am9iIiwicG9ybiIsIm5hemkiLCJoaXRsZXIiLCJiYXN0YXJkIiwiY29jayIsImRpY2siLCJib29iIiwic2hsb25nIiwic3B1bmsiLCJza2FuayIsIm1vbGVzdCIsImluY2VzdCIsIm5lZ3JvIiwiY2hpbmsiLCJzcGljayIsIndldGJhY2siLCJiZWFuZXIiLCJnb29rIiwicmFnaGVhZCIsInRvd2VsaGVhZCIsInNvZG9tIiwic2NobG9uZyIsInRpdHR5IiwidGl0cyIsImNsaXQiLCJzZW1lbiIsIm9yZ2FzbSIsIm1pbGYiLCJoZW50YWkiLCJudWRlIiwibmFrZWQiLCJzZXh5IiwiaGVpbCIsImppaGFkIiwia2lsbGFsbCIsInN1aWNpZGUiLCJudXRzYWNrIiwiYmFsbHNhY2siLCJzY3JvdCIsInRlc3RpYyIsInNtZWdtYSIsImZlbGNoIiwicXVlZWYiLCJmYXAiXSwiZSI6WyJhc3MiLCJmYWciLCJ0aXQiLCJjdW0iLCJzZXgiLCJhbmFsIiwic3BpYyIsImhvZSIsImpldyIsImZ1ayIsImZjayIsInNodCIsImR5a2UiLCJob21vIiwibmlnIiwicG9vcCIsInBlZSIsImJ1dHQiLCJjcmFwIiwiZGFtbiIsImhlbGwiLCJwaXNzIiwiYXJzZSIsImt5cyIsImZ1Iiwid3RmIiwic3RmdSIsImdheSIsImxlc2JvIiwibmF6aSIsInJhcGUiLCJhbnVzIiwiY29vbiIsImVyZWN0IiwiaXNpcyIsInJhcGV5IiwibmF6aXMiLCJra2trIiwia2trIl19'));
@@ -2415,7 +2572,7 @@ function partyPresence(o,pr){const first=!o.seen;
     openPanel('Party invitation',`<p><b>${esc(o.name)}</b> (level ${o.lvl} ${esc(CLASSES[o.k].n)}) invites you to a party.</p><div class="row"><button class="btn" data-act="paccept">Join party</button><button class="btn alt" data-act="close">No thanks</button></div>`)}}
   const pc=pr.pc;if(pc&&typeof pc==='object'&&pc.st!==o.pcSt){o.pcSt=pc.st;if(!first&&P&&P.party&&pc.id===P.party.id&&typeof pc.s==='string'){chatLines.push({t:pc.s.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,120),name:o.name,c:'party',at:performance.now()});chatDirty=1}}
   const pk=pr.pk;if(Array.isArray(pk)&&pk[4]!==o.pkSt){o.pkSt=pk[4];if(!first&&P&&P.party&&o.pt===P.party.id&&MOBS[pk[0]]&&Math.hypot((+pk[2]||0)-P.x,(+pk[3]||0)-P.z)<90)questEvent('kill',pk[0])}}
-function partyFrames(){const el=$('party');if(!el)return;const bAll=INST?bots.filter(b=>b.team===P.f):[],M=INST?bAll:partyMembers();if(!M.length||(!INST&&!P.party)){if(el.innerHTML)el.innerHTML='';el.hidden=true;return}el.hidden=false;
+function partyFrames(){const el=$('party');if(!el)return;const bAll=INST?bots.filter(b=>b.team===P.f).concat([...peers.values()].filter(o=>here(o)&&o.f===P.f)):[],M=INST?bAll:partyMembers();if(!M.length||(!INST&&!P.party)){if(el.innerHTML)el.innerHTML='';el.hidden=true;return}el.hidden=false;
   const hp=o=>o.bot?(o.dead?0:o.hp/o.maxhp):o.h,id=o=>o.bot?'b'+bots.indexOf(o):o.peer;
   const sig=M.map(o=>id(o)+o.lvl+Math.round(hp(o)*20)+(o.away?1:0)+(target===o?'t':'')).join();if(el.dataset.sig===sig)return;el.dataset.sig=sig;
   el.innerHTML=M.map(o=>{const ok=o.bot?o.cls:o.k,role=o.bot?(o.tank?'Tank':o.role==='heal'?'Healer':'Damage'):(o.spec&&SPECS[o.k]&&SPECS[o.k].find(s=>s.k===o.spec)?ROLEN[SPECS[o.k].find(s=>s.k===o.spec).role]:'');
@@ -2437,11 +2594,65 @@ function socialPresence2(o,pr){const first=!o.seen;
 // click a character on screen: players open their card, enemies get targeted
 function pickAt(cx,cy){const r=ov.getBoundingClientRect(),sx=(cx-r.left)*ov.width/r.width,sy=(cy-r.top)*ov.height/r.height,lim=55*DPR;let best=null,bd=lim;
   const test=(e,x,y,z)=>{const p=project(x,y,z);if(!p||p.d>60)return;const d=Math.hypot(p.x-sx,p.y-sy);if(d<bd){bd=d;best=e}};
-  for(const o of peers.values())if(!o.away&&!INST){test(o,o.x,o.y+1,o.z);test(o,o.x,o.y+1.8,o.z)}
+  for(const o of peers.values())if(here(o)){test(o,o.x,o.y+1,o.z);test(o,o.x,o.y+1.8,o.z)}
   for(const b of bots)if(!b.dead){test(b,b.x,b.y+1,b.z);test(b,b.x,b.y+1.8,b.z)}
   for(const m of mobs)if(!m.dead){const T=MOBS[m.t],h=T.h*(T.s||1);test(m,m.x,m.y+h*.5,m.z);test(m,m.x,m.y+h*.9,m.z)}
   return best}
 document.getElementById('party').addEventListener('pointerdown',e=>{const el=e.target.closest('.pm');if(!el)return;e.preventDefault();e.stopPropagation();const k=el.dataset.id,o=k[0]==='b'&&!peers.get(k)?bots[+k.slice(1)]:peers.get(k);if(o){target=o;hud()}});
+// ================= Auction House =================
+// ah/<account>: that seller's listings (only they write it). ahb/<account>: that buyer's purchase claims (only they write it).
+// The earliest claim on a listing wins, so every game agrees who bought it without anyone editing someone else's data.
+const AH_DUR=24*3600e3,AH_MAX=12,AH_CUT=.05;let AH={sellers:[],claims:[],t:0,tab:'browse',q:'',usable:false,busy:false},ahMine=null;
+const ahOK=()=>!!(net.db&&net.uid);
+async function ahLoad(){if(!ahOK())return false;try{const[a,b]=await Promise.all([withTO(net.db.collection('ah').get()),withTO(net.db.collection('ahb').get())]);
+  const S=[],C=[];for(const d of(a&&a.docs)||[]){const v=d.data();if(!v||!Array.isArray(v.L))continue;S.push({uid:d.id,f:v.f===1?1:0,n:typeof v.n==='string'?v.n.slice(0,16):'?',L:v.L.slice(0,AH_MAX*2)});if(d.id===net.uid)ahMine={f:v.f,n:v.n,L:v.L.map(x=>({...x}))}}
+  for(const d of(b&&b.docs)||[]){const v=d.data();if(!v||!Array.isArray(v.B))continue;for(const c of v.B.slice(0,60))if(c&&typeof c.s==='string'&&typeof c.id==='string')C.push({b:d.id,s:c.s,id:c.id,p:num(c.p,0,1e9,0),t:num(c.t,0,9e15,0),ok:!!c.ok})}
+  if(!S.some(s=>s.uid===net.uid))ahMine=ahMine||{L:[]};AH.sellers=S;AH.claims=C;AH.t=Date.now();return true}catch(e){return false}}
+// the claim that wins a listing: earliest time, then lowest account id
+function ahWinner(s,id){let w=null;for(const c of AH.claims)if(c.s===s&&c.id===id&&(!w||c.t<w.t||(c.t===w.t&&c.b<w.b)))w=c;return w}
+const ahItemName=x=>x.it?x.it.n:x.k&&ITEMS[x.k]?`${x.c} \u00d7 ${ITEMS[x.k].n}`:'?';
+async function ahSaveMine(){if(!ahOK()||!ahMine)return;await withTO(net.db.doc('ah/'+net.uid).set({f:P.f,n:P.name,L:ahMine.L.slice(-AH_MAX*2),t:Date.now()}))}
+async function ahMyClaims(){const mine=AH.claims.filter(c=>c.b===net.uid&&Date.now()-c.t<3*86400e3);return mine}
+async function ahSaveClaims(list){await withTO(net.db.doc('ahb/'+net.uid).set({B:list.slice(-60).map(c=>({s:c.s,id:c.id,p:c.p,t:c.t,ok:c.ok?1:0})),t:Date.now()}))}
+// seller side: collect gold for sold items, take back expired ones
+async function ahSettle(quiet){if(!ahOK()||!P||AH.busy)return;AH.busy=true;try{if(!await ahLoad())return;if(!ahMine)return;let ch=false;const now=Date.now();
+  for(const x of ahMine.L){if(x.h!==P.id||x.paid)continue;const w=ahWinner(net.uid,x.id);
+    if(w){x.paid=1;x.s=w.b;const g=Math.max(1,Math.round(x.p*(1-AH_CUT)));P.gold+=g;ch=true;chat(`Your auction of ${ahItemName(x)} sold for ${x.p} gold. You receive ${g} gold after the 5% auction house cut.`,'loot');toast('Auction sold!')}
+    else if(x.t<now){if(x.it?bagUsed()<bagMax():true){if(x.it)P.bag.push(validItem(x.it)||x.it);else addItem(x.k,x.c);x.paid=1;x.back=1;ch=true;chat(`Your auction of ${ahItemName(x)} expired and was returned to your bags.`,'sys')}}}
+  ahMine.L=ahMine.L.filter(x=>!(x.paid&&now-x.t>2*86400e3+AH_DUR));if(ch){await ahSaveMine();saveSoon()}}catch(e){}finally{AH.busy=false}}
+async function ahList(src,price){if(!ahOK()){say('The auction house needs an online connection.');return}price=Math.round(+price);if(!(price>=1&&price<=9999999)){say('Enter a price from 1 to 9,999,999 gold.');return}
+  await ahLoad();ahMine=ahMine||{L:[]};const act=ahMine.L.filter(x=>!x.paid&&x.t>Date.now()).length;if(act>=AH_MAX){say(`You can have ${AH_MAX} auctions at a time.`);return}
+  const x={id:uid(),h:P.id,p:price,t:Date.now()+AH_DUR,f:P.f};
+  if(src.gear){const i=P.bag.indexOf(src.gear);if(i<0)return;x.it=src.gear;P.bag.splice(i,1)}else{const n=Math.min(src.n,P.inv[src.k]||0);if(n<1||!takeItem(src.k,n))return;x.k=src.k;x.c=n}
+  ahMine.L.push(x);try{await ahSaveMine();chat(`You put ${ahItemName(x)} up for ${price} gold. It stays up for 24 hours.`,'sys');saveSoon()}catch(e){if(x.it)P.bag.push(x.it);else addItem(x.k,x.c);ahMine.L.pop();say('Could not reach the auction house. Your item is back in your bags.')}
+  openAH()}
+async function ahBuy(s,id){if(!ahOK()||AH.busy)return;const S=AH.sellers.find(v=>v.uid===s),x=S&&S.L.find(v=>v.id===id);if(!x||x.paid||x.t<Date.now())return;
+  if(s===net.uid){say('That is your own auction.');return}if(P.gold<x.p){say('Not enough gold.');return}if(x.it&&bagUsed()>=bagMax()){say('Your bags are full.');return}
+  AH.busy=true;P.gold-=x.p;saveSoon();let mine=await ahMyClaims();const c={b:net.uid,s,id,p:x.p,t:Date.now(),ok:false};mine.push(c);
+  try{await ahSaveClaims(mine);chat('Placing your order\u2026','sys');await new Promise(r=>setTimeout(r,1500));await ahLoad();const w=ahWinner(s,id),S2=AH.sellers.find(v=>v.uid===s),x2=S2&&S2.L.find(v=>v.id===id);
+    if(w&&w.b===net.uid&&w.t===c.t&&x2&&!x2.back){c.ok=true;mine=mine.map(v=>v.id===id&&v.s===s&&v.t===c.t?c:v);await ahSaveClaims(mine);
+      if(x.it){const it=validItem(x.it);if(it){it.u=uid();P.bag.push(it)}}else addItem(x.k,x.c);chat(`You bought ${ahItemName(x)} for ${x.p} gold.`,'loot');toast('Purchase complete')}
+    else{P.gold+=x.p;mine=mine.filter(v=>!(v.id===id&&v.s===s&&v.t===c.t));await ahSaveClaims(mine);say('Someone else bought that a moment before you. Your gold was refunded.')}}
+  catch(e){P.gold+=x.p;say('Could not reach the auction house. Your gold was refunded.')}finally{AH.busy=false;saveSoon();openAH()}}
+async function ahCancel(id){if(!ahMine||AH.busy)return;AH.busy=true;try{await ahLoad();const x=ahMine.L.find(v=>v.id===id);if(!x||x.paid)return;if(ahWinner(net.uid,id)){say('Too late: it just sold.');return}
+  if(x.it&&bagUsed()>=bagMax()){say('Your bags are full.');return}if(x.it)P.bag.push(validItem(x.it)||x.it);else addItem(x.k,x.c);x.paid=1;x.back=1;await ahSaveMine();saveSoon();chat(`You cancelled your auction of ${ahItemName(x)}.`,'sys')}catch(e){}finally{AH.busy=false;openAH()}}
+function ahRows(){const now=Date.now(),q=AH.q.toLowerCase(),R=[];
+  for(const S of AH.sellers){if(S.f!==P.f)continue;for(const x of S.L){if(x.paid||x.back||x.t<now||ahWinner(S.uid,x.id))continue;const it=x.it&&validItem(x.it);if(x.it&&!it)continue;if(x.k&&!ITEMS[x.k])continue;
+    const nm=it?it.n:ITEMS[x.k].n;if(q&&!nm.toLowerCase().includes(q))continue;if(AH.usable&&it&&it.c!==P.cls)continue;R.push({S,x,it})}}
+  return R.sort((a,b)=>a.x.p-b.x.p).slice(0,80)}
+function ahLeft(t){const m=Math.max(0,Math.round((t-Date.now())/60000));return m>=60?Math.floor(m/60)+'h':m+'m'}
+function openAH(){if(!P)return;const tab=AH.tab,name=talkNpc&&talkNpc.k==='ah'?talkNpc.n:'Auction House';
+  let h=`<div class="gline">Your gold: <b>${P.gold}</b></div><div class="tabs"><button data-act="ahtab:browse" class="${tab==='browse'?'on':''}">Browse</button><button data-act="ahtab:sell" class="${tab==='sell'?'on':''}">Sell</button><button data-act="ahtab:mine" class="${tab==='mine'?'on':''}">My auctions</button></div>`;
+  if(!ahOK())h+='<p>The auction house needs an online connection. Play on the online version of the game to trade with other players.</p>';
+  else if(tab==='browse'){const R=ahRows();h+=`<div class="row"><input id="ahq" type="search" placeholder="Search items" value="${esc(AH.q)}" maxlength="30" style="flex:1"><button class="btn alt" data-act="ahusable">${AH.usable?'\u2713 ':''}Only my class</button><button class="btn alt" data-act="ahrefresh">Refresh</button></div>`;
+    h+=R.length?R.map(({S,x,it})=>`<div class="item"><img ${it?`class="r${it.q}" src="${iconOf(it)}"`:`src="${iconOf(x.k)}"`} alt=""><div>${it?itemHTML(it,true):`<b>${x.c} \u00d7 ${esc(ITEMS[x.k].n)}</b>`}<small>Seller: ${esc(S.n)} \u00b7 ${ahLeft(x.t)} left</small></div><div class="acts"><span class="price">${x.p}g</span><button class="btn" data-act="ahbuy:${esc(S.uid)}|${esc(x.id)}" ${P.gold<x.p||S.uid===net.uid?'disabled':''}>${S.uid===net.uid?'Yours':'Buy'}</button></div></div>`).join(''):`<p>${AH.t?'Nothing for sale right now. Be the first: open the Sell tab.':'Loading auctions\u2026'}</p>`}
+  else if(tab==='sell'){const mats=Object.keys(P.inv).filter(k=>ITEMS[k]&&ITEMS[k].sell&&P.inv[k]>0);
+    h+=`<p><small>Pick something from your bags and set a buyout price. Auctions last 24 hours; the auction house keeps 5% when it sells. Unsold items come back to you.</small></p>`;
+    h+=(P.bag.length||mats.length)?P.bag.map((it,i)=>`<div class="item"><img class="r${it.q}" src="${iconOf(it)}" alt=""><div>${itemHTML(it)}<small>Merchant pays ${it.sell}g</small></div><div class="acts"><input type="number" min="1" max="9999999" value="${Math.max(1,it.sell*3)}" id="ahp_g${i}" style="width:90px"><button class="btn" data-act="ahsell:g${i}">List</button></div></div>`).join('')+mats.map(k=>`<div class="item"><img src="${iconOf(k)}" alt=""><div><b>${P.inv[k]} \u00d7 ${esc(ITEMS[k].n)}</b><small>Merchant pays ${ITEMS[k].sell}g each \u00b7 lists the whole stack</small></div><div class="acts"><input type="number" min="1" max="9999999" value="${Math.max(1,ITEMS[k].sell*P.inv[k]*2)}" id="ahp_m${esc(k)}" style="width:90px"><button class="btn" data-act="ahsell:m${esc(k)}">List</button></div></div>`).join(''):'<p>Your bags are empty.</p>'}
+  else{const L=ahMine?ahMine.L.filter(x=>x.h===P.id).slice().reverse():[];
+    h+=L.length?L.map(x=>{const st=x.back?'Returned':x.paid?'Sold':x.t<Date.now()?'Expired':ahWinner(net.uid,x.id)?'Sold, collecting\u2026':ahLeft(x.t)+' left';return`<div class="item"><img ${x.it?`class="r${x.it.q|0}" src="${iconOf(validItem(x.it)||x.it)}"`:`src="${iconOf(x.k)}"`} alt=""><div><b>${esc(ahItemName(x))}</b><small>${x.p} gold \u00b7 ${st}</small></div><div class="acts">${!x.paid&&x.t>Date.now()&&!ahWinner(net.uid,x.id)?`<button class="btn alt" data-act="ahcancel:${esc(x.id)}">Cancel</button>`:''}</div></div>`}).join(''):'<p>You have no auctions. Open the Sell tab to list something.</p>'}
+  openPanel(name,h);const qi=$('ahq');if(qi)qi.oninput=()=>{AH.q=qi.value;clearTimeout(qi._t);qi._t=setTimeout(()=>{openAH();const n=$('ahq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350)}}
+async function openAHFresh(){openAH();await ahSettle(true);openAH()}
 
 // ================= controller (Gamepad API, standard mapping) =================
 // World: LS move (click = sprint) \u00b7 RS look (click = camera) \u00b7 A jump \u00b7 B interact \u00b7 X health potion \u00b7 Y racial
@@ -2585,12 +2796,12 @@ function drawNode(n,t){const N=NODES[n.k];MS.reset().t(n.x,n.y,n.z).ry(n.r);
 // ================= saving: hero roster =================
 const RKEY='drakareth-v4';let lastSaved=0,saveTimer=20;
 let roster={heroes:[],last:null};
-const net={room:null,db:null,uid:null,cloudReady:false,online:1,writing:{},pending:{},myPeer:null,hits:[],heals:[],seq:0,sigs:{}};
+const net={room:null,db:null,uid:null,cloudReady:false,online:1,writing:{},pending:{},myPeer:null,hits:[],heals:[],md:[],seq:0,sigs:{}};
 const peers=new Map();
 const heroPath=id=>`data/users/${net.uid}/lists/heroes/${id}`;
 const saveSoon=()=>{saveTimer=Math.min(saveTimer,1.2)};
 function heroSnap(){const pos=INST?INST.stash.pos:{x:P.x,y:P.y,z:P.z,a:P.a};return{v:4,t:Date.now(),id:P.id,name:P.name,f:P.f,race:P.race,cls:P.cls,g:P.g,sk:P.sk,hr:P.hr,hc:P.hc,lvl:P.lvl,xp:Math.round(P.xp),gold:Math.round(P.gold),tokens:P.tokens,honor:P.honor,kills:P.kills,
-  hp:Math.round(P.hp),res:Math.round(P.res),wv:WVER,x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2),a:+pos.a.toFixed(2),inv:P.inv,bag:P.bag,eq:P.eq,mount:P.mount,quests:P.quests,profs:P.profs,made:P.made,leg:P.leg,pvp:P.pvp,spec:P.spec||null,tal:P.tal||[],party:null,guild:P.guild||null,drake:!!P.drake,wyrmT:P.wyrmT||0,day:Math.round(dayT)}}
+  hp:Math.round(P.hp),res:Math.round(P.res),wv:WVER,x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2),a:+pos.a.toFixed(2),inv:P.inv,bag:P.bag,eq:P.eq,mount:P.mount,quests:P.quests,profs:P.profs,made:P.made,leg:P.leg,pvp:P.pvp,spec:P.spec||null,tal:P.tal||[],party:null,guild:P.guild||null,drake:!!P.drake,wyrmT:P.wyrmT||0,dunLog:P.dunLog||[],mounts:P.mounts||[],mk:P.mk||'',bagX:P.bagX||0,day:Math.round(dayT)}}
 function writeLocal(){try{localStorage.setItem(RKEY,JSON.stringify(roster))}catch(e){}}
 function save(){if(!P||!started)return;const s=heroSnap();const i=roster.heroes.findIndex(h=>h.id===s.id);if(i>=0)roster.heroes[i]=s;else roster.heroes.push(s);roster.last=s.id;writeLocal();lastSaved=Date.now();cloudWrite(s);publishSocial()}
 function cloudWrite(s){if(!net.db||!net.uid||!net.cloudReady)return;const sig=JSON.stringify({...s,t:0,day:0});if(net.sigs[s.id]===sig)return;
@@ -2613,9 +2824,9 @@ function validItem(it,cl){if(!it||typeof it!=='object'||typeof it.n!=='string'||
   const o={u:typeof it.u==='string'?it.u:uid(),s:it.s,q:it.q|0,il:num(it.il,1,70,1)|0,c:it.c,n:it.n.slice(0,60),st:{},sell:num(it.sell,0,1e5,1)|0};for(const k of['sta','str','agi','int'])if(it.st[k])o.st[k]=num(it.st[k],0,3000,0)|0;
   if(it.dmg){o.dmg=num(it.dmg,0,2000,1)|0;o.wt=CLASSES[o.c].wep}if(it.arm)o.arm=num(it.arm,0,5000,0)|0;if(it.pvp)o.pvp=num(it.pvp,0,20,0)|0;if(['dmg','hp','crit'].includes(it.leg)){o.leg=it.leg;o.legd=LEGFX.find(x=>x.k===it.leg).d}if(cl&&o.c!==cl)return null;return o}
 function loadHero(h){newHero({id:h.id,name:String(h.name).slice(0,16)||'Hero',f:h.f,race:h.race,cls:h.cls,g:h.g,sk:num(h.sk,0,9,0)|0,hr:num(h.hr,0,4,0)|0,hc:num(h.hc,0,7,0)|0});
-  Object.assign(P,{lvl:num(h.lvl,1,MAXL,1)|0,xp:num(h.xp,0,1e8,0),gold:num(h.gold,0,1e9,0)|0,tokens:num(h.tokens,0,1e6,0)|0,honor:num(h.honor,0,1e7,0)|0,kills:num(h.kills,0,1e8,0)|0,mount:!!h.mount,drake:!!h.drake,wyrmT:num(h.wyrmT,0,Date.now()+1e6,0),leg:!!h.leg,pvp:!!h.pvp,made:h.made||Date.now()});
+  Object.assign(P,{lvl:num(h.lvl,1,MAXL,1)|0,xp:num(h.xp,0,1e8,0),gold:num(h.gold,0,1e9,0)|0,tokens:num(h.tokens,0,1e6,0)|0,honor:num(h.honor,0,1e7,0)|0,kills:num(h.kills,0,1e8,0)|0,mount:!!h.mount,drake:!!h.drake,wyrmT:num(h.wyrmT,0,Date.now()+1e6,0),dunLog:Array.isArray(h.dunLog)?h.dunLog.filter(t=>Number.isFinite(t)).slice(-5):[],mounts:Array.isArray(h.mounts)?h.mounts.filter(k=>typeof k==='string'&&MOUNTS[k]):[],mk:typeof h.mk==='string'&&MOUNTS[h.mk]?h.mk:'',bagX:num(h.bagX,0,18,0)|0,leg:!!h.leg,pvp:!!h.pvp,made:h.made||Date.now()});
   P.inv={};if(h.inv&&typeof h.inv==='object')for(const k in h.inv)if(ITEMS[k])P.inv[k]=num(h.inv[k],0,99999,0)|0;
-  P.bag=Array.isArray(h.bag)?h.bag.map(it=>validItem(it)).filter(Boolean).slice(0,BAGMAX+12):[];
+  P.bag=Array.isArray(h.bag)?h.bag.map(it=>validItem(it)).filter(Boolean).slice(0,BAGMAX+30):[];
   if(h.eq&&typeof h.eq==='object')for(const s of SLOTS){const it=validItem(h.eq[s],P.cls);P.eq[s]=it&&it.s===s?it:(s==='weapon'||s==='chest'?P.eq[s]:null)}
   const allQ=questsFor(P.f).map(q=>q.id);
   if(h.quests&&typeof h.quests==='object'){P.quests={a:(Array.isArray(h.quests.a)?h.quests.a:[]).filter(a=>a&&allQ.includes(a.id)).map(a=>({id:a.id,p:num(a.p,0,99,0)|0})).slice(0,6),d:(Array.isArray(h.quests.d)?h.quests.d:[]).filter(id=>allQ.includes(id))}}
@@ -2629,7 +2840,7 @@ function loadHero(h){newHero({id:h.id,name:String(h.name).slice(0,16)||'Hero',f:
 // ================= multiplayer: presence + PvP =================
 let lastPres='';
 function sayPresence(force){if(!net.room||!P||!started)return;const p={n:P.name,f:P.f,rc:P.race,g:P.g,sk:P.sk,hr:P.hr,hc:P.hc,k:P.cls,l:P.lvl,x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),a:+P.a.toFixed(2),h:+(P.hp/maxHp()).toFixed(2),pv:P.pvp&&!INST?1:0,
-    wq:P.eq.weapon?P.eq.weapon.q:0,aq:P.eq.chest?P.eq.chest.q:0,gv:gearSig(P.eq),gs:gearVar(P.eq),sp:P.spec||'',pt:P.party?P.party.id:'',bf:P.bear?1:0,rd:P.riding?(P.drake?2:1):0,an:animSeq,cs:castT>0?1:0,sn:spinT>0?1:0,dd:dead?1:0,ins:INST?1:0,gk:P.guild?P.guild.k:'',gn:P.guild?P.guild.n:'',hits:net.hits,hl:net.heals};
+    wq:P.eq.weapon?P.eq.weapon.q:0,aq:P.eq.chest?P.eq.chest.q:0,gv:gearSig(P.eq),gs:gearVar(P.eq),sp:P.spec||'',pt:P.party?P.party.id:'',bf:P.bear?1:0,rd:P.riding?(isFlyer(rideKind())?2:1):0,fy:P.flying?1:0,mc:P.riding?rideKind():'',an:animSeq,cs:castT>0?1:0,sn:spinT>0?1:0,dd:dead?1:0,ins:INST?1:0,gk:P.guild?P.guild.k:'',gn:P.guild?P.guild.n:'',hits:net.hits,hl:net.heals,mv:mobV(),mb:mobStates(),md:net.md,qd:QUEUE&&QUEUE.kind==='dun'&&!QUEUE.ready?{d:QUEUE.dun,r:roleOf(),j:QUEUE.j,pt:P.party?P.party.id:''}:null,ii:INST&&INST.grp||'',bt:botStates()};
   const sig=JSON.stringify(p);if(sig===lastPres&&!force)return;lastPres=sig;net.room.presence(p).catch(()=>{})}
 function hitPeer(o,v){net.seq++;net.hits.push([o.peer,v,net.seq]);if(net.hits.length>4)net.hits.shift();o.myHit=performance.now();pvpT=10;sayPresence(true)}
 function syncPeers(list){const seen=new Set();let n=0;
@@ -2638,18 +2849,22 @@ function syncPeers(list){const seen=new Set();let n=0;
     n++;seen.add(p.peer);let o=peers.get(p.peer);const name=pr.n.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,16)||'Hero';
     if(!o){o={peer:p.peer,x:clamp(pr.x,0,X),y:num(pr.y,0,Y,10),z:clamp(pr.z,0,Z),a:0,walk:0,move:0,atkT:0,castT:0,spinT:0,sayT:0,lastSeq:0,vis:true,visT:0};peers.set(p.peer,o);
       if(Array.isArray(pr.hits))for(const h of pr.hits)if(Array.isArray(h))o.lastSeq=Math.max(o.lastSeq,+h[2]||0);
+      o.lastMd=0;if(Array.isArray(pr.md))for(const d of pr.md)if(Array.isArray(d))o.lastMd=Math.max(o.lastMd,+d[2]||0);
       o.lastHeal=0;if(Array.isArray(pr.hl))for(const h of pr.hl)if(Array.isArray(h))o.lastHeal=Math.max(o.lastHeal,+h[2]||0);
       if(started)chat(`${name} (${FAC[pr.f===1?1:0].short}) is here${p.isMe?' (your other tab)':''}.`,'sys')}
     o.tx=clamp(pr.x,0,X);o.ty=num(pr.y,0,Y,o.y);o.tz=clamp(pr.z,0,Z);o.ta=num(pr.a,-99,99,0);o.name=name;o.lvl=num(pr.l,1,MAXL,1)|0;o.f=pr.f===1?1:0;o.k=CLASSES[pr.k]?pr.k:'warrior';
     o.race=RACES[pr.rc]&&RACES[pr.rc].f===o.f?pr.rc:(o.f?'orc':'human');o.g=pr.g?1:0;o.sk=RACES[o.race].sk[num(pr.sk,0,9,0)|0]||RACES[o.race].sk[0];o.hr=num(pr.hr,0,4,0)|0;o.hc=HAIRC[num(pr.hc,0,7,0)|0];
-    o.wq=num(pr.wq,0,5,0)|0;o.aq=num(pr.aq,0,5,0)|0;o.gv=typeof pr.gv==='string'&&/^[0-5-]{7}$/.test(pr.gv)?pr.gv:null;o.gs=typeof pr.gs==='string'&&/^[0-2]{7}$/.test(pr.gs)?pr.gs:null;o.spec=typeof pr.sp==='string'?pr.sp.slice(0,12):'';o.pt=typeof pr.pt==='string'?pr.pt.slice(0,40):'';o.bear=!!pr.bf&&o.k==='druid';o.rd=pr.rd===2?2:pr.rd?1:0;o.pv=!!pr.pv;o.h=num(pr.h,0,1,1);o.isMe=p.isMe;o.away=!!pr.ins;
+    o.wq=num(pr.wq,0,5,0)|0;o.aq=num(pr.aq,0,5,0)|0;o.gv=typeof pr.gv==='string'&&/^[0-5-]{7}$/.test(pr.gv)?pr.gv:null;o.gs=typeof pr.gs==='string'&&/^[0-2]{7}$/.test(pr.gs)?pr.gs:null;o.spec=typeof pr.sp==='string'?pr.sp.slice(0,12):'';o.pt=typeof pr.pt==='string'?pr.pt.slice(0,40):'';o.bear=!!pr.bf&&o.k==='druid';o.rd=pr.rd===2?2:pr.rd?1:0;o.mk=typeof pr.mc==='string'&&MOUNTS[pr.mc]?pr.mc:'';o.fy=!!pr.fy;o.pv=!!pr.pv;o.h=num(pr.h,0,1,1);o.isMe=p.isMe;o.away=!!pr.ins;o.ii=typeof pr.ii==='string'?pr.ii.slice(0,48):'';{const q=pr.qd&&typeof pr.qd==='object'&&DUNGEONS[pr.qd.d]?{d:pr.qd.d,r:ROLEN[pr.qd.r]?pr.qd.r:'dps',j:num(pr.qd.j,0,9e15,0),pt:typeof pr.qd.pt==='string'?pr.qd.pt.slice(0,40):''}:null;
+      if(q&&!o.qd&&o.seen&&started&&o.f===P.f){if(q.pt&&P.party&&q.pt===P.party.id)partyQueue(o,q);else chat(`${o.name} joined the queue for ${DUNGEONS[q.d].n}. Queue too to group up (G).`,'sys')}o.qd=q}o.qp=pr.qp&&typeof pr.qp==='object'&&typeof pr.qp.id==='string'?{id:pr.qp.id.slice(0,48),d:pr.qp.d,m:Array.isArray(pr.qp.m)?pr.qp.m.slice(0,4).map(String):[],lv:num(pr.qp.lv,1,MAXL,1)|0,st:num(pr.qp.st,0,9e15,0)}:null;
     const wasDead=o.dd;o.dd=!!pr.dd;if(o.dd&&!wasDead&&o.myHit&&performance.now()-o.myHit<6000&&P&&o.f!==P.f){P.honor++;chat(`You defeated ${name}! +1 honor.`,'pvp');toast('Victory!')}
     if(pr.an!==undefined&&o.an!==undefined&&pr.an!==o.an){if(pr.cs)o.castT=.4;else o.atkT=1}o.an=pr.an;if(pr.sn)o.spinT=.7;
     if(typeof pr.s==='string'&&pr.st!==undefined&&pr.st!==o.st){const first=o.st===undefined&&!o.seen;o.st=pr.st;if(!first){o.say=pr.s.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,120);o.sayT=7;chatSay(name,o.say,o.f)}}
     if(Array.isArray(pr.hits)&&started&&P)for(const h of pr.hits){if(!Array.isArray(h))continue;const seq=+h[2]||0;if(seq<=o.lastSeq)continue;o.lastSeq=seq;
       if(h[0]===net.myPeer&&P.pvp&&!INST&&o.pv&&o.f!==P.f&&!dead&&Math.hypot(o.x-P.x,o.z-P.z)<40)hitPlayer(clamp(+h[1]||0,0,3000),name,true)}
     if(Array.isArray(pr.hl)){if(o.lastHeal===undefined){o.lastHeal=0;for(const h of pr.hl)if(Array.isArray(h))o.lastHeal=Math.max(o.lastHeal,+h[2]||0)}else for(const h of pr.hl){if(!Array.isArray(h))continue;const seq=+h[2]||0;if(seq<=o.lastHeal)continue;o.lastHeal=seq;
-      if(h[0]===net.myPeer&&started&&P&&o.f===P.f&&!dead&&Math.hypot(o.x-P.x,o.z-P.z)<60){const amt=clamp(+h[1]||0,0,maxHp()*1.2),k=h[3]==='o'||h[3]==='s'?h[3]:'h';healUnit(P,amt,k,clamp(+h[4]||8,1,20));if(k!=='h')floatTxt(P.x,P.y+2.4,P.z,k==='s'?'Bubble from '+o.name:'Heal from '+o.name,'#7dff8a')}}}
+      if(h[0]===net.myPeer&&h[5]!=null&&INST&&INST.grp&&INST.lead===net.myPeer){const b=bots[h[5]|0];if(b&&!b.dead&&!b.ghost){const amt=clamp(+h[1]||0,0,b.maxhp*1.2),k=h[3]==='o'||h[3]==='s'?h[3]:'h';healUnit(b,amt,k,clamp(+h[4]||8,1,20))}continue}
+      if(h[0]===net.myPeer&&h[5]==null&&started&&P&&o.f===P.f&&!dead&&Math.hypot(o.x-P.x,o.z-P.z)<60){const amt=clamp(+h[1]||0,0,maxHp()*1.2),k=h[3]==='o'||h[3]==='s'?h[3]:'h';healUnit(P,amt,k,clamp(+h[4]||8,1,20));if(k!=='h')floatTxt(P.x,P.y+2.4,P.z,k==='s'?'Bubble from '+o.name:'Heal from '+o.name,'#7dff8a')}}}
+    if(started&&P){recvMobs(o,pr);recvBots(o,pr)}
     socialPresence(o,pr);partyPresence(o,pr);socialPresence2(o,pr);o.seen=true}
   for(const[k,o]of peers)if(!seen.has(k)){peers.delete(k);if(target===o)target=null;if(started)chat(`${o.name} left.`,'sys')}
   net.online=n+(started?1:0);if(!started)refreshNetStatus()}
@@ -2674,7 +2889,9 @@ function updatePlayer(dt,t){
   let fw=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.y+gp.my,st=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x+gp.mx;const len=Math.hypot(fw,st);if(len>1){fw/=len;st/=len}
   const inW=get(Math.floor(P.x),Math.floor(P.y+.4),Math.floor(P.z))===WATER;
   const sp=speed()*(keys.ShiftLeft||keys.ShiftRight||gp.sprint?1.3:1)*(inW?.55:1)*(fw<0?.7:1)*(P.flag>=0?.9:1),c=Math.cos(P.a),s=Math.sin(P.a);
-  physics(dt,(c*fw-s*st)*sp*dt,(s*fw+c*st)*sp*dt,keys.Space||gp.jump);
+  const fl=P.riding&&canFly();if(fl&&!P.flyMsg){P.flyMsg=1;chat('Flying! Space to rise, X to sink. Look up or down while moving to climb or dive.','sys')}
+  const fv=fl?((keys.Space||gp.jump?1:0)-(keys.KeyX||keys.KeyC||gp.down?1:0))*8+(Math.abs(P.pitch+.15)>.12?fw*Math.sin(P.pitch+.15)*sp*1.2:0):undefined;P.flying=fl&&!P.onGround;
+  physics(dt,(c*fw-s*st)*sp*dt,(s*fw+c*st)*sp*dt,keys.Space||gp.jump,fv);
   moveAmt=lerp(moveAmt,Math.min(1,Math.hypot(fw,st)),dt*10);walkPh+=dt*sp*(P.riding?1.4:2.1)*(moveAmt>.05?1:0);
   if(moveAmt>.3&&P.buffs.meld>0)P.buffs.meld=Math.max(0,P.buffs.meld-dt*2);
   let nz=zoneAt(P.x,P.z);if(nz===7&&P.y>20)nz=4;if(nz!==curZone){curZone=nz;banner(ZONES[nz].n,ZONES[nz].lv)}
@@ -2684,7 +2901,7 @@ function updatePlayer(dt,t){
   hoverE=null;let best=.2;for(const e of enemies()){const ce=eCenter(e),v=[ce[0]-CAM.eye[0],ce[1]-CAM.eye[1],ce[2]-CAM.eye[2]],l=Math.hypot(...v);if(l>40)continue;const ang=Math.acos(clamp((v[0]*CAM.fwd[0]+v[1]*CAM.fwd[1]+v[2]*CAM.fwd[2])/l,-1,1))-eRad(e)/l;if(ang<best){best=ang;hoverE=e}}
   if(target&&(target.dead||target.dd||Math.hypot(target.x-P.x,target.z-P.z)>45))target=null;
   exploreT-=dt;if(exploreT<=0){exploreT=.5;checkExplore()}
-  if(P.riding&&(combatT>0||inW))P.riding=false}
+  if(P.riding&&!P.flying&&(combatT>0||inW))P.riding=false}
 let camNear=false;
 function camUpdate(dt,t){camNear=false;
   camY=Math.abs(P.y-camY)>2.5?P.y:lerp(camY,P.y,Math.min(1,dt*14));
@@ -2696,24 +2913,24 @@ function camUpdate(dt,t){camNear=false;
   setCamera([head[0]+back[0]*d,head[1]+back[1]*d+.3,head[2]+back[2]*d],[head[0]+dir[0]*3,head[1]+dir[1]*3+.3,head[2]+dir[2]*3])}
 
 // ================= scene + overlay =================
-const heroState=()=>({x:P.x,y:P.y,z:P.z,a:P.a,f:P.f,race:P.race,k:P.cls,g:P.g,sk:skinHex(P),hr:P.hr,hc:hairHex(P),wq:P.eq.weapon?P.eq.weapon.q:0,aq:P.eq.chest?P.eq.chest.q:0,gv:gearSig(P.eq),gs:gearVar(P.eq),spec:P.spec,t:performance.now()/1000,walk:walkPh,move:moveAmt,atk:atkT,cast:castT>0?castT/.4:0,spin:spinT>0?1-spinT/.7:0,wall:wallT>0,stone:P.buffs.stone>0,meld:P.buffs.meld>0,ride:P.riding?(P.drake?2:1):0,bear:P.bear,dead:dead?Math.min(1,deadT*2):0,flash:hurtT>.3?.35:0,flag:P.flag});
+const heroState=()=>({x:P.x,y:P.y,z:P.z,a:P.a,f:P.f,race:P.race,k:P.cls,g:P.g,sk:skinHex(P),hr:P.hr,hc:hairHex(P),wq:P.eq.weapon?P.eq.weapon.q:0,aq:P.eq.chest?P.eq.chest.q:0,gv:gearSig(P.eq),gs:gearVar(P.eq),spec:P.spec,t:performance.now()/1000,walk:walkPh,move:moveAmt,atk:atkT,cast:castT>0?castT/.4:0,spin:spinT>0?1-spinT/.7:0,wall:wallT>0,stone:P.buffs.stone>0,meld:P.buffs.meld>0,ride:P.riding?(isFlyer(rideKind())?2:1):0,fly:P.flying?1:0,mk:P.riding?rideKind():'',bear:P.bear,dead:dead?Math.min(1,deadT*2):0,flash:hurtT>.3?.35:0,flag:P.flag});
 let preview=null;
 function collect(t){IO.n=0;IA.n=0;IV.n=0;CUR=IO;
   const ex=CAM.eye[0],ez=CAM.eye[2],far=ENV.fogR[1]+6;
   for(const m of mobs){if(m.dead&&m.deadT<=0&&!(m.body>0)&&!(m.corpse>0&&!m.skinned))continue;if(Math.hypot(m.x-ex,m.z-ez)>far+(m.t==='wyrm'?30:0))continue;drawMob(m,t)}
   for(const n of allNpcs())if(Math.hypot(n.x-ex,n.z-ez)<far)drawNPC(n,t);
   for(const n of nodes)if(n.cd<=0&&Math.hypot(n.x-ex,n.z-ez)<far)drawNode(n,t);
-  for(const o of peers.values()){if(o.away||Math.hypot(o.x-ex,o.z-ez)>far||INST)continue;drawHero({x:o.x,y:o.y,z:o.z,a:o.a,f:o.f,race:o.race,k:o.k,g:o.g,sk:o.sk,hr:o.hr,hc:o.hc,wq:o.wq,aq:o.aq,gv:o.gv,gs:o.gs,spec:o.spec,bear:o.bear,t,walk:o.walk,move:o.move,atk:o.atkT,cast:o.castT>0?o.castT/.4:0,spin:o.spinT>0?1-o.spinT/.7:0,ride:o.rd,dead:o.dd?1:0})}
+  for(const o of peers.values()){if(!here(o)||Math.hypot(o.x-ex,o.z-ez)>far)continue;drawHero({x:o.x,y:o.y,z:o.z,a:o.a,f:o.f,race:o.race,k:o.k,g:o.g,sk:o.sk,hr:o.hr,hc:o.hc,wq:o.wq,aq:o.aq,gv:o.gv,gs:o.gs,spec:o.spec,bear:o.bear,t,walk:o.walk,move:o.move,atk:o.atkT,cast:o.castT>0?o.castT/.4:0,spin:o.spinT>0?1-o.spinT/.7:0,ride:o.rd,mk:o.mk,fly:o.fy,dead:o.dd?1:0})}
   for(const b of bots)if(Math.hypot(b.x-ex,b.z-ez)<far)drawHero(botLook(b));
   if(INST&&INST.kind==='bg')for(const fl of INST.flags)if(!fl.carrier)drawFlag(fl,t);
   if(started&&P&&((!fpMode&&!camNear)||panelKind==='Character'))drawHero(heroState());
   {const aura=(x,y,z,gv)=>{if(!gv||gv.indexOf('5')<0||Math.hypot(x-ex,z-ez)>26||Math.random()>.35)return;const a=Math.random()*6.283;parts.push({x:x+Math.cos(a)*.55,y:y+.2+Math.random()*1.6,z:z+Math.sin(a)*.55,vx:0,vy:.7,vz:0,life:.9,max:.9,c:col(Math.random()<.5?'#ff9a2a':'#ffd23a'),s:.06,e:1,g:0})};
-   if(started&&P&&!dead&&!P.bear)aura(P.x,P.y,P.z,gearSig(P.eq));for(const o of peers.values())if(!o.away&&!INST)aura(o.x,o.y,o.z,o.gv)}
+   if(started&&P&&!dead&&!P.bear)aura(P.x,P.y,P.z,gearSig(P.eq));for(const o of peers.values())if(here(o))aura(o.x,o.y,o.z,o.gv)}
   if(!started&&preview)drawHero(preview);
   // soft blob shadows under characters and monsters
   {const sh=(x,y,z,r)=>{if(Math.hypot(x-ex,z-ez)>28)return;const gy=groundAt(x,z,y+.5);if(y-gy>3)return;MS.reset().t(x,gy+.03,z);box(0,0,0,r*2,.02,r*2,[0,0,0],0,.28*(1-Math.min(1,(y-gy)/3)))};
    for(const m of mobs)if(!m.dead&&m.t!=='wyrm')sh(m.x,m.y,m.z,(MOBS[m.t].r||.5)*(MOBS[m.t].s||1)*1.3);for(const n of allNpcs())sh(n.x,n.y,n.z,.45);for(const b of bots)if(!b.dead)sh(b.x,b.y,b.z,.45);
-   for(const o of peers.values())if(!o.away&&!INST)sh(o.x,o.y,o.z,.45);if(started&&P&&!dead&&((!fpMode&&!camNear)||panelKind==='Character'))sh(P.x,P.y,P.z,P.riding?.8:.45)}
+   for(const o of peers.values())if(here(o))sh(o.x,o.y,o.z,.45);if(started&&P&&!dead&&((!fpMode&&!camNear)||panelKind==='Character'))sh(P.x,P.y,P.z,P.riding?.8:.45)}
   if(DEC.n){const need=(IO.n+DEC.n)*21;if(need>IO.a.length){const na=new Float32Array(need*2);na.set(IO.a);IO.a=na}IO.a.set(DEC.a.subarray(0,DEC.n*21),IO.n*21);IO.n+=DEC.n}
   for(const p of projs){const cc=col(PROJC[p.kind]||'#ffffff');if(p.kind==='arrow'){MS.reset().t(p.x,p.y,p.z).ry(Math.atan2(p.vx,p.vz));box(0,0,0,.05,.05,.75,col('#8a6a40'));box(0,0,.4,.09,.09,.12,col('#e8eef6'),.3);box(0,0,-.36,.02,.14,.1,cc);continue}const s=p.kind==='dfire'?.6:p.kind==='fire'||p.kind==='lava'||p.kind==='chaos'?.4:p.kind==='star'?.36:.24;MS.reset().t(p.x,p.y,p.z).ry(t*8).rx(t*6);box(0,0,0,s,s,s,cc,1)}
   for(const q of parts){MS.reset().t(q.x,q.y,q.z);box(0,0,0,q.s,q.s,q.s,q.c,q.e,Math.max(.05,q.life/q.max))}
@@ -2726,8 +2943,8 @@ function overlay(t){octx.clearRect(0,0,ov.width,ov.height);if(!started)return;co
   for(const m of mobs){if(m.dead){if(m.corpse>0&&!m.skinned&&MOBS[m.t].skin&&P.profs.skinning!==undefined&&Math.hypot(m.x-P.x,m.z-P.z)<12){const p=project(m.x,m.y+1,m.z);if(p)txt('Skinnable',p.x,p.y,'#e0c890',Math.round(fs*.85))}continue}
     const T=MOBS[m.t],sc=T.s||1,top=m.y+T.h*sc*(m.t==='wyrm'&&m.state==='sleep'?.55:1)+.35,d=Math.hypot(m.x-CAM.eye[0],m.z-CAM.eye[2]);if(d>(T.boss?70:34))continue;const p=project(m.x,top,m.z);if(!p||!visCheck(m,m.x,top-.2,m.z,now))continue;
     if(m.t==='wyrm'&&m.state==='sleep'){txt('Z z z',p.x+Math.sin(t)*6*DPR,p.y-(t*12%20)*DPR,'#cfe0ff',Math.round(fs*1.3))}
-    const sel=m===target||m===hoverE;if(d>18&&!sel&&!T.boss&&!T.dboss)continue;
-    txt((T.boss?'\u2620 ?? \u00b7 ':T.dboss?'Boss \u00b7 ':'Lv '+m.lvl+' \u00b7 ')+T.n,p.x,p.y-8*DPR,diffCol(m.lvl,T.boss||T.dboss),fs);if(T.boss&&wyrmLeft()>0)txt(`Looted \u00b7 loot again in ${fmtH(wyrmLeft())}`,p.x,p.y-8*DPR-fs*1.15,'#c8c0b0',Math.round(fs*.85));
+    const sel=m===target||m===hoverE;if(d>18&&!sel&&!T.boss&&!T.dboss&&!T.rare)continue;
+    txt((T.boss?'\u2620 ?? \u00b7 ':T.dboss?'Boss \u00b7 ':T.rare?'Rare \u00b7 Lv '+m.lvl+' \u00b7 ':'Lv '+m.lvl+' \u00b7 ')+T.n,p.x,p.y-8*DPR,T.rare?'#e8eef8':diffCol(m.lvl,T.boss||T.dboss),fs);if(T.boss&&wyrmLeft()>0)txt(`Looted \u00b7 loot again in ${fmtH(wyrmLeft())}`,p.x,p.y-8*DPR-fs*1.15,'#c8c0b0',Math.round(fs*.85));
     if(m.hp<m.maxhp||sel)hpBar(p.x,p.y-4*DPR,m.hp/m.maxhp);
     if(sel){octx.fillStyle=m===target?'#ffe14a':'rgba(255,225,74,.55)';octx.beginPath();octx.moveTo(p.x,p.y-22*DPR);octx.lineTo(p.x-6*DPR,p.y-30*DPR);octx.lineTo(p.x+6*DPR,p.y-30*DPR);octx.fill()}}
   const qm=questMark();
@@ -2738,7 +2955,7 @@ function overlay(t){octx.clearRect(0,0,ov.width,ov.height);if(!started)return;co
     txt(`${b.flag>=0?'\u2691 ':''}${b.name} \u00b7 ${CLASSES[b.cls].n}`,p.x,p.y-6*DPR,en?'#ff7a6a':'#7ff0a0',fs);hpBar(p.x,p.y-2*DPR,b.hp/b.maxhp,en?'#d9362d':'#3ad06a');
     if(b===target||b===hoverE){octx.fillStyle=!en&&b===target?'#7dff8a':'#ffe14a';octx.beginPath();octx.moveTo(p.x,p.y-20*DPR);octx.lineTo(p.x-6*DPR,p.y-28*DPR);octx.lineTo(p.x+6*DPR,p.y-28*DPR);octx.fill()}}
   if(INST&&INST.kind==='bg')for(const fl of INST.flags){if(fl.carrier)continue;const p=project(fl.x,fl.y+2.8,fl.z);if(p&&p.d<70)txt(FAC[fl.team].short+' flag',p.x,p.y,fl.team===P.f?'#8fe3ff':'#ff8a7a',fs)}
-  for(const o of peers.values()){if(o.away||INST)continue;const p=project(o.x,o.y+2.3+(o.rd?.7:0),o.z);if(!p||p.d>70||!visCheck(o,o.x,o.y+1.8,o.z,now))continue;const enemy=o.f!==P.f;
+  for(const o of peers.values()){if(!here(o))continue;const p=project(o.x,o.y+2.3+(o.rd?.7:0),o.z);if(!p||p.d>70||!visCheck(o,o.x,o.y+1.8,o.z,now))continue;const enemy=o.f!==P.f;
     txt(`${o.name} \u00b7 Lv ${o.lvl}${o.pv?' \u00b7 PvP':''}`,p.x,p.y-4*DPR,enemy?'#ff7a6a':'#8fe3ff',fs);if(o.gn)txt(`<${o.gn}>`,p.x,p.y-4*DPR-fs*1.1,enemy?'#ffb0a0':'#9ff0b0',Math.round(fs*.85));
     if(o===target||(enemy&&o.pv&&P.pvp))hpBar(p.x,p.y+1*DPR,o.h,enemy?null:'#3ad06a');if(o===target){octx.fillStyle=enemy?'#ffe14a':'#7dff8a';octx.beginPath();octx.moveTo(p.x,p.y-20*DPR);octx.lineTo(p.x-6*DPR,p.y-28*DPR);octx.lineTo(p.x+6*DPR,p.y-28*DPR);octx.fill()}
     if(o.sayT>0&&o.say){octx.font=`500 ${fs}px Inter,system-ui,-apple-system,"Segoe UI",sans-serif`;const tt=o.say.length>42?o.say.slice(0,40)+'\u2026':o.say,w=octx.measureText(tt).width+14*DPR,bh=fs+10*DPR,by=p.y-22*DPR-bh;octx.fillStyle='rgba(14,18,28,.88)';octx.beginPath();octx.roundRect?octx.roundRect(p.x-w/2,by,w,bh,8*DPR):octx.rect(p.x-w/2,by,w,bh);octx.fill();octx.strokeStyle='rgba(255,255,255,.18)';octx.lineWidth=1;octx.stroke();octx.fillStyle='#eef1f6';octx.fillText(tt,p.x,by+fs+2*DPR)}}
@@ -2815,7 +3032,8 @@ let last=performance.now(),hudT=0,netT=0,chatT=0,fireT=0,slowF=0;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
   try{try{pollPad(dt)}catch(e){padBlocked=true}
     if(started){if(!panelOpen||panelKind==='Character'){if(!dead){if(drag&&!drag.hold&&drag.moved<6&&!locked()&&now-drag.t>220){drag.hold=true;useHeld=true}updatePlayer(dt,t)}}
-      if(dead)deadT+=dt;if(!panelOpen||panelKind==='Character'||INST){updMobs(dt,t);updProjs(dt);updInst(dt)}
+      if(panelOpen&&panelKind!=='Character')updQueue(dt);
+      if(dead)deadT+=dt;if(!panelOpen||panelKind==='Character'||INST||peers.size){updMobs(dt,t);updProjs(dt);updInst(dt)}
       for(const m of mobs)if(m.dead){if(m.corpse>0)m.corpse-=dt;if(m.body>0)m.body-=dt}if(oorT>0)oorT-=dt;for(const n of nodes)if(n.cd>0)n.cd-=dt;
       if(!INST)dayT+=dt}
     else{dayT+=dt*.3;if(preview){preview.t=t;preview.a=Math.PI/2+Math.sin(t*.4)*.6}}
@@ -2824,13 +3042,14 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
       const v=Math.hypot(o.x-ox,o.z-oz)/Math.max(dt,.001);o.move=lerp(o.move,clamp(v/4,0,1),dt*8);o.walk+=dt*v*2;o.atkT=Math.max(0,o.atkT-dt*2.4);o.castT=Math.max(0,o.castT-dt);o.spinT=Math.max(0,o.spinT-dt);o.sayT=Math.max(0,o.sayT-dt)}
     fireT-=dt;if(fireT<=0){fireT=.05;const c=CAPS[1];if(!INST&&Math.hypot(c.x-CAM.eye[0],c.z-CAM.eye[2])<60)parts.push({x:c.x+.5+(Math.random()-.5)*.6,y:c.g+2.1,z:c.z+.5+(Math.random()-.5)*.6,vx:(Math.random()-.5)*.4,vy:1.6+Math.random(),vz:(Math.random()-.5)*.4,life:.8,max:.8,c:col(Math.random()<.5?'#ff7a1a':'#ffd23a'),s:.16,e:1,g:.5});
       if(started&&INST&&INST.kind==='dun'&&INST.dun!=='gaol'&&Math.random()<.6)parts.push({x:P.x+(Math.random()-.5)*20,y:10.9,z:P.z+(Math.random()-.5)*20,vx:0,vy:1+Math.random(),vz:0,life:1.2,max:1.2,c:col('#ff9a3a'),s:.08,e:1,g:0});
+      if(started&&!INST&&Math.random()<.6)for(const m of mobs)if(m.t[1]==='_'&&!m.dead&&Math.abs(m.x-P.x)<30&&Math.abs(m.z-P.z)<30){const T=MOBS[m.t],sc=T.s||1;parts.push({x:m.x+(Math.random()-.5)*sc*1.2,y:m.y+Math.random()*T.h*sc,z:m.z+(Math.random()-.5)*sc*1.2,vx:0,vy:.6,vz:0,life:.9,max:.9,c:col(Math.random()<.5?'#ffffff':'#bcc8dc'),s:.07,e:1,g:0})}
       if(started&&!INST&&isNight()&&(curZone===2||curZone===6)&&Math.random()<.4)parts.push({x:P.x+(Math.random()-.5)*16,y:P.y+.5+Math.random()*2,z:P.z+(Math.random()-.5)*16,vx:(Math.random()-.5)*.6,vy:(Math.random()-.5)*.3,vz:(Math.random()-.5)*.6,life:3,max:3,c:col('#d8ff6a'),s:.06,e:1,g:0})}
     if(INST&&INST.kind==='dun'&&INST.dun==='gaol'){ENV.top=[.03,.03,.05];ENV.hor=[.08,.08,.11];ENV.fog=[.07,.07,.1];ENV.light=.6;ENV.tint=[1,.88,.72];ENV.night=0;ENV.fogR=[12,44];ENV.lightDir=[.3,.9,.2];ENV.sun=[.3,-.9,.2];ENV.sunCol=[0,0,0]}
     else if(INST&&INST.kind==='dun'){ENV.top=[.05,.02,.02];ENV.hor=[.18,.06,.03];ENV.fog=[.14,.05,.03];ENV.light=.62;ENV.tint=[1,.75,.6];ENV.night=0;ENV.fogR=[14,46];ENV.lightDir=[.3,.9,.2];ENV.sun=[.3,-.9,.2];ENV.sunCol=[0,0,0]}
     else if(INST){dayT=150;computeEnv()}else computeEnv();
     if(started)camUpdate(dt,t);else{const h=creating?cr:roster.heroes.find(x=>x.id===selId)||{f:0},c=CAPS[h.f||0],q=[c.x+.5,c.g+1,c.z+5.5];setCamera([q[0]-1.2+Math.sin(t*.15)*.3,q[1]+1.7,q[2]+4.6],[q[0]-1.75,q[1]+1.15,q[2]])}
     collect(t);renderFrame(started&&(fpMode||camNear)&&panelKind!=='Character'&&!P.bear);overlay(t);
-    if(started){hudT-=dt;if(hudT<=0){hud();hudT=.1}saveTimer-=dt;if(saveTimer<=0){save();saveTimer=20}netT-=dt;if(netT<=0){sayPresence();netT=.12}}
+    if(started){hudT-=dt;if(hudT<=0){hud();hudT=.1}if(net.db&&(window.__ahT=(window.__ahT||5)-dt)<=0){window.__ahT=120;ahSettle(true)}saveTimer-=dt;if(saveTimer<=0){save();saveTimer=20}netT-=dt;if(netT<=0){sayPresence();netT=.12}}
     chatT-=dt;if(chatDirty||chatT<=0){renderChat();chatT=1}
     if(dt>.045){if(++slowF>40&&RS>.6){RS-=.15;resize();slowF=0}}else slowF=Math.max(0,slowF-1);
   }catch(err){console.error(err)}

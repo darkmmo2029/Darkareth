@@ -4697,7 +4697,7 @@ else{buildTextures();initGL();
 
 }
 </script>
-<style id="hudStyle">
+<script>try{const g=document.getElementById("gold"),h=document.getElementById("hud");if(g&&h&&!document.body.classList.contains("touchUI"))h.appendChild(g)}catch(e){}</script><style id="hudStyle">
 /* ===== action bars: framed square buttons on a bronze rail, no dark panel ===== */
 #bottom{bottom:16px;gap:0;align-items:flex-end}
 #hotbar.box{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}
@@ -4728,6 +4728,15 @@ else{buildTextures();initGL();
 #castTime{position:absolute;right:6px;top:0;font:700 11px/20px var(--ui);color:#fff;text-shadow:0 1px 2px #000}
 
 #bottom #hotbar.box{padding:6px 86px 9px;border-radius:0}
+
+/* menu buttons: bottom-right micro menu */
+body:not(.touchUI) #btns.box{top:auto;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(6,30px);gap:5px;padding:7px;border-radius:4px;background:linear-gradient(180deg,rgba(40,30,16,.9),rgba(14,10,6,.9));border:0;box-shadow:0 0 0 1px #000,0 0 0 3px #7a5c2a,0 0 0 4px #1a1208,0 6px 16px rgba(0,0,0,.5);-webkit-backdrop-filter:none;backdrop-filter:none}
+body:not(.touchUI) #btns button{width:30px;height:30px;border-radius:3px;background:linear-gradient(180deg,#2a2218,#0e0a06);box-shadow:0 0 0 1px #000,0 0 0 2px #8a6a32;color:#e8d8b0}
+body:not(.touchUI) #btns button:hover{background:linear-gradient(180deg,#4a3a22,#1a120a);color:#fff;box-shadow:0 0 0 1px #000,0 0 0 2px #ffe08a,0 0 8px rgba(255,210,110,.6)}
+body:not(.touchUI) #btns svg{width:18px;height:18px}
+body:not(.touchUI) #btns .lbl{top:auto;bottom:calc(100% + 10px);left:50%}
+body:not(.touchUI) #buffBar{top:12px}
+body:not(.touchUI) #hud>#gold.box{position:absolute;right:16px;bottom:92px;left:auto;top:auto}
 </style>
 </body>
 </html>

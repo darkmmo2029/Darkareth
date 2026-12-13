@@ -23,6 +23,7 @@ body.padnav :focus{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0
 #loading{position:absolute;inset:0;display:grid;place-items:center;font:600 15px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:#cfd6e2;background:radial-gradient(circle at 50% 40%,#1a2233,#07090e)}
 #target.rare{box-shadow:0 0 0 2px #e8eef8,0 0 18px rgba(232,238,248,.55)}#target.rare #tLvl{background:linear-gradient(#ffffff,#aab4c4);color:#1a1e28}
 .qline{display:block;margin-top:4px;color:#9fe3a0}
+#party.many .pm{padding:2px 6px;gap:5px}#party.many .pm img{width:18px;height:18px}#party.many .pm small{display:none}#party.many .pm b{font-size:11px}
 </style>
 </head>
 <body>
@@ -956,12 +957,12 @@ function drawMob(m,t){
     for(const s of[-1,1]){MS.push().t(s*.26,.32,.3).ry(s*.35-(ap*s*.3));box(0,0,.2,.12,.1,.42,c);MS.push().t(0,0,.42);const op=.25+Math.abs(Math.sin(t*4))*.2+ap*.3;box(0,0,.12,.2,.12,.24,c);MS.push().ry(s*op);box(s*.06,0,.16,.07,.08,.22,d);MS.pop();MS.pop();MS.pop()}
     MS.push().t(0,.4,-.7);for(let k=0;k<5;k++){MS.rx(k===0?-.9:-.42-ap*.25);box(0,0,-.14,.18-k*.02,.16-k*.02,.28,k%2?d:c);MS.t(0,0,-.26)}box(0,0,-.1,.1,.1,.2,C(st?'#c01a1a':'#2a1a10'),st?.6:0);box(0,0,-.22,.05,.05,.06,C('#9aff5a'),1);MS.pop();
     box(-.08,.42,.28,.06,.05,.01,C(st?'#ff3a2a':'#111'),st?1:0);box(.08,.42,.28,.06,.05,.01,C(st?'#ff3a2a':'#111'),st?1:0)}
-  else if(M==='wraith'){const c=C('#b79a6c'),d=C('#8a7048'),fl=.35+Math.sin(t*2+m.x)*.1;MS.t(0,fl,0);
+  else if(M==='wraith'){const c=C(T.pal==='shade'?'#4a4a5a':T.pal==='bog'?'#5a7a4a':'#b79a6c'),d=C(T.pal==='shade'?'#2a2a38':T.pal==='bog'?'#3a5a30':'#8a7048'),fl=.35+Math.sin(t*2+m.x)*.1;MS.t(0,fl,0);
     for(let k=0;k<5;k++){const sx=Math.sin(t*5+k)*.06;box(sx+(k-2)*.13,.18+Math.sin(t*3+k)*.04,0,.12,.4,.5,d)}
     box(0,.6,0,.66,.5,.5,c);box(0,1.0,0,.6,.5,.42,c);
     MS.push().t(0,1.32,0);box(0,.18,0,.52,.52,.52,c);box(0,.16,.2,.36,.36,.14,C('#1a120a'));box(-.09,.2,.275,.07,.06,.01,C('#ffcf5a'),1);box(.09,.2,.275,.07,.06,.01,C('#ffcf5a'),1);box(0,.48,-.1,.3,.12,.3,c);MS.pop();
     for(const s of[-1,1]){MS.push().t(s*.38,1.18,0).rx(m.state==='chase'?-1.2-ap*.4:-.2+Math.sin(t*2+s)*.1).rz(s*.1);box(0,-.3,0,.2,.62,.22,d);box(0,-.64,0,.16,.1,.18,C('#e0d0a0'));MS.pop()}}
-  else if(M==='golem'){const fr=T.pal==='frost',c=C(fr?'#a8d0e8':'#6e7a8a'),d=C(fr?'#7aa8c8':'#4c5664'),moss=C(fr?'#f4faff':'#4c7a3a'),core=fr?'#e8f8ff':'#56e8f5',pulse=.6+Math.sin(t*3)*.4;MS.rx(ap*.25);
+  else if(M==='golem'){const fr=T.pal==='frost',vd=T.pal==='void',c=C(fr?'#a8d0e8':vd?'#3a2a4a':'#6e7a8a'),d=C(fr?'#7aa8c8':vd?'#2a1a36':'#4c5664'),moss=C(fr?'#f4faff':vd?'#c04aff':'#4c7a3a'),core=fr?'#e8f8ff':vd?'#d86aff':'#56e8f5',pulse=.6+Math.sin(t*3)*.4;MS.rx(ap*.25);
     for(const s of[-1,1]){MS.push().t(s*.3,.85,0).rx(s*Math.sin(ph)*.5*mv);box(0,-.42,0,.42,.84,.46,d);MS.pop()}
     box(0,1.45,0,1.12,1.0,.72,c);box(.3,1.92,.1,.3,.1,.3,moss);box(-.4,1.2,.37,.2,.2,.02,moss);
     box(0,1.5,.37,.32,.38,.06,C(core),pulse);if(fr)for(const s of[-1,1])box(s*.4,2.0,-.1,.12,.36,.12,C('#e8f8ff'),.4);
@@ -977,6 +978,7 @@ function drawMob(m,t){
     for(const s of[-1,1]){MS.push().t(s*.27,1.4,0);MS.rx(s===1&&m.atkT>0?swingRx(a):-s*Math.sin(ph)*.7*mv-.1);box(0,-.3,0,.09,.62,.09,b);if(s===1){MS.push().t(0,-.6,0);held('sword',kn?3:0,{});MS.pop()}MS.pop()}}
   else if(M==='man'){const L=MANLOOK[T.look];humanoid({...L,t,walk:ph,move:mv,atk:T.rng?0:a,cast:T.rng&&m.atkT>0?1:0})}
   else if(M==='wyrm')drawWyrm(m,t,ap);
+  else if(M==='eye')drawEyeBoss(m,t);else if(M==='tent')drawTent(m,t,T);else if(M==='maw')drawMaw(m,t);
   FLASH=0}
 function drawWyrm(m,t,ap){const S=1.9,red=C('#8e2218'),dark=C('#5a1414'),belly=C('#e0823a'),bone=C('#e8dcc0'),st=m.state;
   const fly=st==='fly'||st==='dive'||st==='takeoff'||st==='flyhome',sleep=st==='sleep';
@@ -1262,6 +1264,10 @@ function questsFor(f){if(QCACHE[f])return QCACHE[f];const town=CAPS[f].n,S=f?['j
   mk({n:'Riot at Ironbar Gaol',lvl:5,t:'kill',k:'bazil',need:1,ask:'Convicts have taken over Ironbar Gaol. Open the Group finder (G), queue for it, and bring down their leader, Bazil Ironbar.',w:'Ironbar Gaol (Group finder, G)',gear:1});
   mk({n:'Breaking the Shiv',lvl:5,t:'kill',k:'shiv',need:1,ask:'Grikk the Shiv runs the riot yard of Ironbar Gaol. End his reign.',w:'Ironbar Gaol (Group finder, G)',gear:1});
   mk({n:'The Fire Cult',lvl:15,t:'kill',k:'varkhan',need:1,ask:'A fire cult hides in Emberdeep Chasm. Queue for it in the Group finder (G) and slay High Cultist Varkhan.',w:'Emberdeep Chasm (Group finder, G)',gear:1});
+  mk({n:'The Bone Queen',lvl:20,t:'kill',k:'vessa',need:1,ask:'The dead walk in the Hollow Barrow, and Vessa the Bone Queen commands them. Queue for it in the Group finder (G) and put her to rest.',w:'Hollow Barrow (Group finder, G)',gear:1});
+  mk({n:'Thaw the Titan',lvl:30,t:'kill',k:'hrimgar',need:1,ask:'Hrimgar the Frost Titan stirs in the Frostfang Halls beneath the peaks. Queue for it in the Group finder (G) and shatter him.',w:'Frostfang Halls (Group finder, G)',gear:1});
+  mk({n:'What Prays Below',lvl:40,t:'kill',k:'deeppriest',need:1,ask:'Something answers the prayers of the Drowned Cathedral. Queue for it in the Group finder (G) and silence the Priest of the Deep.',w:'Drowned Cathedral (Group finder, G)',gear:1});
+  mk({n:'Close the Old Eye',lvl:55,t:'kill',k:'oldmaw',need:1,ask:'An Old God dreams under a forgotten temple. Gather nine allies (or let the Raid finder in G fill your ranks), blind its Eye and destroy it.',w:'Temple of the Old Eye (Group finder, G)',gear:1});
   mk({n:'Forever Ends Tonight',lvl:58,t:'kill',k:'wyrm',need:1,ask:'Vaelgrim, the Forever Wyrm, sleeps in a cave at the end of the north road through the peaks. By day it sleeps; at night it circles the peaks. It only attacks if you get too close or enter its cave. Strike it down. Bring potions, gear and friends.',w:'Ironroot Peaks: the cave at the end of the north road',gear:1});
   for(const q of Q){q.xp=Math.round(xpNeed(q.lvl)*(q.lvl<5?.32:.22));q.g=Math.round(8+q.lvl*4);q.giver=capN}
   return QCACHE[f]=Q}
@@ -1427,6 +1433,86 @@ const RARES=[
   {id:'r_varr',b:'skel',n:'Bonelord Varr',lv:45},{id:'r_mire',b:'knight',n:'The Mirewalker',lv:54}];
 for(const r of RARES){const B=MOBS[r.b];MOBS[r.id]={...B,n:r.n,rare:1,lv:[r.lv,r.lv],hp:B.hp*3.2,dmg:B.dmg*1.3,s:(B.s||1)*1.28,agg:(B.agg||9)+2}}
 
+// ================= stage 4: dungeons for levels 20, 30, 40 and the raid =================
+ZONES.push(
+  {n:'Hollow Barrow',lv:'Dungeon \u00b7 Levels 20\u201325',tint:[.6,.62,.7],fk:.5},
+  {n:'Frostfang Halls',lv:'Dungeon \u00b7 Levels 30\u201335',tint:[.75,.85,1],fk:.55},
+  {n:'Drowned Cathedral',lv:'Dungeon \u00b7 Levels 40\u201345',tint:[.5,.65,.55],fk:.5},
+  {n:'Temple of the Old Eye',lv:'Raid \u00b7 10 players \u00b7 Level 55+',tint:[.6,.4,.75],fk:.5});
+const ZB=ZONES.length-4;
+PAL.frostwolf=['#d8e4f0','#9ab0c8','#ffffff','#7ad8ff'];
+Object.assign(MANLOOK,{
+  ghoul:{race:'undead',skin:'#7a8a72',hc:'#2a2a24',hr:4,body:'#4a4a3a',legs:'#3a3a2c',held:'club',eyes:'#c8ff5a',eyesE:1},
+  vessa:{race:'undead',skin:'#c8ccc0',hc:'#e8e4d8',hr:1,body:'#2a2a3a',legs:'#1a1a28',robe:1,hat:'horns',horns:'#e8e2cc',pauld:'#e8e2cc',held:'firestaff',eyes:'#7ad8ff',eyesE:1,idleArm:1},
+  fmystic:{race:'human',skin:'#d8c8c0',hc:'#e8eef8',hr:2,body:'#3a5a8a',legs:'#2a3a5a',robe:1,hat:'hood',hatc:'#e8eef8',held:'firestaff',eyes:'#9ae8ff',eyesE:1,idleArm:1},
+  ulvar:{race:'dwarf',skin:'#c8d8e8',hc:'#f4faff',hr:3,body:'#2a4a7a',legs:'#1a2a4a',pauld:'#e8f4ff',paE:.6,hat:'horns',horns:'#e8f4ff',held:'firestaff',eyes:'#9ae8ff',eyesE:1,idleArm:1},
+  acolyte:{race:'undead',skin:'#8a9a8a',hc:'#2a3a2a',body:'#2a4a3a',legs:'#1a2a22',robe:1,hat:'hood',hatc:'#1a3a2a',held:'firestaff',eyes:'#6aff9a',eyesE:1,idleArm:1},
+  moll:{race:'human',skin:'#b8c0b0',hc:'#4a5a4a',hr:2,body:'#3a2a1a',legs:'#2a1a10',robe:1,tabard:'#5a8a6a',hat:'hood',hatc:'#2a1a10',held:'mace',eyes:'#6aff9a',eyesE:1},
+  deep:{race:'orc',skin:'#4a7a7a',hc:'#1a3a3a',hr:4,body:'#1a3a4a',legs:'#0a2a3a',robe:1,pauld:'#2a6a6a',paE:.5,horns:'#6ac8b8',spikes:1,held:'firestaff',eyes:'#6affe8',eyesE:1,idleArm:1},
+  vcult:{race:'human',skin:'#c8a8c8',hc:'#1a0a2a',body:'#3a1a4a',legs:'#1a0a2a',robe:1,hat:'hood',hatc:'#2a0a3a',held:'firestaff',eyes:'#d86aff',eyesE:1,idleArm:1},
+  prophet:{race:'nelf',skin:'#8a6ab0',hc:'#e8d8ff',hr:1,body:'#2a0a3a',legs:'#1a0a2a',robe:1,pauld:'#d9b23a',paE:.4,hat:'horns',horns:'#d9b23a',held:'firestaff',eyes:'#ff6aff',eyesE:1,idleArm:1}});
+Object.assign(MOBS,{
+  bskel:{n:'Barrow Skeleton',m:'skel',hp:1,dmg:1,spd:2.9,r:.4,h:1.95,agg:11,atk:.6,cd:1.3,loot:'bone',lv:[20,22]},
+  bghoul:{n:'Barrow Ghoul',m:'man',look:'ghoul',hp:1.1,dmg:1.05,spd:3,r:.4,h:1.9,agg:11,atk:.55,cd:1.2,loot:'bone',lv:[21,23]},
+  bshade:{n:'Barrow Shade',m:'wraith',pal:'shade',hp:.9,dmg:.9,spd:2.4,r:.45,h:1.9,agg:12,atk:.6,cd:1.5,rng:{r:10,cd:2.6,dmg:.9,k:'shadow'},loot:'dust',lv:[21,23]},
+  morth:{n:'Gravewarden Morth',m:'skel',pal:'knight',s:1.65,dboss:1,hp:7,dmg:1.4,spd:2.6,r:.7,h:3.2,agg:14,atk:.7,cd:1.6,lv:[23,23]},
+  vessa:{n:'Vessa the Bone Queen',m:'man',look:'vessa',s:1.45,dboss:1,hp:9,dmg:1.45,spd:2.4,r:.6,h:2.8,agg:16,atk:.7,cd:1.6,rng:{r:13,cd:2,dmg:1.1,k:'frost'},lv:[24,24]},
+  fwolf:{skin:1,n:'Frostfang Wolf',m:'wolf',pal:'frostwolf',s:1.15,hp:1,dmg:1,spd:3.2,r:.55,h:1.1,agg:11,atk:.55,cd:1.3,loot:'pelt',lv:[30,32]},
+  fgolem:{n:'Rime Golem',m:'golem',pal:'frost',hp:1.3,dmg:1.1,spd:1.9,r:.7,h:2.5,agg:9,atk:.9,cd:1.8,loot:'frostcore',lv:[31,33]},
+  fmystic:{n:'Frostfang Mystic',m:'man',look:'fmystic',hp:.9,dmg:.95,spd:2.6,r:.4,h:1.95,agg:12,atk:.6,cd:1.4,rng:{r:11,cd:2.4,dmg:.95,k:'frost'},lv:[31,33]},
+  ulvar:{n:'Rimecaller Ulvar',m:'man',look:'ulvar',s:1.5,dboss:1,hp:7,dmg:1.4,spd:2.4,r:.6,h:2.6,agg:15,atk:.7,cd:1.6,rng:{r:13,cd:2,dmg:1.1,k:'frost'},lv:[33,33]},
+  hrimgar:{n:'Hrimgar the Frost Titan',m:'golem',pal:'frost',s:2,dboss:1,hp:10,dmg:1.6,spd:1.8,r:1.4,h:5,agg:16,atk:.9,cd:1.9,lv:[34,34]},
+  dknight:{n:'Drowned Knight',m:'skel',pal:'knight',s:1.1,hp:1.25,dmg:1.1,spd:2.7,r:.45,h:2.1,agg:10,atk:.7,cd:1.5,loot:'knightsigil',lv:[40,42]},
+  dacolyte:{n:'Drowned Acolyte',m:'man',look:'acolyte',hp:.95,dmg:1,spd:2.6,r:.4,h:1.95,agg:12,atk:.6,cd:1.4,rng:{r:11,cd:2.4,dmg:1,k:'shadow'},lv:[41,43]},
+  dwraith:{n:'Bog Wraith',m:'wraith',pal:'bog',hp:1,dmg:.95,spd:2.4,r:.45,h:1.9,agg:12,atk:.6,cd:1.5,rng:{r:10,cd:2.6,dmg:.95,k:'nature'},lv:[41,43]},
+  moll:{n:'Abbot Moll',m:'man',look:'moll',s:1.45,dboss:1,hp:8,dmg:1.45,spd:2.4,r:.6,h:2.8,agg:15,atk:.7,cd:1.6,rng:{r:12,cd:2.2,dmg:1.1,k:'shadow'},lv:[43,43]},
+  deeppriest:{n:'Priest of the Deep',m:'man',look:'deep',s:1.65,dboss:1,hp:11,dmg:1.55,spd:2.3,r:.7,h:3.1,agg:16,atk:.7,cd:1.6,rng:{r:13,cd:1.9,dmg:1.15,k:'chaos'},lv:[44,44]},
+  vcult:{n:'Void Cultist',m:'man',look:'vcult',hp:1.6,dmg:1.05,spd:2.6,r:.4,h:1.95,agg:13,atk:.6,cd:1.4,rng:{r:12,cd:2.4,dmg:1,k:'shadow'},lv:[58,59]},
+  vguard:{n:'Temple Guardian',m:'golem',pal:'void',s:1.3,hp:2.4,dmg:1.2,spd:1.9,r:.9,h:3.2,agg:11,atk:.9,cd:1.8,lv:[59,60]},
+  prophet:{n:'The Whispering Prophet',m:'man',look:'prophet',s:1.55,dboss:1,hp:26,dmg:1.5,spd:2.4,r:.7,h:3,agg:18,atk:.7,cd:1.6,rng:{r:14,cd:2,dmg:1.1,k:'shadow'},lv:[60,60]},
+  oldeye:{n:'Eye of the Old God',m:'eye',dboss:1,raid:'eye',hp:44,dmg:2,spd:0,r:3.2,h:7,agg:34,atk:.8,cd:2.5,lv:[62,62]},
+  eyetent:{n:'Eye Tentacle',m:'tent',hp:2.2,dmg:.8,spd:0,r:.6,h:3.6,agg:28,atk:.6,cd:1.6,rng:{r:28,cd:2.4,dmg:.9,k:'shadow'},lv:[60,60]},
+  oldmaw:{n:'The Old God',m:'maw',dboss:1,raid:'maw',hp:60,dmg:2.2,spd:0,r:4.2,h:9,agg:36,atk:.8,cd:2.8,lv:[63,63]},
+  flesh:{n:'Flesh Tentacle',m:'tent',pal:'flesh',hp:5,dmg:.5,spd:0,r:.8,h:4.2,agg:20,atk:.6,cd:1.6,lv:[60,60]}});
+// layout helpers: a winding path of tunnels with round rooms on it
+function genTheme(Th){vox.fill(0);zoneMap.fill(Th.zone);const R=mulberry(Th.seed);
+  for(let y=0;y<26;y++)for(let z=0;z<Z;z++)for(let x=0;x<X;x++)vox[VI(x,y,z)]=y===0?15:Th.wall(x,y,z);
+  const carve=(cx,cz,r,hgt)=>{for(let z=Math.floor(cz-r-1);z<=cz+r+1;z++)for(let x=Math.floor(cx-r-1);x<=cx+r+1;x++){const d=Math.hypot(x+.5-cx,z+.5-cz);if(d>r)continue;const top=11+Math.round(hgt*Math.sqrt(1-(d/r)**2));for(let y=11;y<=top;y++)set(x,y,z,0);set(x,10,z,Th.floor(x,z))}};
+  const Pp=Th.path;for(let i=0;i<Pp.length-1;i++){const[a,b]=[Pp[i],Pp[i+1]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*2);for(let k=0;k<=n;k++){const t=k/n;carve(lerp(a[0],b[0],t),lerp(a[1],b[1],t),Th.tw||2.6,Th.th||4)}}
+  for(const r of Th.rooms)carve(r.x,r.z,r.r,Th.h||7);
+  if(Th.haz)for(const r of Th.rooms.slice(1))for(let z=r.z-r.r;z<=r.z+r.r;z++)for(let x=r.x-r.r;x<=r.x+r.r;x++){const d=Math.hypot(x+.5-r.x,z+.5-r.z);if(d<r.r-1&&d>r.r*.6&&fbm(x/4,z/4,Th.seed)>.58&&get(x,11,z)===0){if(Th.haz===WATER){set(x,10,z,WATER);set(x,9,z,Th.floor(x,z))}else set(x,10,z,Th.haz)}}
+  if(Th.pillar)for(const r of Th.rooms)if(r.r>=9)for(let k=0;k<6;k++){const a=k/6*6.283+.3,px=Math.round(r.x+Math.cos(a)*r.r*.62),pz=Math.round(r.z+Math.sin(a)*r.r*.62);fill(px,11,pz,px,10+(Th.h||7),pz,Th.pillar)}
+  for(const r of Th.rooms)for(let k=0;k<7;k++){const a=k/7*6.283,x=Math.round(r.x+Math.cos(a)*(r.r+.5)),z=Math.round(r.z+Math.sin(a)*(r.r+.5));if(opaque(get(x,12,z)))set(x,13,z,Th.lamp||16)}
+  for(let i=1;i<Pp.length-1;i++)if(R()<.7){const[x,z]=Pp[i];for(const s of[-1,1]){const tx=Math.round(x),tz=Math.round(z+s*3.2);if(opaque(get(tx,12,tz)))set(tx,13,tz,Th.lamp||16)}}
+  genVoxInst=vox.slice()}
+// trash in every room, the second boss in the middle room, the last boss in the last room
+function dunMobList(rooms,trash,mid,final,lv){const L=[],R=mulberry(lv*977);
+  rooms.forEach((r,i)=>{if(i===0)return;const last=i===rooms.length-1,midI=Math.floor(rooms.length/2);
+    if(last){L.push([final,r.x+3,r.z,lv+4]);for(let k=0;k<2;k++)L.push([trash[k%trash.length],r.x-2,r.z+(k?3:-3),lv+2]);return}
+    if(i===midI)L.push([mid,r.x,r.z,lv+3]);const n=Math.max(2,Math.round(r.r/2.6));for(let k=0;k<n;k++){const a=k/n*6.283+R(),d=r.r*.45;L.push([trash[(k+i)%trash.length],r.x+Math.cos(a)*d,r.z+Math.sin(a)*d,lv+Math.floor(R()*3)])}});
+  return L}
+const BARROW={path:[[14,80],[28,80],[40,92],[56,98],[72,90],[86,76],[100,66],[116,70],[130,80],[146,80]],rooms:[{x:28,z:80,r:6},{x:56,z:98,r:8},{x:86,z:76,r:10},{x:116,z:70,r:8},{x:144,z:80,r:11}]};
+const FROSTH={path:[[14,80],[28,80],[38,66],[52,58],[70,62],[84,78],[96,94],[114,98],[130,88],[146,80]],rooms:[{x:28,z:80,r:6},{x:52,z:58,r:8},{x:84,z:78,r:11},{x:114,z:98,r:9},{x:144,z:80,r:12}]};
+const CATH={path:[[14,80],[30,80],[46,80],[62,72],[78,80],[94,88],[110,80],[126,80],[146,80]],rooms:[{x:30,z:80,r:6},{x:62,z:72,r:9},{x:94,z:88,r:9},{x:126,z:80,r:10},{x:146,z:80,r:12}]};
+Object.assign(DUNGEONS,{
+  barrow:{n:'Hollow Barrow',min:20,max:26,icon:'ab_corrupt',adj:'Barrowbone',named:'Bonecarver',start:{x:15.5,y:11,z:80.5},mid:'morth',final:'vessa',zone:ZB,
+    d:'Dungeon \u00b7 level 20 and up. A crypt of restless dead under the old barrow hills. Bosses: Gravewarden Morth, then Vessa the Bone Queen.',
+    gen:()=>genTheme({...BARROW,zone:ZB,seed:811,wall:(x,y,z)=>hash3(x,y,z,812)<.6?14:3,floor:(x,z)=>hash2(x,z,813)<.2?3:4,pillar:14,h:7}),
+    mobs:dunMobList(BARROW.rooms,['bskel','bghoul','bshade'],'morth','vessa',20),env:{top:[.03,.03,.05],hor:[.1,.1,.14],fog:[.08,.08,.12],light:.6,tint:[.85,.9,1]}},
+  frost:{n:'Frostfang Halls',min:30,max:36,icon:'ab_nova',adj:'Rimebound',named:'Glacierfang',start:{x:15.5,y:11,z:80.5},mid:'ulvar',final:'hrimgar',zone:ZB+1,
+    d:'Dungeon \u00b7 level 30 and up. Ice caverns deep in the Ironroot Peaks. Bosses: Rimecaller Ulvar, then Hrimgar the Frost Titan.',
+    gen:()=>genTheme({...FROSTH,zone:ZB+1,seed:821,wall:(x,y,z)=>hash3(x,y,z,822)<.55?18:hash3(x,y,z,823)<.15?13:3,floor:(x,z)=>hash2(x,z,824)<.75?18:3,lamp:13,h:9,tw:3}),
+    mobs:dunMobList(FROSTH.rooms,['fwolf','fgolem','fmystic'],'ulvar','hrimgar',30),env:{top:[.06,.08,.12],hor:[.3,.36,.46],fog:[.25,.3,.4],light:.75,tint:[.85,.95,1.1]}},
+  cathedral:{n:'Drowned Cathedral',min:40,max:46,icon:'ab_wave',adj:'Drowned',named:'Tidecaller',start:{x:15.5,y:11,z:80.5},mid:'moll',final:'deeppriest',zone:ZB+2,
+    d:'Dungeon \u00b7 level 40 and up. A sunken church in Hollow Marsh where a cult prays to something below. Bosses: Abbot Moll, then the Priest of the Deep.',
+    gen:()=>genTheme({...CATH,zone:ZB+2,seed:831,wall:(x,y,z)=>y%5===0?6:hash3(x,y,z,832)<.5?5:14,floor:(x,z)=>(x+z)%2?4:6,haz:WATER,pillar:5,h:10}),
+    mobs:dunMobList(CATH.rooms,['dknight','dacolyte','dwraith'],'moll','deeppriest',40),env:{top:[.02,.05,.05],hor:[.06,.14,.12],fog:[.05,.12,.1],light:.62,tint:[.8,1,.9]}},
+  eye:{n:'Temple of the Old Eye',min:55,max:60,size:10,raid:1,icon:'ab_drain',adj:'Voidgazer',named:'Eye of Eternity',start:{x:15.5,y:11,z:80.5},mid:'prophet',final:'oldmaw',zone:ZB+3,
+    d:'Raid \u00b7 10 players \u00b7 level 55 and up. The Old God sleeps under a forgotten temple. Bosses: the Whispering Prophet, the Eye of the Old God, then the Old God itself.',
+    gen:()=>genEyeTemple(),mobs:[],env:{top:[.04,.01,.06],hor:[.14,.04,.2],fog:[.1,.03,.14],light:.6,tint:[.95,.8,1.1]}}});
+// loot names for dungeon and raid bosses
+function dunLootName(it,D,final){const C=CLASSES[it.c],base=it.s==='weapon'?WEPN[C.wep][2]:MAT[C.mat].n[it.s];it.n=final&&it.s==='weapon'?D.named:`${D.adj} ${base}`;return it}
+
 // ================= state =================
 let P=null,G={sta:0,str:0,agi:0,int:0,arm:0,pvp:0,dmg:3},mobs=[],bots=[],projs=[],parts=[],texts=[],decor=[],target=null,hoverE=null,edits=new Map(),INST=null,QUEUE=null;
 let started=false,dead=false,deadT=0,panelOpen=false,tool=0,useHeld=false,useEdge=false;
@@ -1513,7 +1599,7 @@ function hitEnemy(e,dmg,noCrit){const crit=!noCrit&&Math.random()<critCh();let v
   const c=eCenter(e);floatTxt(c[0],c[1]+1.2,c[2],crit?v+'!':''+v,crit?'#ffd34d':'#ffffff');puff(c[0],c[1],c[2],'#ff5a3a',5,3,.4,{e:.6});
   combatT=6;if(e.mob&&roleOf()==='tank'){e.tauntT=Math.max(e.tauntT||0,3);e.tgt=P;if(e.state==='idle')e.state='chase'}if(cls().res==='rage'||cls().res==='runic')P.res=Math.min(100,P.res+9);{const L=TM('leech');if(L>0&&!dead)P.hp=Math.min(maxHp(),P.hp+v*L)}P.buffs.meld=0;
   if(e.mob)hurtMob(e,v,P);else if(e.bot){hurtBot(e,v,P);pvpT=10}else hitPeer(e,v);target=e}
-function hurtMob(m,v,src){if(m.dead)return;if(src===P)m.myDmg=(m.myDmg||0)+v;
+function hurtMob(m,v,src){if(m.dead)return;if(m.t==='oldmaw'&&!(m.weak>0))v=Math.max(1,v*.04);if(src===P)m.myDmg=(m.myDmg||0)+v;
   if(m.rp&&netSync()){m.flash=.15;if(src===P){m.hp=Math.max(1,m.hp-v);m.hitAt=performance.now();netDamage(m,v)}return}
   m.hp-=v;m.flash=.15;if(src&&(!m.tgt||m.tgt.dead))m.tgt=src;
   if(m.t==='wyrm'&&(m.state==='sleep'||m.state==='walkin'||m.state==='wake'||m.state==='walkout'||m.state==='land')){m.state='fight';m.cave=inLair(m.x,m.y,m.z);m.stT=0;chat('Vaelgrim wakes with a furious roar!','pvp')}
@@ -1531,7 +1617,9 @@ function killMob(m,noReward){const T=MOBS[m.t];m.dead=true;m.deadT=MDEAD;deathFx
   if(T.skin&&Math.random()<.45){const id=m.lvl>=30?'prime':'meat';addItem(id,1);chat('You loot: '+ITEMS[id].n,'loot')}
   let gear;if(T.rare){gear=makeItem(m.lvl,SLOTS[Math.floor(Math.random()*SLOTS.length)],Math.random()<(m.lvl<30?.12:.2)?3:2,P.cls);toast(`${T.n} is slain!`)}
   else if(INST&&INST.kind==='dun'&&INST.over){gear=(T.dboss||Math.random()<.05)?makeItem(P.lvl,SLOTS[Math.floor(Math.random()*SLOTS.length)],2,P.cls):null;if(gear){for(const a in gear.st)gear.st[a]=Math.max(1,Math.round(gear.st[a]*.78));if(gear.dmg)gear.dmg=Math.round(gear.dmg*.85);if(gear.arm)gear.arm=Math.round(gear.arm*.85);gear.n='Timeworn '+gear.n}}
-  else gear=T.boss?rollGear(60,1,4):T.dboss?rollGear(m.lvl,1,m.t===(INST&&DUNGEONS[INST.dun]&&DUNGEONS[INST.dun].final)?2:(Math.random()<.4?2:1),1):rollGear(m.lvl);if(gear)addGear(gear);
+  else if(INST&&INST.kind==='dun'&&DUNGEONS[INST.dun].raid&&T.dboss)gear=raidLoot(m);
+  else gear=T.boss?rollGear(60,1,4):T.dboss?rollGear(m.lvl,1,m.t===(INST&&DUNGEONS[INST.dun]&&DUNGEONS[INST.dun].final)?(Math.random()<.3?3:2):(Math.random()<.4?2:1),1):rollGear(m.lvl);
+  if(gear&&T.dboss&&INST&&DUNGEONS[INST.dun]&&DUNGEONS[INST.dun].adj&&!DUNGEONS[INST.dun].raid)dunLootName(gear,DUNGEONS[INST.dun],m.t===DUNGEONS[INST.dun].final);if(gear)addGear(gear);
   if(T.boss)toast('Vaelgrim is slain!');
   puff(m.x,m.y+.5,m.z,'#d8d0c0',16,2.5,.8,{e:0,g:1,s:.18});
   questEvent('kill',m.t);shareKill(m.t);if(xp)gainXp(xp);if(target===m)target=null;if(INST&&INST.kind==='dun')dunKill(m);saveSoon()}
@@ -1869,22 +1957,30 @@ function wyrmBreathHit(m){const h=m.headM;if(!h||dead)return;if(((m.breath*4)|0)
 function netDamage(m,v){net.mobSeq=(net.mobSeq||0)+1;net.md.push([m.ix,Math.round(v),net.mobSeq]);if(net.md.length>12)net.md.shift()}
 // what this game sends about the mobs it runs
 function mobStates(){if(!netSync())return[];const now=performance.now(),L=[];
-  for(const m of mobs){if(L.length>=14)break;if(m.own&&!m.dead)L.push([m.ix,Math.round(m.x*10),Math.round(m.y*10),Math.round(m.z*10),Math.round(m.a*100),Math.round(m.hp),m.oc||0,MSTATE.indexOf(m.state),m.as||0,m.t==='wyrm'?+(m.breath||0).toFixed(2):0]);
+  for(const m of mobs){if(L.length>=14)break;if(m.own&&!m.dead)L.push([m.ix,Math.round(m.x*10),Math.round(m.y*10),Math.round(m.z*10),Math.round(m.a*100),Math.round(m.hp),m.oc||0,MSTATE.indexOf(m.state),m.as||0,mobExtra(m)]);
     else if(m.dead&&m.deadAt&&now-m.deadAt<3000&&m.wasOwn)L.push([m.ix,0,0,0,0,0,m.oc||0,-1,0,0])}
   return L}
 // what other players send
 function recvMobs(o,pr){const V=mobV();if(!netSync()||!here(o)||pr.mv!==V||!V)return;const now=performance.now();
   if(Array.isArray(pr.mb))for(const s of pr.mb){if(!Array.isArray(s))continue;const m=mobs[s[0]|0];if(!m)continue;const oc=+s[6]||0;
     if(s[7]===-1){if(!m.dead&&(m.rp===o.peer||oc>=(m.oc||0))){m.oc=Math.max(m.oc||0,oc);m.own=false;killMob(m)}continue}
-    if(m.dead)continue;
+    if(m.dead){if((m.dormant||m.t==='eyetent'||m.t==='flesh')&&oc>(m.oc||0)&&INST){m.dead=false;m.dormant=false;m.deadT=0;m.hp=m.maxhp;m.x=num(s[1]/10,0,X,m.x);m.z=num(s[3]/10,0,Z,m.z)}else continue}
     if(m.own){if(oc<(m.oc||0)||(oc===(m.oc||0)&&net.myPeer<o.peer))continue;m.own=false}
     else if(m.rp&&m.rp!==o.peer&&oc<(m.oc||0))continue;
     m.rp=o.peer;m.oc=oc;m.rt=now;m.tx=num(s[1]/10,0,X,m.x);m.ty=num(s[2]/10,0,Y,m.y);m.tz=num(s[3]/10,0,Z,m.z);m.ta=num(s[4]/100,-99,99,m.a);
     const hp=num(s[5],0,m.maxhp,m.hp);m.hp=m.hitAt&&now-m.hitAt<700?Math.min(m.hp,hp):hp;
-    const st=MSTATE[s[7]|0]||'chase';m.state=st;m.tgt=o;if((s[8]|0)!==(m.as|0)){m.as=s[8]|0;m.atkT=m.atkDur}if(m.t==='wyrm')m.breath=num(s[9],0,5,0)}
+    const st=MSTATE[s[7]|0]||'chase';m.state=st;m.tgt=o;if((s[8]|0)!==(m.as|0)){m.as=s[8]|0;m.atkT=m.atkDur}recvExtra(m,s[9])}
   if(Array.isArray(pr.md)){if(o.lastMd===undefined){o.lastMd=0;for(const d of pr.md)if(Array.isArray(d))o.lastMd=Math.max(o.lastMd,+d[2]||0)}
     else for(const d of pr.md){if(!Array.isArray(d))continue;const sq=+d[2]||0;if(sq<=o.lastMd)continue;o.lastMd=sq;const m=mobs[d[0]|0];
       if(m&&m.own&&!m.dead&&Math.hypot(o.x-m.x,o.z-m.z)<60){const v=clamp(+d[1]||0,0,m.maxhp);m.flash=.15;m.hp-=v;if(m.hp<=0){m.wasOwn=true;killMob(m,!(m.myDmg>0))}}}}}
+
+// raid bosses: personal loot, once every 4 hours per hero
+function raidLoot(m){const now=Date.now();if(m.t==='oldeye')return null;if(now-(P.raidT||0)<RAID_LOCK){chat('You looted this raid recently, so no gear drops for you this time.','sys');return null}
+  const D=DUNGEONS.eye;let it=null;
+  if(m.t==='prophet'){if(Math.random()<.5)it=dunLootName(makeItem(64,SLOTS[Math.floor(Math.random()*SLOTS.length)],3,P.cls),D,false)}
+  else if(m.t==='oldmaw'){P.raidT=now;it=dunLootName(makeItem(Math.random()<.25?68:66,SLOTS[Math.floor(Math.random()*SLOTS.length)],Math.random()<.25?4:3,P.cls),D,true);
+    if(Math.random()<.02&&!(P.mounts||[]).includes('voidscarab')){(P.mounts=P.mounts||[]).push('voidscarab');chat('The Old God drops a Void Scarab! A flying mount is yours.','q5');toast('Void Scarab!')}}
+  return it}
 
 // ================= AI heroes, battleground, dungeon =================
 function mkBot(o){const L=o.lvl,K=CLASSES[o.cls],races=Object.keys(RACES).filter(r=>RACES[r].f===o.f&&RACES[r].cls.includes(o.cls)),rc=o.race||races[Math.floor(Math.random()*races.length)]||(o.f?'orc':'human');
@@ -1939,8 +2035,9 @@ function mkBGBots(){const used=new Set(),L=[];for(const t of[0,1]){const roles=t
   for(const r of roles){const s=BGSPAWN[t];L.push(mkBot({f:t,team:t,cls:cl[Math.floor(Math.random()*cl.length)],lvl:clamp(P.lvl+Math.floor(Math.random()*3)-1,10,15),role:r,name:pickName(t,used),x:s.x+(Math.random()-.5)*4,y:BGY,z:s.z+(Math.random()-.5)*6}))}}return L}
 function mkDunAllies(mateRoles){const used=new Set(),role=roleOf(),have=[role].concat(mateRoles||[]),D=DUNGEONS[INST.dun],st=D.start,L=[],add=(cls,r,tank)=>{const k=L.length;L.push(mkBot({f:P.f,team:P.f,cls,lvl:P.lvl,role:r,tank,name:pickName(P.f,used),x:st.x-1-(k%2),y:st.y,z:st.z-1.5+k}))};
   const dps=botClasses(P.f).filter(c=>['mage','warlock','ranger','reaper','warrior','shaman'].includes(c));const pick=()=>dps[Math.floor(Math.random()*dps.length)]||'mage';
-  const n=4-(mateRoles||[]).length;if(n>0&&!have.includes('tank'))add('warrior','tank',1);if(L.length<n&&!have.includes('heal'))add('cleric','heal',0);while(L.length<n)add(pick(),'dps',0);return L}
-function mkDunMobs(lv){const D=DUNGEONS[INST.dun],up=Math.max(0,(lv||P.lvl)-D.max);return D.mobs.map(([t,x,z,l])=>{const m=mkMob(t,x+.5,11,z+.5,l+up);m.a=Math.PI;return m})}
+  const sz=D.size||5,n=sz-1-(mateRoles||[]).length,need=sz>5?2:1,cnt=r=>have.filter(x=>x===r).length;
+  for(let k=cnt('tank');k<need&&L.length<n;k++)add('warrior','tank',1);for(let k=cnt('heal');k<need&&L.length<n;k++)add(k%2?'shaman':'cleric','heal',0);while(L.length<n)add(pick(),'dps',0);return L}
+function mkDunMobs(lv){const D=DUNGEONS[INST.dun],up=Math.max(0,(lv||P.lvl)-D.max);return D.mobs.map(([t,x,z,l,sl])=>{const m=mkMob(t,x+.5,11,z+.5,l+up);m.a=Math.PI;if(sl)sleepMob(m);return m})}
 function dunKill(m){const D=DUNGEONS[INST.dun];if(m.t===D.mid)chat(`${MOBS[m.t].n} falls! Push on to ${MOBS[D.final].n}.`,'sys');
   if(m.t===D.final&&!INST.done){INST.done=true;let g=0;for(let k=0;k<5;k++)g+=goldDrop(P.lvl);g=Math.round(g*(P.race==='human'?1.1:1));P.gold+=g;P.tokens+=2;gainXp(Math.round(xpNeed(P.lvl)*.3));
     setTimeout(()=>{if(INST&&INST.kind==='dun')openPanel(`${D.n} cleared!`,`<p>${esc(MOBS[D.final].n)} is defeated. Your party splits the spoils.</p><p>+${g} gold, +2 War Tokens and bonus XP. Boss loot went to your bags.</p><div class="row"><button class="btn" data-act="leaveinst">Return to ${esc(capOf(P.f).n)}</button><button class="btn alt" data-act="close">Stay a while</button></div>`)},2200)}}
@@ -1950,14 +2047,14 @@ function updBG(dt){const I=INST;if(I.over)return;I.time-=dt;if(I.time<=0){endBG(
   if(!dead&&P.flag<0){const fl=I.flags[1-P.f];if(fl.atHome&&Math.hypot(P.x-fl.home.x,P.z-fl.home.z)<1.3)tryFlag()}
   if(!dead&&P.flag>=0){const own=I.flags[P.f];if(Math.hypot(P.x-own.home.x,P.z-own.home.z)<2.4){if(own.atHome)capture(P.f,P);else say('Your own flag must be at your base before you can capture.')}}
   for(const fl of I.flags){if(fl.carrier){fl.x=fl.carrier.x;fl.y=fl.carrier.y;fl.z=fl.carrier.z}else{fl.x=fl.home.x;fl.y=fl.home.y;fl.z=fl.home.z}}}
-function updInst(dt){if(!INST)return;if(dead){INST.rt-=dt;if(INST.rt<=0){dead=false;P.hp=maxHp();if(cls().res==='mana')P.res=maxRes();if(INST.kind==='bg'){const s=BGSPAWN[P.f];P.x=s.x;P.z=s.z;P.y=BGY}else{const st=DUNGEONS[INST.dun].start;P.x=st.x;P.z=st.z;P.y=st.y;for(const m of mobs)if(m.tgt===P){m.tgt=null}}P.vy=0;camY=P.y}}
+function updInst(dt){if(!INST)return;updRaid(dt);if(dead){INST.rt-=dt;if(INST.rt<=0){dead=false;P.hp=maxHp();if(cls().res==='mana')P.res=maxRes();if(INST.kind==='bg'){const s=BGSPAWN[P.f];P.x=s.x;P.z=s.z;P.y=BGY}else{const st=DUNGEONS[INST.dun].start;P.x=st.x;P.z=st.z;P.y=st.y;for(const m of mobs)if(m.tgt===P){m.tgt=null}}P.vy=0;camY=P.y}}
   if(INST.kind==='bg')updBG(dt);updBots(dt)}
 function dunRecent(){const now=Date.now();P.dunLog=(P.dunLog||[]).filter(t=>t>now-3600e3&&t<=now+6e4);return P.dunLog}
 function dunWait(){const L=dunRecent();return L.length>=5?L[0]+3600e3-Date.now():0}
 function enterInstance(kind,dun){if(INST||!P)return;const G=QUEUE&&QUEUE.grp;if(kind==='dun'){dunRecent().push(Date.now());saveSoon()}dun=dun||(QUEUE&&QUEUE.dun)||'ember';const stash={vox:vox.slice(),zone:zoneMap.slice(),mobs,decor,nodes,pos:{x:P.x,y:P.y,z:P.z,a:P.a}};
   projs=[];parts=[];target=null;castBar=null;P.riding=false;dead=false;QUEUE=null;
   if(kind==='bg'){genBG();mobs=[];nodes=[];INST={kind,stash,score:[0,0],time:600,over:false,rt:0,flags:[0,1].map(t=>({team:t,home:{x:BGFLAG[t].x,y:BGY,z:BGFLAG[t].z},x:BGFLAG[t].x,y:BGY,z:BGFLAG[t].z,carrier:null,atHome:true}))};bots=mkBGBots();const s=BGSPAWN[P.f];P.x=s.x;P.z=s.z;P.y=BGY;P.a=P.f?Math.PI:0}
-  else{const D=DUNGEONS[dun];D.gen();nodes=[];INST={kind,dun,stash,done:false,rt:0,over:P.lvl>D.max,grp:G?G.id:'',lead:G?G.lead:'',mates:G?G.m:[]};mobs=mkDunMobs(G?G.lv:P.lvl);mobs.forEach((m,i)=>m.ix=i);bots=G&&G.lead!==net.myPeer?[]:mkDunAllies(G?G.roles:[]);P.x=D.start.x;P.z=D.start.z;P.y=D.start.y;P.a=0}
+  else{const D=DUNGEONS[dun];D.gen();nodes=[];INST={kind,dun,stash,done:false,rt:0,over:P.lvl>D.max,grp:G?G.id:'',lead:G?G.lead:'',mates:G?G.m:[]};RAID=null;mobs=mkDunMobs(G?G.lv:P.lvl);mobs.forEach((m,i)=>m.ix=i);bots=G&&G.lead!==net.myPeer?[]:mkDunAllies(G?G.roles:[]);P.x=D.start.x;P.z=D.start.z;P.y=D.start.y;P.a=0}
   decor=[];rebuildDecor();for(const c of chunks)c.dirty=true;buildMap();curZone=-1;P.vy=0;camY=P.y;P.hp=maxHp();if(cls().res==='mana')P.res=maxRes();
   panelOpen=false;$('panel').hidden=true;$('bgHud').hidden=kind!=='bg';
   if(kind==='bg')chat(`Welcome to the Gorge of Banners! Take the enemy flag (click it or press F next to it) and carry it to your own flag. First to 3 captures wins.`,'pvp');
@@ -1983,11 +2080,11 @@ function groupQueue(dt){const Q=QUEUE,d=Q.dun,now=Date.now();Q.st=Q.st||now;Q.t=
   const pm=P.party?others.filter(o=>o.qd.pt===P.party.id).length:0,onlyParty=others.length&&pm===others.length,lead=all[0]===me,waitFor=!peers.size?6:onlyParty?15:QWAIT;Q.lead=lead;Q.others=others;Q.left=Math.max(0,Math.ceil(waitFor-Q.t));
   if(panelKind==='Group finder'&&now-(Q.gfT||0)>800){Q.gfT=now;openGroup()}
   if(!lead||panelOpen&&panelKind!=='Group finder'||dead||combatT>0)return;
-  if(all.length>=5||Q.t>=waitFor||Q.now){const mates=all.filter(o=>o!==me).slice(0,4),id=net.myPeer+'-'+now.toString(36);
+  const SZ=DUNGEONS[d].size||5;if(all.length>=SZ||Q.t>=waitFor||Q.now){const mates=all.filter(o=>o!==me).slice(0,SZ-1),id=net.myPeer+'-'+now.toString(36);
     Q.ready=true;Q.grp={id,lead:net.myPeer,lv:P.lvl,m:mates.map(o=>o.peer),roles:mates.map(o=>o.qd.r||'dps'),names:mates.map(o=>o.name)};
     if(net.room)net.room.presence({qp:{id,d,m:Q.grp.m,lv:P.lvl,st:now}}).catch(()=>{});groupReady()}}
 function groupReady(leadName){const Q=QUEUE,D=DUNGEONS[Q.dun],G=Q.grp,n=G.m.length;
-  openPanel(`${D.n} is ready`,`<p>${n?`Your group: you${leadName?'':' (leader)'}, ${G.names.map(esc).join(', ')}${n+1<5?` and ${4-n} AI hero${4-n>1?'es':''}`:''}.`:'No one else queued, so four AI heroes join you.'}</p><div class="row"><button class="btn" data-act="enterq">Enter</button><button class="btn alt" data-act="leaveq">Leave queue</button></div>`)}
+  const SZ=D.size||5;openPanel(`${D.n} is ready`,`<p>${n?`Your group: you${leadName?'':' (leader)'}, ${G.names.map(esc).join(', ')}${n+1<SZ?` and ${SZ-1-n} AI hero${SZ-1-n>1?'es':''}`:''}.`:`No one else queued, so ${SZ-1} AI heroes join you.`}</p><div class="row"><button class="btn" data-act="enterq">Enter</button><button class="btn alt" data-act="leaveq">Leave queue</button></div>`)}
 function queueLine(d){const L=net.room?queuedWith(d):[];const mine=QUEUE&&QUEUE.kind==='dun'&&QUEUE.dun===d&&!QUEUE.ready;
   if(!L.length&&!mine)return'';return`<small class="qline">In queue: ${mine?'<b>you</b>':''}${L.map(o=>`${mine?', ':''}${esc(o.name)} (${ROLEN[o.qd.r]||'Damage'})`).join(mine?'':', ')}${mine&&QUEUE.lead!==undefined?(QUEUE.lead?` \u00b7 AI heroes fill empty spots in ${QUEUE.left}s`:' \u00b7 waiting for the group leader'):''}</small>`}
 // leader shares its AI heroes; everyone else draws them
@@ -2003,6 +2100,78 @@ function partyQueue(o,q){const D=DUNGEONS[q.d];if(INST||(QUEUE&&QUEUE.kind==='du
   if(P.lvl<D.min){chat(`${o.name} queued your party for ${D.n}, but it needs level ${D.min}.`,'sys');return}
   if(dunWait()>0){chat(`${o.name} queued your party for ${D.n}, but you have entered 5 dungeons in the last hour.`,'sys');return}
   QUEUE={kind:'dun',dun:q.d,t:0,pop:6,ready:false,j:q.j};chat(`${o.name} queued your party for ${D.n}. You are in the queue as ${ROLEN[roleOf()]}.`,'sys');sayPresence(true)}
+
+// ================= Temple of the Old Eye: 10-player raid =================
+PROJC.void='#c04aff';MDSTYLE.eye='fade';MDSTYLE.tent='pile';MDSTYLE.maw='slump';
+const RAIDC={x:110.5,z:80.5},STOM={x:40.5,z:128.5,r:9},RAID_LOCK=4*3600e3;
+function genEyeTemple(){vox.fill(0);zoneMap.fill(ZB+3);
+  for(let y=0;y<30;y++)for(let z=0;z<Z;z++)for(let x=0;x<X;x++)vox[VI(x,y,z)]=y===0?15:hash3(x,y,z,901)<.7?14:15;
+  const carve=(cx,cz,r,hgt,fl)=>{for(let z=Math.floor(cz-r-1);z<=cz+r+1;z++)for(let x=Math.floor(cx-r-1);x<=cx+r+1;x++){const d=Math.hypot(x+.5-cx,z+.5-cz);if(d>r)continue;const top=11+Math.round(hgt*Math.sqrt(1-(d/r)**2));for(let y=11;y<=top;y++)set(x,y,z,0);set(x,10,z,fl(x,z,d))}};
+  const stone=(x,z)=>(x+z)%3===0?15:14;
+  for(let x=14;x<=88;x+=.5)carve(x,80.5+Math.sin(x/9)*1.5,3,5,stone);
+  carve(46.5,80.5,9,8,stone);carve(RAIDC.x,RAIDC.z,24,15,(x,z,d)=>d<5?15:d>21?14:((Math.atan2(z-RAIDC.z,x-RAIDC.x)*4/Math.PI+8)|0)%2?14:15);
+  for(let k=0;k<12;k++){const a=k/12*6.283,x=Math.round(RAIDC.x+Math.cos(a)*22),z=Math.round(RAIDC.z+Math.sin(a)*22);fill(x,11,z,x,22,z,14);set(x,17,z,13)}
+  for(let k=0;k<6;k++){const a=k/6*6.283,x=Math.round(46.5+Math.cos(a)*8.5),z=Math.round(80.5+Math.sin(a)*8.5);if(opaque(get(x,12,z)))set(x,13,z,13)}
+  for(let x=18;x<=86;x+=8)for(const s of[-1,1]){const z=Math.round(80.5+Math.sin(x/9)*1.5+s*3.5);if(opaque(get(x,12,z)))set(x,13,z,16)}
+  carve(STOM.x,STOM.z,STOM.r,7,()=>17);for(let k=0;k<8;k++){const a=k/8*6.283,x=Math.round(STOM.x+Math.cos(a)*(STOM.r+.5)),z=Math.round(STOM.z+Math.sin(a)*(STOM.r+.5));if(opaque(get(x,12,z)))set(x,13,z,13)}
+  genVoxInst=vox.slice()}
+function eyeMobList(){const L=[['vcult',30,78,58],['vcult',31,83,58],['vguard',36,80,59],['vcult',52,76,59],['vguard',53,85,59],['prophet',47,80,60],
+  ['vguard',70,79,59],['vcult',74,82,59],['vcult',78,78,59],['oldeye',RAIDC.x-.5,RAIDC.z-.5,62]];
+  for(let k=0;k<8;k++){const a=k/8*6.283;L.push(['eyetent',RAIDC.x-.5+Math.cos(a)*15,RAIDC.z-.5+Math.sin(a)*15,60,1])}
+  L.push(['oldmaw',RAIDC.x-.5,RAIDC.z-.5,63,1],['flesh',STOM.x-4.5,STOM.z-2.5,60,1],['flesh',STOM.x+3.5,STOM.z+1.5,60,1]);return L}
+DUNGEONS.eye.mobs=eyeMobList();
+function wakeMob(m,x,z){Object.assign(m,mkMob(m.t,x!==undefined?x:m.hx,m.y||11,z!==undefined?z:m.hz,m.lvl));m.dead=false;m.dormant=false;m.deadT=0;m.body=0;m.state='chase';if(x!==undefined){m.hx=x;m.hz=z}}
+function sleepMob(m){m.dead=true;m.dormant=true;m.deadT=0;m.body=0;m.corpse=0;m.resp=1e9;m.own=false;m.rp=null}
+const inStomach=e=>Math.hypot(e.x-STOM.x,e.z-STOM.z)<STOM.r+1.5;
+function raidCands(){const L=[];if(!dead&&!inStomach(P))L.push(P);for(const b of bots)if(!b.dead&&!b.ghost&&!inStomach(b))L.push(b);for(const o of peers.values())if(here(o)&&!o.dd&&!inStomach(o))L.push(o);return L}
+let RAID=null,glareTick=0,acidTick=0;
+function devourMe(){P.x=STOM.x+(Math.random()-.5)*4;P.z=STOM.z+(Math.random()-.5)*4;P.y=11;P.vy=0;camY=P.y;chat('The Old God devours you! Kill the Flesh Tentacles in its stomach to weaken it.','pvp');toast('Devoured!')}
+function throwOut(e){const a=Math.random()*6.283;e.x=RAIDC.x+Math.cos(a)*19;e.z=RAIDC.z+Math.sin(a)*19;e.y=11;if(e===P){P.vy=0;camY=P.y;chat('The Old God spits you out!','sys')}}
+function updRaid(dt){if(!INST||INST.dun!=='eye')return;const R=RAID||(RAID={t:0,beam:3,glare:30,tent:8,dev:14,seq:0,wk:false});
+  const eye=mobs.find(m=>m.t==='oldeye'),maw=mobs.find(m=>m.t==='oldmaw'),flesh=mobs.filter(m=>m.t==='flesh');
+  // the eye dies: every game wakes the Old God the same way
+  if(eye&&eye.dead&&maw&&maw.dormant){wakeMob(maw);maw.state='idle';for(const f of flesh)wakeMob(f);chat('The Eye falls... and the Old God itself awakens!','pvp');toast('Phase 2: the Old God')}
+  if(maw&&maw.weak>0)maw.weak-=dt;
+  // stomach acid, and being thrown out while the Old God is weakened or dead
+  if(!dead&&inStomach(P)){acidTick-=dt;if(acidTick<=0){acidTick=1;hitPlayer(maxHp()*.04,'Stomach acid')}if(maw&&(maw.weak>0||maw.dead))throwOut(P)}
+  for(const b of bots)if(!b.ghost&&inStomach(b)&&maw&&(maw.weak>0||maw.dead))throwOut(b);
+  // Dark Glare: a sweeping beam from the Eye, checked by each player for themselves
+  if(eye&&!eye.dead&&eye.gl!=null){for(let k=0;k<5;k++){const d=3+Math.random()*25;parts.push({x:eye.x+Math.cos(eye.gl)*d,y:11.4+Math.random()*1.5,z:eye.z+Math.sin(eye.gl)*d,vx:0,vy:.5,vz:0,life:.35,max:.35,c:col(Math.random()<.5?'#ff3a6a':'#c04aff'),s:.3,e:1,g:0})}
+    glareTick-=dt;if(glareTick<=0){glareTick=.5;const inBeam=e=>Math.hypot(e.x-eye.x,e.z-eye.z)<28&&Math.abs(angDiff(Math.atan2(e.z-eye.z,e.x-eye.x),eye.gl))<.2;
+      if(!dead&&inBeam(P))hitPlayer(maxHp()*.3,'Dark Glare');if(eye.own)for(const b of bots)if(!b.dead&&!b.ghost&&inBeam(b))hurtBot(b,b.maxhp*.1,eye)}}
+  const boss=eye&&!eye.dead?eye:maw&&!maw.dead&&!maw.dormant?maw:null;
+  if(!boss)return;
+  const fighting=boss.state==='chase'&&(boss.own||!netSync());
+  if(!fighting){if(!boss.rp&&boss.state!=='chase'){if(R.t>0){R.t=0;R.beam=3;R.glare=30;R.tent=8;R.dev=14;boss.gl=null;for(const m of mobs)if(m.t==='eyetent'&&!m.dead){m.wasOwn=true;killMob(m,true);m.dormant=true}}}return}
+  R.t+=dt;const C=raidCands();const pick=()=>C[Math.floor(Math.random()*C.length)];
+  if(boss===eye){
+    R.beam-=dt;if(R.beam<=0&&C.length){R.beam=3.2;const tg=pick(),o=[eye.x,eye.y+5,eye.z];beam(o,eCenter(tg===P?P:tg),'#c04aff');
+      if(tg===P)hitPlayer(eye.dmg*1.1,'Eye Beam');else if(tg.bot)hurtBot(tg,eye.dmg*1.1,eye);else eye.eb=[tg.peer,++R.seq]}
+    R.glare-=dt;if(R.glare<=0&&eye.gl==null){eye.gl=Math.random()*6.283;eye.glT=9;R.glare=45;chat('The Eye begins a Dark Glare: get out of the beam!','pvp')}
+    if(eye.gl!=null){eye.gl+=dt*.32;eye.glT-=dt;if(eye.glT<=0)eye.gl=null}}
+  else{R.dev-=dt;if(R.dev<=0&&!(maw.weak>0)&&C.length){R.dev=16;const tg=pick();if(tg===P)devourMe();else if(tg.bot){tg.x=STOM.x;tg.z=STOM.z;tg.y=11;tg.tgt=null}else maw.dv=[tg.peer,++R.seq];chat(`The Old God devours ${tg===P?'you':tg.name}!`,'pvp')}
+    if(!(maw.weak>0)&&flesh.length&&flesh.every(f=>f.dead)){if(!R.wk){R.wk=true;maw.weak=18;chat('The Old God is weakened! Hit it with everything for 18 seconds!','pvp');toast('Weakened!')}}
+    else if(R.wk&&!(maw.weak>0)){R.wk=false;for(const f of flesh){wakeMob(f);f.own=true;f.oc=(f.oc||0)+5;f.wasOwn=false}}}
+  R.tent-=dt;if(R.tent<=0){R.tent=28;let n=0;for(const m of mobs){if(n>=4)break;if(m.t!=='eyetent'||!m.dead)continue;const a=Math.random()*6.283,r=12+Math.random()*7;wakeMob(m,RAIDC.x+Math.cos(a)*r,RAIDC.z+Math.sin(a)*r);m.own=true;m.oc=(m.oc||0)+5;m.ownT=performance.now();n++}if(n)chat('Eye Tentacles burst from the floor!','pvp')}}
+// raid boss details other players need: glare angle, who the Eye Beam or Devour hits, how long the Old God stays weak
+function mobExtra(m){if(m.t==='wyrm')return+(m.breath||0).toFixed(2);if(m.t==='oldeye')return{gl:m.gl==null?null:+m.gl.toFixed(3),eb:m.eb||null};if(m.t==='oldmaw')return{dv:m.dv||null,wk:+(m.weak||0).toFixed(1)};return 0}
+function recvExtra(m,x){if(m.t==='wyrm'){m.breath=num(x,0,5,0);return}if(!x||typeof x!=='object')return;
+  if(m.t==='oldeye'){m.gl=Number.isFinite(x.gl)?x.gl:null;const eb=x.eb;if(Array.isArray(eb)&&eb[0]===net.myPeer&&eb[1]!==m.ebSeen){const first=m.ebSeen===undefined;m.ebSeen=eb[1];if(!first&&!dead){beam([m.x,m.y+5,m.z],[P.x,P.y+1,P.z],'#c04aff');hitPlayer(m.dmg*1.1,'Eye Beam')}}}
+  if(m.t==='oldmaw'){m.weak=num(x.wk,0,30,0);const dv=x.dv;if(Array.isArray(dv)&&dv[0]===net.myPeer&&dv[1]!==m.dvSeen){const first=m.dvSeen===undefined;m.dvSeen=dv[1];if(!first&&!dead)devourMe()}}}
+// ---- raid models ----
+function drawEyeBoss(m,t){const R=3.1,fl=5.6+Math.sin(t*1.3)*.3,skin=C('#3a1a2e'),vein=C('#8a2a4a'),scl=C('#d8b8b0'),red=C('#a02040'),gl=m.gl!=null;MS.t(0,fl,0);
+  for(let k=0;k<7;k++){const a=k/7*6.283+t*.3;MS.push().t(Math.cos(a)*1.6,-2.2,Math.sin(a)*1.6).rz(Math.sin(t*2+k)*.45).rx(Math.cos(t*1.7+k)*.45);for(let j=0;j<6;j++)box(0,-.5-j*.75,0,.62-j*.07,.8,.62-j*.07,j%2?vein:skin,.12);MS.pop()}
+  for(let k=-5;k<=5;k++){const y=k/5.5*R,w=2*Math.sqrt(Math.max(.05,R*R-y*y));box(0,y,0,w,R/5.5*1.05,w,scl,.18)}
+  for(let k=0;k<10;k++){const a=k/10*6.283;MS.push().rz(a);box(0,R*.62,R*.62,.09,R*.9,.09,red,.3);MS.pop()}
+  box(0,0,R*.93,R*1.3,R*1.3,.14,gl?C('#ff2a4a'):C('#ffb020'),.95);box(0,0,R*.99,R*.95,R*.95,.08,gl?C('#ff8a9a'):C('#ffd86a'),.95);box(0,0,R*1.04,R*.28,R*1.05,.08,C('#0a0408'));
+  if(gl)box(0,0,R*1.12,.7,.7,.06,C('#ffffff'),1)}
+function drawTent(m,t,T){const fl=T.pal==='flesh',c=C(fl?'#b04a5a':'#3a1a2e'),d=C(fl?'#7a2a3a':'#5a2a4a'),n=8;
+  for(let k=0;k<n;k++){const w=.62-k*.05;MS.t(Math.sin(t*2+k*.7+m.x)*.08,k?.45:0,0).rz(Math.sin(t*1.6+k*.5)*.07).rx(Math.cos(t*1.3+k*.6)*.06);box(0,.22,0,w,.5,w,k%2?d:c)}
+  if(!fl){box(0,.55,.12,.42,.42,.3,C('#2a0a1a'));box(0,.58,.27,.24,.24,.04,C('#ffd23a'),.9);box(0,.58,.3,.08,.16,.02,C('#000'))}else box(0,.5,0,.5,.3,.5,C('#ff8a9a'),.3)}
+function drawMaw(m,t){const s=C('#6a2a3a'),d=C('#9a3a4a'),tooth=C('#e8dcc0'),glow=C('#c04aff'),wk=m.weak>0;
+  box(0,1.5,0,7,3,7,s,.12);box(0,3.5,0,5.6,1.4,5.6,d,.12);for(let k=0;k<14;k++){const a=k/14*6.283;MS.push().t(Math.cos(a)*2.3,4.3,Math.sin(a)*2.3).rz(Math.cos(a)*.3).rx(-Math.sin(a)*.3);box(0,.4,0,.35,1,.35,tooth);MS.pop()}
+  box(0,4.25,0,3.6,.2,3.6,wk?C('#ff6a9a'):C('#0a0408'),wk?.8:0);box(0,4.3,0,2.2,.12,2.2,glow,.8+Math.sin(t*4)*.2);
+  for(let k=0;k<6;k++){const a=k/6*6.283+.4;MS.push().t(Math.cos(a)*3.6,2,Math.sin(a)*3.6).rz(Math.cos(a)*(.5+Math.sin(t*1.5+k)*.25)).rx(-Math.sin(a)*(.5+Math.cos(t*1.2+k)*.25));for(let j=0;j<7;j++)box(0,j*.8+.4,0,.8-j*.08,.85,.8-j*.08,j%2?d:s,.12);box(0,6,0,.4,.4,.4,C('#ffd23a'),.9);MS.pop()}}
 
 // ================= painted ability icons (64px) =================
 const VICON={};
@@ -2353,7 +2522,7 @@ function openBags(){const c=cls();const ids=Object.keys(P.inv).filter(k=>ITEMS[k
   openPanel('Character',h,false,true)}
 function openGroup(){if(INST){openPanel('Leave?',`<p>Leave ${INST.kind==='bg'?'the battleground':'the dungeon'}? ${INST.done?'You will return to your capital.':'You will return to where you were.'}</p><div class="row"><button class="btn" data-act="leaveinst">Leave</button><button class="btn alt" data-act="close">Stay</button></div>`);return}
   const q=QUEUE;openPanel('Group finder',`<div class="item"><img src="${iconOf('ab_wall')}" alt=""><div><b>Gorge of Banners</b><small>Battleground \u00b7 Capture the Flag \u00b7 levels 10\u201315. Five against five: grab the enemy flag and carry it to yours. First to 3 wins. Teams fill with AI heroes. Wins earn War Tokens for PvP gear.</small></div><div class="acts"><button class="btn" data-act="${q&&q.kind==='bg'?'leaveq':'queue:bg'}" ${P.lvl<10||P.lvl>15||(q&&q.kind!=='bg')?'disabled':''}>${q&&q.kind==='bg'?'Leave queue':P.lvl<10?'Level 10':P.lvl>15?'Levels 10\u201315':'Queue'}</button></div></div>
-  ${Object.entries(DUNGEONS).map(([k,D])=>{const mine=q&&q.kind==='dun'&&q.dun===k;return`<div class="item"><img src="${iconOf(D.icon)}" alt=""><div><b>${D.n}</b><small>${D.d} Real players who queue for it are grouped with you; AI heroes fill any empty spots (${ROLEN[roleOf()]} is your role).</small>${queueLine(k)}</div><div class="acts"><button class="btn" data-act="${mine?'leaveq':'queue:dun|'+k}" ${P.lvl<D.min||(q&&!mine)?'disabled':''}>${mine?'Leave queue':P.lvl<D.min?'Level '+D.min:'Queue'}</button>${mine&&q.lead&&!q.ready?'<button class="btn alt" data-act="qnow">Go now</button>':''}</div></div>`}).join('')}
+  ${Object.entries(DUNGEONS).map(([k,D])=>{const mine=q&&q.kind==='dun'&&q.dun===k;return`<div class="item"><img src="${iconOf(D.icon)}" alt=""><div><b>${D.n}</b><small>${D.d} Real players who queue for it are grouped with you; AI heroes fill any empty spots (${ROLEN[roleOf()]} is your role).${D.raid&&Date.now()-(P.raidT||0)<RAID_LOCK?` <b>Raid loot lockout: ${fmtH(RAID_LOCK-(Date.now()-P.raidT))}</b>`:''}</small>${queueLine(k)}</div><div class="acts"><button class="btn" data-act="${mine?'leaveq':'queue:dun|'+k}" ${P.lvl<D.min||(q&&!mine)?'disabled':''}>${mine?'Leave queue':P.lvl<D.min?'Level '+D.min:'Queue'}</button>${mine&&q.lead&&!q.ready?'<button class="btn alt" data-act="qnow">Go now</button>':''}</div></div>`}).join('')}
   <p><small>More dungeons and battlegrounds are coming.</small></p>`)}
 function openLegendary(){if(P.leg)return;const opts=[0,1,2].map(i=>legendary(P.cls,i));
   openPanel('Choose your Legendary',`<p>You have reached level ${MAXL}. The world offers you one Legendary item for your class. Choose carefully: you only get one.</p>`+opts.map((it,i)=>`<div class="item"><img class="r5" src="${iconOf(it)}" alt=""><div>${itemHTML(it,true)}</div><div class="acts"><button class="btn" data-act="pickleg:${i}">Choose</button></div></div>`).join(''),true)}
@@ -2572,7 +2741,7 @@ function partyPresence(o,pr){const first=!o.seen;
     openPanel('Party invitation',`<p><b>${esc(o.name)}</b> (level ${o.lvl} ${esc(CLASSES[o.k].n)}) invites you to a party.</p><div class="row"><button class="btn" data-act="paccept">Join party</button><button class="btn alt" data-act="close">No thanks</button></div>`)}}
   const pc=pr.pc;if(pc&&typeof pc==='object'&&pc.st!==o.pcSt){o.pcSt=pc.st;if(!first&&P&&P.party&&pc.id===P.party.id&&typeof pc.s==='string'){chatLines.push({t:pc.s.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,120),name:o.name,c:'party',at:performance.now()});chatDirty=1}}
   const pk=pr.pk;if(Array.isArray(pk)&&pk[4]!==o.pkSt){o.pkSt=pk[4];if(!first&&P&&P.party&&o.pt===P.party.id&&MOBS[pk[0]]&&Math.hypot((+pk[2]||0)-P.x,(+pk[3]||0)-P.z)<90)questEvent('kill',pk[0])}}
-function partyFrames(){const el=$('party');if(!el)return;const bAll=INST?bots.filter(b=>b.team===P.f).concat([...peers.values()].filter(o=>here(o)&&o.f===P.f)):[],M=INST?bAll:partyMembers();if(!M.length||(!INST&&!P.party)){if(el.innerHTML)el.innerHTML='';el.hidden=true;return}el.hidden=false;
+function partyFrames(){const el=$('party');if(!el)return;const bAll=INST?bots.filter(b=>b.team===P.f).concat([...peers.values()].filter(o=>here(o)&&o.f===P.f)):[],M=INST?bAll:partyMembers();if(!M.length||(!INST&&!P.party)){if(el.innerHTML)el.innerHTML='';el.hidden=true;return}el.hidden=false;el.classList.toggle('many',M.length>5);
   const hp=o=>o.bot?(o.dead?0:o.hp/o.maxhp):o.h,id=o=>o.bot?'b'+bots.indexOf(o):o.peer;
   const sig=M.map(o=>id(o)+o.lvl+Math.round(hp(o)*20)+(o.away?1:0)+(target===o?'t':'')).join();if(el.dataset.sig===sig)return;el.dataset.sig=sig;
   el.innerHTML=M.map(o=>{const ok=o.bot?o.cls:o.k,role=o.bot?(o.tank?'Tank':o.role==='heal'?'Healer':'Damage'):(o.spec&&SPECS[o.k]&&SPECS[o.k].find(s=>s.k===o.spec)?ROLEN[SPECS[o.k].find(s=>s.k===o.spec).role]:'');
@@ -2780,6 +2949,9 @@ function furnish(R){const npcSpots=NPCS.map(n=>[n.x,n.z]);
     if(R()<.5)put('crate',ix0+.5,dz<cz?iz1+.3:iz0+.7,R()*.4)}}
 // dungeon dressing
 function decorDungeon(dun){const R=mulberry(dun==='gaol'?7001:7002);decor=[];
+  const Dn=DUNGEONS[dun],RM=dun==='barrow'?BARROW.rooms:dun==='frost'?FROSTH.rooms:dun==='cathedral'?CATH.rooms:null;
+  if(RM){for(const r of RM)for(let k=0;k<6;k++){const a=R()*6.283,d=r.r*(.55+R()*.3);decor.push({k:dun==='frost'?'crystal':R()<.5?'bones':dun==='cathedral'?'candle':'barrel',x:r.x+Math.cos(a)*d,y:11,z:r.z+Math.sin(a)*d,r:R()*6.28})}rebuildDecor();return}
+  if(dun==='eye'){for(let k=0;k<16;k++){const a=k/16*6.283;decor.push({k:'crystal',x:RAIDC.x+Math.cos(a)*20,y:11,z:RAIDC.z+Math.sin(a)*20,r:a})}for(let k=0;k<10;k++)decor.push({k:'bones',x:STOM.x+(R()-.5)*14,y:11,z:STOM.z+(R()-.5)*14,r:R()*6});rebuildDecor();return}
   if(dun==='gaol'){for(const c of GAOLCELLS){const y=11,mx=(c.x0+c.x1+1)/2,bz=c.side<0?c.z0+1:c.z1;decor.push({k:'bed',x:c.x0+.7,y,z:c.side<0?c.z0+1.3:c.z1-.3,r:0,c:'#5a5a50'});decor.push({k:'chain',x:c.x1+.3,y,z:bz,r:0});if(R()<.5)decor.push({k:'bones',x:mx,y,z:(c.z0+c.z1)/2,r:R()*6});if(R()<.4)decor.push({k:'barrel',x:c.x1+.2,y,z:(c.z0+c.z1)/2+.5,r:0})}
     for(let x=86;x<=110;x+=4)for(const z of[66,94])decor.push({k:R()<.5?'crate':'barrel',x:x+R(),y:11,z:z+(z<80?R():-R()),r:R()*6});for(let k=0;k<6;k++)decor.push({k:'cage',x:88+k*4,y:11,z:68+(k%2)*24,r:0});
     for(const[x,z]of[[144,74],[148,74],[144,86],[148,86]])decor.push({k:'banner',x,y:11,z,r:z<80?0:Math.PI,c:'#7a1a1a'});decor.push({k:'table',x:150,y:11,z:76,r:0,c:1},{k:'chair',x:150,y:11,z:77.2,r:Math.PI},{k:'shelf',x:154.4,y:11,z:84,r:-Math.PI/2},{k:'chest',x:152,y:11,z:88,r:Math.PI},{k:'rug',x:146,y:11,z:80,r:0,c:'#5a1a1a'});
@@ -2801,7 +2973,7 @@ const peers=new Map();
 const heroPath=id=>`data/users/${net.uid}/lists/heroes/${id}`;
 const saveSoon=()=>{saveTimer=Math.min(saveTimer,1.2)};
 function heroSnap(){const pos=INST?INST.stash.pos:{x:P.x,y:P.y,z:P.z,a:P.a};return{v:4,t:Date.now(),id:P.id,name:P.name,f:P.f,race:P.race,cls:P.cls,g:P.g,sk:P.sk,hr:P.hr,hc:P.hc,lvl:P.lvl,xp:Math.round(P.xp),gold:Math.round(P.gold),tokens:P.tokens,honor:P.honor,kills:P.kills,
-  hp:Math.round(P.hp),res:Math.round(P.res),wv:WVER,x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2),a:+pos.a.toFixed(2),inv:P.inv,bag:P.bag,eq:P.eq,mount:P.mount,quests:P.quests,profs:P.profs,made:P.made,leg:P.leg,pvp:P.pvp,spec:P.spec||null,tal:P.tal||[],party:null,guild:P.guild||null,drake:!!P.drake,wyrmT:P.wyrmT||0,dunLog:P.dunLog||[],mounts:P.mounts||[],mk:P.mk||'',bagX:P.bagX||0,day:Math.round(dayT)}}
+  hp:Math.round(P.hp),res:Math.round(P.res),wv:WVER,x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2),a:+pos.a.toFixed(2),inv:P.inv,bag:P.bag,eq:P.eq,mount:P.mount,quests:P.quests,profs:P.profs,made:P.made,leg:P.leg,pvp:P.pvp,spec:P.spec||null,tal:P.tal||[],party:null,guild:P.guild||null,drake:!!P.drake,wyrmT:P.wyrmT||0,dunLog:P.dunLog||[],raidT:P.raidT||0,mounts:P.mounts||[],mk:P.mk||'',bagX:P.bagX||0,day:Math.round(dayT)}}
 function writeLocal(){try{localStorage.setItem(RKEY,JSON.stringify(roster))}catch(e){}}
 function save(){if(!P||!started)return;const s=heroSnap();const i=roster.heroes.findIndex(h=>h.id===s.id);if(i>=0)roster.heroes[i]=s;else roster.heroes.push(s);roster.last=s.id;writeLocal();lastSaved=Date.now();cloudWrite(s);publishSocial()}
 function cloudWrite(s){if(!net.db||!net.uid||!net.cloudReady)return;const sig=JSON.stringify({...s,t:0,day:0});if(net.sigs[s.id]===sig)return;
@@ -2824,7 +2996,7 @@ function validItem(it,cl){if(!it||typeof it!=='object'||typeof it.n!=='string'||
   const o={u:typeof it.u==='string'?it.u:uid(),s:it.s,q:it.q|0,il:num(it.il,1,70,1)|0,c:it.c,n:it.n.slice(0,60),st:{},sell:num(it.sell,0,1e5,1)|0};for(const k of['sta','str','agi','int'])if(it.st[k])o.st[k]=num(it.st[k],0,3000,0)|0;
   if(it.dmg){o.dmg=num(it.dmg,0,2000,1)|0;o.wt=CLASSES[o.c].wep}if(it.arm)o.arm=num(it.arm,0,5000,0)|0;if(it.pvp)o.pvp=num(it.pvp,0,20,0)|0;if(['dmg','hp','crit'].includes(it.leg)){o.leg=it.leg;o.legd=LEGFX.find(x=>x.k===it.leg).d}if(cl&&o.c!==cl)return null;return o}
 function loadHero(h){newHero({id:h.id,name:String(h.name).slice(0,16)||'Hero',f:h.f,race:h.race,cls:h.cls,g:h.g,sk:num(h.sk,0,9,0)|0,hr:num(h.hr,0,4,0)|0,hc:num(h.hc,0,7,0)|0});
-  Object.assign(P,{lvl:num(h.lvl,1,MAXL,1)|0,xp:num(h.xp,0,1e8,0),gold:num(h.gold,0,1e9,0)|0,tokens:num(h.tokens,0,1e6,0)|0,honor:num(h.honor,0,1e7,0)|0,kills:num(h.kills,0,1e8,0)|0,mount:!!h.mount,drake:!!h.drake,wyrmT:num(h.wyrmT,0,Date.now()+1e6,0),dunLog:Array.isArray(h.dunLog)?h.dunLog.filter(t=>Number.isFinite(t)).slice(-5):[],mounts:Array.isArray(h.mounts)?h.mounts.filter(k=>typeof k==='string'&&MOUNTS[k]):[],mk:typeof h.mk==='string'&&MOUNTS[h.mk]?h.mk:'',bagX:num(h.bagX,0,18,0)|0,leg:!!h.leg,pvp:!!h.pvp,made:h.made||Date.now()});
+  Object.assign(P,{lvl:num(h.lvl,1,MAXL,1)|0,xp:num(h.xp,0,1e8,0),gold:num(h.gold,0,1e9,0)|0,tokens:num(h.tokens,0,1e6,0)|0,honor:num(h.honor,0,1e7,0)|0,kills:num(h.kills,0,1e8,0)|0,mount:!!h.mount,drake:!!h.drake,wyrmT:num(h.wyrmT,0,Date.now()+1e6,0),raidT:num(h.raidT,0,Date.now()+1e6,0),dunLog:Array.isArray(h.dunLog)?h.dunLog.filter(t=>Number.isFinite(t)).slice(-5):[],mounts:Array.isArray(h.mounts)?h.mounts.filter(k=>typeof k==='string'&&MOUNTS[k]):[],mk:typeof h.mk==='string'&&MOUNTS[h.mk]?h.mk:'',bagX:num(h.bagX,0,18,0)|0,leg:!!h.leg,pvp:!!h.pvp,made:h.made||Date.now()});
   P.inv={};if(h.inv&&typeof h.inv==='object')for(const k in h.inv)if(ITEMS[k])P.inv[k]=num(h.inv[k],0,99999,0)|0;
   P.bag=Array.isArray(h.bag)?h.bag.map(it=>validItem(it)).filter(Boolean).slice(0,BAGMAX+30):[];
   if(h.eq&&typeof h.eq==='object')for(const s of SLOTS){const it=validItem(h.eq[s],P.cls);P.eq[s]=it&&it.s===s?it:(s==='weapon'||s==='chest'?P.eq[s]:null)}
@@ -2855,7 +3027,7 @@ function syncPeers(list){const seen=new Set();let n=0;
     o.tx=clamp(pr.x,0,X);o.ty=num(pr.y,0,Y,o.y);o.tz=clamp(pr.z,0,Z);o.ta=num(pr.a,-99,99,0);o.name=name;o.lvl=num(pr.l,1,MAXL,1)|0;o.f=pr.f===1?1:0;o.k=CLASSES[pr.k]?pr.k:'warrior';
     o.race=RACES[pr.rc]&&RACES[pr.rc].f===o.f?pr.rc:(o.f?'orc':'human');o.g=pr.g?1:0;o.sk=RACES[o.race].sk[num(pr.sk,0,9,0)|0]||RACES[o.race].sk[0];o.hr=num(pr.hr,0,4,0)|0;o.hc=HAIRC[num(pr.hc,0,7,0)|0];
     o.wq=num(pr.wq,0,5,0)|0;o.aq=num(pr.aq,0,5,0)|0;o.gv=typeof pr.gv==='string'&&/^[0-5-]{7}$/.test(pr.gv)?pr.gv:null;o.gs=typeof pr.gs==='string'&&/^[0-2]{7}$/.test(pr.gs)?pr.gs:null;o.spec=typeof pr.sp==='string'?pr.sp.slice(0,12):'';o.pt=typeof pr.pt==='string'?pr.pt.slice(0,40):'';o.bear=!!pr.bf&&o.k==='druid';o.rd=pr.rd===2?2:pr.rd?1:0;o.mk=typeof pr.mc==='string'&&MOUNTS[pr.mc]?pr.mc:'';o.fy=!!pr.fy;o.pv=!!pr.pv;o.h=num(pr.h,0,1,1);o.isMe=p.isMe;o.away=!!pr.ins;o.ii=typeof pr.ii==='string'?pr.ii.slice(0,48):'';{const q=pr.qd&&typeof pr.qd==='object'&&DUNGEONS[pr.qd.d]?{d:pr.qd.d,r:ROLEN[pr.qd.r]?pr.qd.r:'dps',j:num(pr.qd.j,0,9e15,0),pt:typeof pr.qd.pt==='string'?pr.qd.pt.slice(0,40):''}:null;
-      if(q&&!o.qd&&o.seen&&started&&o.f===P.f){if(q.pt&&P.party&&q.pt===P.party.id)partyQueue(o,q);else chat(`${o.name} joined the queue for ${DUNGEONS[q.d].n}. Queue too to group up (G).`,'sys')}o.qd=q}o.qp=pr.qp&&typeof pr.qp==='object'&&typeof pr.qp.id==='string'?{id:pr.qp.id.slice(0,48),d:pr.qp.d,m:Array.isArray(pr.qp.m)?pr.qp.m.slice(0,4).map(String):[],lv:num(pr.qp.lv,1,MAXL,1)|0,st:num(pr.qp.st,0,9e15,0)}:null;
+      if(q&&!o.qd&&o.seen&&started&&o.f===P.f){if(q.pt&&P.party&&q.pt===P.party.id)partyQueue(o,q);else chat(`${o.name} joined the queue for ${DUNGEONS[q.d].n}. Queue too to group up (G).`,'sys')}o.qd=q}o.qp=pr.qp&&typeof pr.qp==='object'&&typeof pr.qp.id==='string'?{id:pr.qp.id.slice(0,48),d:pr.qp.d,m:Array.isArray(pr.qp.m)?pr.qp.m.slice(0,9).map(String):[],lv:num(pr.qp.lv,1,MAXL,1)|0,st:num(pr.qp.st,0,9e15,0)}:null;
     const wasDead=o.dd;o.dd=!!pr.dd;if(o.dd&&!wasDead&&o.myHit&&performance.now()-o.myHit<6000&&P&&o.f!==P.f){P.honor++;chat(`You defeated ${name}! +1 honor.`,'pvp');toast('Victory!')}
     if(pr.an!==undefined&&o.an!==undefined&&pr.an!==o.an){if(pr.cs)o.castT=.4;else o.atkT=1}o.an=pr.an;if(pr.sn)o.spinT=.7;
     if(typeof pr.s==='string'&&pr.st!==undefined&&pr.st!==o.st){const first=o.st===undefined&&!o.seen;o.st=pr.st;if(!first){o.say=pr.s.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,120);o.sayT=7;chatSay(name,o.say,o.f)}}
@@ -3041,10 +3213,11 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
     for(const o of peers.values()){const ox=o.x,oz=o.z;o.x+=(o.tx-o.x)*Math.min(1,dt*8);o.y+=(o.ty-o.y)*Math.min(1,dt*8);o.z+=(o.tz-o.z)*Math.min(1,dt*8);o.a+=angDiff(o.ta,o.a)*Math.min(1,dt*10);
       const v=Math.hypot(o.x-ox,o.z-oz)/Math.max(dt,.001);o.move=lerp(o.move,clamp(v/4,0,1),dt*8);o.walk+=dt*v*2;o.atkT=Math.max(0,o.atkT-dt*2.4);o.castT=Math.max(0,o.castT-dt);o.spinT=Math.max(0,o.spinT-dt);o.sayT=Math.max(0,o.sayT-dt)}
     fireT-=dt;if(fireT<=0){fireT=.05;const c=CAPS[1];if(!INST&&Math.hypot(c.x-CAM.eye[0],c.z-CAM.eye[2])<60)parts.push({x:c.x+.5+(Math.random()-.5)*.6,y:c.g+2.1,z:c.z+.5+(Math.random()-.5)*.6,vx:(Math.random()-.5)*.4,vy:1.6+Math.random(),vz:(Math.random()-.5)*.4,life:.8,max:.8,c:col(Math.random()<.5?'#ff7a1a':'#ffd23a'),s:.16,e:1,g:.5});
-      if(started&&INST&&INST.kind==='dun'&&INST.dun!=='gaol'&&Math.random()<.6)parts.push({x:P.x+(Math.random()-.5)*20,y:10.9,z:P.z+(Math.random()-.5)*20,vx:0,vy:1+Math.random(),vz:0,life:1.2,max:1.2,c:col('#ff9a3a'),s:.08,e:1,g:0});
+      if(started&&INST&&INST.kind==='dun'&&(INST.dun==='ember'||INST.dun==='eye')&&Math.random()<.6)parts.push({x:P.x+(Math.random()-.5)*20,y:10.9,z:P.z+(Math.random()-.5)*20,vx:0,vy:1+Math.random(),vz:0,life:1.2,max:1.2,c:col('#ff9a3a'),s:.08,e:1,g:0});
       if(started&&!INST&&Math.random()<.6)for(const m of mobs)if(m.t[1]==='_'&&!m.dead&&Math.abs(m.x-P.x)<30&&Math.abs(m.z-P.z)<30){const T=MOBS[m.t],sc=T.s||1;parts.push({x:m.x+(Math.random()-.5)*sc*1.2,y:m.y+Math.random()*T.h*sc,z:m.z+(Math.random()-.5)*sc*1.2,vx:0,vy:.6,vz:0,life:.9,max:.9,c:col(Math.random()<.5?'#ffffff':'#bcc8dc'),s:.07,e:1,g:0})}
       if(started&&!INST&&isNight()&&(curZone===2||curZone===6)&&Math.random()<.4)parts.push({x:P.x+(Math.random()-.5)*16,y:P.y+.5+Math.random()*2,z:P.z+(Math.random()-.5)*16,vx:(Math.random()-.5)*.6,vy:(Math.random()-.5)*.3,vz:(Math.random()-.5)*.6,life:3,max:3,c:col('#d8ff6a'),s:.06,e:1,g:0})}
     if(INST&&INST.kind==='dun'&&INST.dun==='gaol'){ENV.top=[.03,.03,.05];ENV.hor=[.08,.08,.11];ENV.fog=[.07,.07,.1];ENV.light=.6;ENV.tint=[1,.88,.72];ENV.night=0;ENV.fogR=[12,44];ENV.lightDir=[.3,.9,.2];ENV.sun=[.3,-.9,.2];ENV.sunCol=[0,0,0]}
+    else if(INST&&INST.kind==='dun'&&DUNGEONS[INST.dun].env){const V=DUNGEONS[INST.dun].env;ENV.top=V.top;ENV.hor=V.hor;ENV.fog=V.fog;ENV.light=V.light;ENV.tint=V.tint;ENV.night=0;ENV.fogR=[14,52];ENV.lightDir=[.3,.9,.2];ENV.sun=[.3,-.9,.2];ENV.sunCol=[0,0,0]}
     else if(INST&&INST.kind==='dun'){ENV.top=[.05,.02,.02];ENV.hor=[.18,.06,.03];ENV.fog=[.14,.05,.03];ENV.light=.62;ENV.tint=[1,.75,.6];ENV.night=0;ENV.fogR=[14,46];ENV.lightDir=[.3,.9,.2];ENV.sun=[.3,-.9,.2];ENV.sunCol=[0,0,0]}
     else if(INST){dayT=150;computeEnv()}else computeEnv();
     if(started)camUpdate(dt,t);else{const h=creating?cr:roster.heroes.find(x=>x.id===selId)||{f:0},c=CAPS[h.f||0],q=[c.x+.5,c.g+1,c.z+5.5];setCamera([q[0]-1.2+Math.sin(t*.15)*.3,q[1]+1.7,q[2]+4.6],[q[0]-1.75,q[1]+1.15,q[2]])}

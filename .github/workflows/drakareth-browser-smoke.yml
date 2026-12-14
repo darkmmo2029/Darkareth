@@ -27,7 +27,7 @@ jobs:
           node-version: 22
 
       - name: Install Playwright
-        run: npm install --no-save --package-lock=false playwright
+        run: npm install --no-save --package-lock=false playwright pngjs
 
       - name: Install headless Chromium
         run: npx playwright install --with-deps chromium

@@ -1493,6 +1493,27 @@ function heroOpts(h){const f=FAC[h.f||0],k=h.k||'warrior',K=CLASSES[k]||CLASSES.
   if(h.gt){o.held=h.gt==='mine'?'pick':h.gt==='skin'?'knife':'sickle';o.shield=null;o.idleArm=0}else if(h.eat){o.held='drumstick';o.shield=null}
   if(race==='ogre'&&!(o.gear&&o.gear.q[3]>=1)&&!o.robe){o.bare=1;o.body=o.skin;o.arm=o.skin;o.loin=1;if(o.gear){o.gear={...o.gear,q:o.gear.q.slice()};o.gear.q[3]=-1}}
   return o}
+// Read-only hero loadout QA helper. It checks option generation only; it does not mutate the live hero or renderer.
+if(typeof window!=='undefined')window.__DRAKARETH_PREVIEW_TEST__=Object.freeze({
+  races:Object.freeze(Object.keys(RACES)),
+  classes:Object.freeze(Object.keys(CLASSES)),
+  buildHeroOptions(h){return heroOpts({...h})},
+  runGearMatrix(){
+    const failures=[];let total=0,passed=0;
+    const finiteTree=v=>v==null||typeof v==='string'||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v)||Array.isArray(v)&&v.every(finiteTree)||typeof v==='object'&&Object.values(v).every(finiteTree);
+    for(const race of Object.keys(RACES))for(const cls of RACES[race].cls)for(let slot=0;slot<7;slot++)for(let tier=0;tier<=5;tier++){
+      total++;const q=Array(7).fill('-');q[slot]=String(tier);
+      try{
+        const opts=heroOpts({race,k:cls,f:RACES[race].f,g:0,sk:RACES[race].sk[0],gv:q.join(''),gs:'0123456'}),gear=opts.gear;
+        const expected=race==='ogre'&&slot===3&&tier===0?-1:tier;
+        const gearOk=!!gear&&gear.q.length===7&&gear.v.length===7&&gear.q.every(v=>Number.isInteger(v)&&v>=-1&&v<=5)&&gear.v.every(v=>Number.isInteger(v)&&v>=0&&v<=9)&&gear.q[slot]===expected;
+        const ok=finiteTree(opts)&&opts.race===race&&opts.k===cls&&typeof opts.held==='string'&&opts.held.length>0&&typeof opts.body==='string'&&gearOk;
+        if(ok)passed++;else failures.push({race,cls,slot,tier,reason:'Option, weapon, armor, or gear-slot validation failed',held:opts.held||null,gear:gear?gear.q:null});
+      }catch(e){failures.push({race,cls,slot,tier,reason:String(e)})}
+    }
+    return {scope:'hero option generation; no mesh rendering performed',races:Object.keys(RACES).length,classes:Object.keys(CLASSES).length,total,passed,failed:failures.length,failures};
+  }
+});
 function mixHex(a,b,t){const A=col(a),B=col(b);return'#'+[0,1,2].map(i=>Math.round((A[i]+(B[i]-A[i])*t)*255).toString(16).padStart(2,'0')).join('')}
 function drawCat(h){const R=h.race==='hornkin'?['#7a5a3a','#3a2614']:h.race==='worgaen'?['#3a3436','#1a1618']:h.race==='nelf'?['#5a4a7a','#2a2240']:['#c8a060','#7a5a30'],fur=C(R[0]),dk=C(R[1]),mv=h.move,ph=h.walk,a=h.atk>0?Math.sin((1-h.atk)*Math.PI):0;
   MS.t(0,0,a*.5);box(0,.72,0,.62,.55,1.45,fur);box(0,.98,-.1,.5,.06,1.1,dk);

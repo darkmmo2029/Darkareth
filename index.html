@@ -589,7 +589,11 @@ function genWorld(){setupFlats();
     for(let a=0;a<=w;a++)for(let c=0;c<=d;c++){if(a&&c&&a<w&&c<d)continue;const hh=1+((hash2(x+a,z+c,93)*4)|0);for(let y=1;y<=hh;y++)set(x+a,t+y,z+c,b)}}
   // quest camps + landmark beacons
   for(const t of TOWNS)buildOutpost(t);for(const w of TOWERS)buildTower(w);buildGate(GATE.x,GATE.z,GATE.g,1);
-  for(const c of CAMPS){if(townAt(c.x,c.z))continue;const t=topY(c.x,c.z);for(let z=c.z-2;z<=c.z+2;z++)for(let x=c.x-2;x<=c.x+2;x++){const tt=topY(x,z);for(let y=Math.min(tt,t)+1;y<t+7;y++)set(x,y,z,0);for(let y=tt+1;y<=t;y++)set(x,y,z,3);set(x,t,z,4)}
+  for(const c of CAMPS){if(townAt(c.x,c.z))continue;
+    // Level the entire camp footprint to its highest natural ground column before
+    // placing floors and props; using only the center height left hillside camps uneven.
+    let t=topY(c.x,c.z);for(let z=c.z-2;z<=c.z+2;z++)for(let x=c.x-2;x<=c.x+2;x++)t=Math.max(t,topY(x,z));
+    for(let z=c.z-2;z<=c.z+2;z++)for(let x=c.x-2;x<=c.x+2;x++){const tt=topY(x,z);for(let y=t+1;y<Y;y++)set(x,y,z,0);for(let y=tt+1;y<=t;y++)set(x,y,z,3);set(x,t,z,4)}
     fill(c.x+2,t+1,c.z,c.x+2,t+2,c.z,7);set(c.x+2,t+3,c.z,16);fill(c.x-2,t+1,c.z,c.x-2,t+3,c.z,c.f?24:23);c.y=t+1}
   for(const l of LANDMARKS){const x=Math.floor(l.x),z=Math.floor(l.z),t=topY(x,z);if(t<1)continue;fill(x,t+1,z,x,t+3,z,l.zn==='Sunscar Dunes'?10:3);set(x,t+4,z,16)}
   // crossroads waystones

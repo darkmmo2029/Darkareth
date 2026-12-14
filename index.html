@@ -900,7 +900,7 @@ void main(){vec3 t=vT,n=normalize(vN);
   else if(L>29.5&&L<30.5||L>34.5&&L<35.5){float j=sin(vW.x*.71+sin(vW.z*.53)*2.)*.7+sin(vW.z*.37)*.5,sn=L>34.5?smoothstep(.6,.8,n.y+j*.06):smoothstep(22.4,25.6,vW.y+j)*smoothstep(.58,.8,n.y);c=mix(tri(30.),tri(35.),sn);}
   else c=tri(L);}else c=texture(uTex,t);
 float nl=dot(n,uSun);
- vec3 V=normalize(uCam-vW),L=normalize(uSun),H=normalize(V+L);float specN=max(dot(n,H),0.),specV=max(dot(n,V),0.);float spec=(.075*pow(specN,32.)+.018*pow(specN,8.))*max(nl,0.)*shadowAt(vW,n,nl)*(1.-vL.y));vec3 lit=c.rgb*(hemiAt(n)*vL.x+uSunL*max(nl,0.)*shadowAt(vW,n,nl)*mix(1.,vL.x,.5));lit+=uSunL*spec;lit*=mix(.94,1.04,specV);vec3 col=mix(lit,c.rgb*(.85+.25*vL.x)*uEmis,vL.y);
+ vec3 V=normalize(uCam-vW),L=normalize(uSun),H=normalize(V+L);float specN=max(dot(n,H),0.),specV=max(dot(n,V),0.);float spec=(.075*pow(specN,32.)+.018*pow(specN,8.))*max(nl,0.)*shadowAt(vW,n,nl)*(1.-vL.y));vec3 lit=c.rgb*(hemiAt(n)*vL.x+uSunL*max(nl,0.)*shadowAt(vW,n,nl)*mix(1.,vL.x,.5));lit+=uSunL*spec;float rim=pow(1.-specV,3.)*(.025+.035*max(nl,0.));lit+=mix(uAmb,uSunL,.35)*rim*(1.-vL.y);lit*=mix(.94,1.04,specV);vec3 col=mix(lit,c.rgb*(.85+.25*vL.x)*uEmis,vL.y);
  o=vec4(mix(col,uFog,fogF(vD)),uAlpha);}`);
   PB=prog(`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 m0;layout(location=3)in vec4 m1;layout(location=4)in vec4 m2;layout(location=5)in vec4 m3;layout(location=6)in vec4 aC;layout(location=7)in float aE;

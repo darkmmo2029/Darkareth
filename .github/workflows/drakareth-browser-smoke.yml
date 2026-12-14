@@ -34,7 +34,7 @@ jobs:
         run: npm install --no-save --package-lock=false playwright pngjs
 
       - name: Install headless Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Serve the branch locally
         run: |

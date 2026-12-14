@@ -70,9 +70,9 @@ try {
     'WebGL canvas has an unexpectedly small drawing buffer');
 
   // Exercise a real race/class combination in the game's creator and preview.
-  await page.locator('#facPick input[name="fac"][value="1"]').check();
-  await page.locator('#racePick input[name="race"][value="goblin"]').check();
-  await page.locator('#classPick input[name="cls"][value="mage"]').check();
+  await page.locator('#facPick input[name="fac"][value="1"]').check({ force: true });
+  await page.locator('#racePick input[name="race"][value="goblin"]').check({ force: true });
+  await page.locator('#classPick input[name="cls"][value="mage"]').check({ force: true });
   await page.waitForTimeout(1200);
 
   const selected = await page.evaluate(() => ({

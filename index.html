@@ -1481,8 +1481,9 @@ function drawHero(h){MS.reset().t(h.x,smoothY(h.x,h.z,h.y),h.z).ry(Math.PI/2-h.a
   if(h.dead){MS.t(0,.2,0).rx(-Math.PI/2*Math.min(1,h.dead))}
   if(h.bear){drawBear(h);FLASH=0;return}if(h.cat){drawCat(h);FLASH=0;return}
   if(h.spin)MS.ry(h.spin*Math.PI*4);
-  if(h.ride){const fy=h.ride===2&&h.fly,sy=drawMountModel(h.ride===2&&!MOUNTS[h.mk]?'drake':h.mk,fy?1:h.move,fy?h.t*5:h.walk,h.t,{f:h.f||0,fly:fy});MS.t(0,sy,-.1)}
-  const R=RACES[h.race||(h.f?'orc':'human')]||RACES.human;MS.s(R.sw,R.sh,R.sw);
+  const R=RACES[h.race||(h.f?'orc':'human')]||RACES.human;
+  if(h.ride){const fy=h.ride===2&&h.fly,mk=h.ride===2&&!MOUNTS[h.mk]?'drake':h.mk,k=mountScale(R,mk,h.f||0);MS.s(k,k,k);const sy=drawMountModel(mk,fy?1:h.move,fy?h.t*5:h.walk,h.t,{f:h.f||0,fly:fy});MS.s(1/k,1/k,1/k);MS.t(0,sy*k,-.1*k)}
+  MS.s(R.sw,R.sh,R.sw);
   humanoid(heroOpts(h));
   if(h.wall||h.stone){MS.reset().t(h.x,h.y+1,h.z);box(0,0,0,1.3,2.1,1.3,col(h.stone?'#a8a8a0':FAC[h.f||0].trim),.6,.18)}
   if(h.meld){MS.reset().t(h.x,h.y+1,h.z);box(0,0,0,1.1,2,1.1,col('#4a3a8a'),.5,.25)}
@@ -2266,6 +2267,9 @@ function mcol(c){if(!MGH)return C(c);const v=col(c),l=v[0]*.3+v[1]*.55+v[2]*.15,
 function mbx(x,y,z,w,h,d,c,e,a){if(MGH)box(x,y,z,w,h,d,mcol(c),.5+(e||0)*.3,.5);else box(x,y,z,w,h,d,C(c),e||0,a)}
 function mbA(x,y,z,w,h,d,c,e){if(MGH)box(x,y,z,w,h,d,[.25,.42,1],.7,.72);else box(x,y,z,w,h,d,C(c),e||0)}
 function mountDef(k,f){return MOUNTS[k]||(k==='drake'?{mdl:'dragon'}:f===1?MOUNTS.greywolf:MOUNTS.brownhorse)}
+// mounts grow or shrink with the rider so every race fits its saddle
+const MBASE={horse:1.08,wolf:1.28,gryphon:1.05,wyvern:1.02,dragon:1,bird:1.06,yeti:.95,scarab:1.05};
+function mountScale(R,k,f){const M=mountDef(k,f),mdl=M.mdl||(M.sh===1?'wolf':M.sh===2?'dragon':'horse'),body=Math.max(R.sh,R.sw*.92);return(MBASE[mdl]||1)*Math.max(.8,Math.min(1.5,.25+body*.75))}
 const MSEAT={horse:.68,wolf:.76,gryphon:.8,wyvern:.82,dragon:.88,bird:.74,yeti:1.3,scarab:.78};
 function drawMountModel(k,mv,ph,t,o){o=o||{};const M=mountDef(k,o.f),mdl=M.mdl||(M.sh===1?'wolf':M.sh===2?'dragon':'horse');MGH=M.ghost?1:0;
   const fac=o.wild?null:FAC[o.f||0].main;

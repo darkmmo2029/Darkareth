@@ -1367,7 +1367,7 @@ function beardDraw(o,sk){const b=heroBeard(o);if(!b)return;const hc=C(o.hc||'#4a
   else if(b===4){blob(0,.06,.22,.12,.15,.08,hc,.85);must(.14)}
   else if(b===5){box(0,.19,.262,.2,.04,.03,hc);for(const q of[-1,1])box(q*.1,.15,.262,.04,.08,.03,hc)}}
 // Warcraft-style race silhouettes: head proportions stay matched to the helmet and face details.
-const RACEHEAD={human:[1,1,1],dwarf:[1.06,.98,1.03],nelf:[.94,1.07,.94],orc:[1.08,1.02,1.06],undead:[.92,1.05,.94]};
+const RACEHEAD={human:[1,1,1],dwarf:[1.06,.98,1.03],nelf:[.94,1.07,.94],orc:[1.08,1.02,1.06],undead:[.92,1.05,.94],lumari:[1.0,1.08,.96],ogre:[1,1,1],emberelf:[.94,1.08,.94],worgaen:[1.04,1,1.06],goblin:[.86,1.02,.9],hornkin:[1.08,1.05,1]};
 const raceMus=o=>{const r=o.race||'human',m=r==='ogre'?1.25:r==='hornkin'?1.3:r==='orc'||r==='worgaen'?1.18:r==='dwarf'?1.1:r==='goblin'?.9:r==='undead'?.78:r==='nelf'||r==='emberelf'?.92:1;return m*(o.g===1&&r!=='ogre'?.9:1)};
 // generic humanoid, MS at feet facing +Z
 let LEGL=1;const HEADS=.93;
@@ -1434,6 +1434,8 @@ function humanoid0(o){
   else if(race==='nelf'){for(const q of[-1,1]){blob(q*.18,.18,.18,.14,.065,.035,skinHi,.9);blob(q*.16,.36,.185,.12,.035,.025,skinLo,.8)}box(0,.49,.205,.035,.075,.018,C('#c7b4ee'),.35)}
   else if(race==='orc'){for(const q of[-1,1]){blob(q*.18,.17,.18,.16,.105,.055,skinLo,.9);blob(q*.16,.39,.19,.16,.09,.075,skinLo,.88)}blob(0,.22,.245,.19,.15,.085,skinHi,.85);blob(0,.075,.19,.3,.09,.045,skinLo,.85)}
   else if(race==='undead'){for(const q of[-1,1]){blob(q*.105,.3,.213,.12,.105,.04,skinLo,.9);blob(q*.19,.14,.17,.12,.06,.035,C('#c4c2ad'),.86)}box(0,.19,.254,.085,.13,.025,C('#d8d2bc'),.15);for(const q of[-1,1])box(q*.16,.06,.22,.04,.09,.018,C('#c9c5b5'),.2)}
+  else if(race==='lumari'){for(const q of[-1,1]){box(q*.19,.34,.225,.035,.13,.022,C('#78dfff'),.55);blob(q*.18,.16,.205,.08,.045,.02,C('#d7e8ff'),.9,.25)}box(0,.48,.22,.045,.08,.02,C('#a5f0ff'),.65);blob(0,.48,.245,.025,.025,.012,C('#fff4cf'),.8,.7)}
+  else if(race==='emberelf'){for(const q of[-1,1]){box(q*.19,.34,.225,.035,.14,.018,C('#d78b48'),.35);blob(q*.18,.17,.205,.08,.04,.02,C('#f5d5ad'),.9)}box(0,.48,.22,.04,.085,.018,C('#ff9b42'),.6);box(0,.49,.238,.018,.045,.01,C('#ffe2a0'),.8)}
   const eyeC=o.reaper?'#ff2a1a':hk?'#2a1a10':wor?'#ffcf3a':gob?'#ffb21e':race==='nelf'?'#dff4ff':race==='emberelf'?'#7aff6a':race==='lumari'?'#cfe8ff':und?'#ffd23a':o.eyes||'#141414',eyeE=o.reaper?1:wor?.85:gob?.55:race==='nelf'||race==='emberelf'||race==='lumari'||und||o.eyesE?.9:0;
   blob(-.1,.3,.225,.085,.075,.05,C(eyeC),.9,eyeE);blob(.1,.3,.225,.085,.075,.05,C(eyeC),.9,eyeE);if(!eyeE){blob(-.1,.3,.238,.035,.04,.03,C('#ffffff'),.9,.5);blob(.1,.3,.238,.035,.04,.03,C('#ffffff'),.9,.5)}
   if(orc&&!ogre){const tl=fem?.08:.13;for(const q of[-1,1]){MS.push().t(q*.13,.1,.22).rz(q*.12);blob(0,tl*.5,0,.06,tl,.05,C('#efe6cc'),.7);MS.pop()}}
@@ -1727,7 +1729,7 @@ function gearLeg(o,s,lw,part,fw=.28){const G=o.gear,lq=G.q[5],fq=G.q[6];
 let HD=0,PORTF=0;
 const ORN=()=>PORTF||HD<34;
 function ornShoulders(o,tw){const G=o.gear;let m,q,P,ps;try{
-  if(G){q=G.q[2];if(q<2)return;m=G.m;P=gPal(m,q);ps=(m==='plate'?LOOK.shoulder:m==='mail'?LOOK.shoulder*.92:LOOK.shoulder*.82)*raceMus(o)*(o.g===1?.92:1)}
+  if(G){q=G.q[2];if(q<2)return;m=G.m;P=gPal(m,q);ps=(m==='plate'?LOOK.shoulder:m==='mail'?LOOK.shoulder*.92:LOOK.shoulder*.82)*raceMus(o)}
   else if(o.pauld){m='plate';q=2;const pc=o.pauld;P={p:C(pc),d:C(mixHex(pc,'#000000',.38)),l:C(mixHex(pc,'#ffffff',.3)),t:C(o.paTrim||'#ffd23a'),te:Math.max(o.paE||0,.3)};ps=(o.paSize||1)*LOOK.shoulder*.85}
   else return}finally{}
   P.te*=.6;
@@ -1767,7 +1769,7 @@ function gearChest(o,tw){const G=o.gear,q=G.q[3];if(q<0)return;const P=gPal(G.m,
   else{box(0,.36,0,tw+.02,.72,.34,P.p);box(0,.3,.175,.16,.66,.012,P.t,P.te);box(0,.06,0,tw+.06,.1,.37,P.d);if(q>=2){box(-tw/2+.02,.36,.172,.03,.7,.01,P.t,P.te);box(tw/2-.02,.36,.172,.03,.7,.01,P.t,P.te)}if(P.gem)box(0,.52,.185,.12,.12,.01,P.t,1)}}
 // ---- shoulders (torso transform) ----
 function gearShoulders(o,tw){const G=o.gear,q=G.q[2];if(q<0)return;const P=gPal(G.m,q),v=G.v[2],t=o.t||0;
-  const ps=(G.m==='plate'?LOOK.shoulder:G.m==='mail'?LOOK.shoulder*.92:LOOK.shoulder*.82)*raceMus(o)*(o.g===1?.92:1);
+  const ps=(G.m==='plate'?LOOK.shoulder:G.m==='mail'?LOOK.shoulder*.92:LOOK.shoulder*.82)*raceMus(o);
   for(const s of[-1,1]){const x=s*(tw/2+.07);MS.push().t(x,.66,0).s(ps,ps,ps).t(-x+s*.05*ps,-.66,0);
     if(G.m==='plate'){box(x,.75,0,.36,.15,.44,P.p);box(x+s*.02,.65,0,.32,.09,.4,P.d);box(x,.83,0,.3,.04,.4,P.t,P.te);for(const z of[-.12,0,.12])box(x+s*.18,.72,z,.02,.03,.03,P.l);
       if(q>=3){if(G.f===1||v===2)for(const z of[-.1,.1]){MS.push().t(x+s*.08,.86,z).rz(-s*.5);box(0,.1,0,.06,.24,.06,C('#e8dcc0'));MS.pop()}else{MS.push().t(x,.86,0).rz(-s*.25);box(0,.08,0,.04,.16,.4,P.l);box(0,.17,0,.04,.04,.36,P.t,P.te);MS.pop()}}
@@ -1782,7 +1784,12 @@ function gearHelm(o){const G=o.gear,q=G.q[1];if(q<0)return false;const P=gPal(G.
     box(0,.03,0,.6,.04,.6,P.t,P.te);
     if(v===2||q>=5)for(let k=0;k<5;k++){const a=k/5*Math.PI*2;box(Math.cos(a)*.22,.66,Math.sin(a)*.22,.06,.14,.06,P.t,P.te)}
     if(q>=2&&v!==2)box(0,.7,-.04,.08,.2,.42,P.t,P.te);
-    if(q>=3){if(G.f===1)for(const s of[-1,1]){MS.push().t(s*.3,.45,0).rz(-s*.6);box(0,.14,0,.09,.3,.09,C('#efe6cc'));box(0,.32,0,.06,.14,.06,C('#efe6cc'));MS.pop()}else for(const s of[-1,1]){MS.push().t(s*.3,.42,-.05).rz(-s*.35).ry(s*.3);box(0,.16,0,.03,.34,.24,P.l);box(0,.32,-.04,.03,.08,.2,P.t,P.te);MS.pop()}}
+    if(q>=3){const race=o.race||'human';
+      if(race==='orc'||race==='ogre'){for(const s of[-1,1]){MS.push().t(s*.3,.45,0).rz(-s*.6);box(0,.14,0,.09,.3,.09,C('#efe6cc'));box(0,.32,0,.06,.14,.06,C('#efe6cc'));MS.pop()}}
+      else if(race==='undead'){for(const s of[-1,1]){MS.push().t(s*.29,.43,-.06).rz(-s*.48);box(0,.12,0,.07,.24,.07,C('#b9b6a8'));box(0,.26,0,.045,.11,.045,C('#e8dfcf'));MS.pop()}box(0,.76,-.07,.08,.13,.12,C('#e8dfcf'))}
+      else if(race==='nelf'||race==='emberelf'||race==='lumari'||race==='hornkin'||race==='worgaen'){for(const s of[-1,1]){MS.push().t(s*.3,.42,-.05).rz(-s*.48).ry(s*.2);box(0,.14,0,.05,.28,.12,P.l);box(0,.27,.02,.035,.14,.08,P.t,P.te);MS.pop()}}
+      else if(race==='dwarf'){box(0,.79,-.02,.28,.07,.42,P.l);box(0,.86,-.02,.09,.12,.32,P.t,P.te);for(const s of[-1,1])box(s*.22,.77,.19,.035,.035,.025,P.t,P.te)}
+      else{for(const s of[-1,1]){MS.push().t(s*.3,.42,-.05).rz(-s*.35).ry(s*.3);box(0,.16,0,.03,.34,.24,P.l);box(0,.32,-.04,.03,.08,.2,P.t,P.te);MS.pop()}}}
     return true}
   if(G.m==='mail'){box(0,.4,0,.56,.24,.56,P.p);for(const s of[-1,1])box(s*.27,.2,0,.06,.4,.56,P.p);box(0,.2,-.27,.56,.4,.06,P.p);box(0,0,0,.6,.08,.6,P.p);
     box(0,.47,.28,.58,.06,.03,P.t,P.te);if(v===1)box(0,.3,.29,.06,.22,.03,P.l);if(q>=3)box(0,.47,.3,.08,.08,.02,P.t,1);

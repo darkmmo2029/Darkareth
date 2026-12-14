@@ -1403,6 +1403,9 @@ function humanoid0(o){
   if(o.cape){MS.push().t(0,.68,-.17).rx(.1+mv*.4+Math.sin(t*3)*.04);box(0,-.43,-.02,tw*.92,.88,.04,C(o.cape));MS.pop()}
   if(!(o.gear&&o.gear.q[2]>=0)&&!o.pauld)for(const q of[-1,1])blob(q*(tw/2+.06),.64,0,(fem?.21:.27)*mus,.22,(fem?.23:.28)*mus,o.bare?sk:C(o.arm||o.body),.9);
   if(o.gear)gearShoulders(o,tw);else if(o.pauld){const z=(o.paSize||1)*LOOK.shoulder*.85;for(const s of[-1,1]){box(s*(tw/2+.05),.7,0,.28*z,.16*z,.38*z,C(o.pauld),o.paE||0);if(o.paTrim)box(s*(tw/2+.05),.62,0,.3*z,.04,.4*z,C(o.paTrim),.3);if(orc||o.spikes)box(s*(tw/2+.1),.84,0,.06,.18*z,.06,C(o.reaper?'#9ad8ff':'#e8dcc0'),o.reaper?.5:0)}}
+  // Subtle enchanted-gear glints: visual-only, tier-gated and low clutter.
+  if(o.gear&&o.gear.q.some((v,i)=>i>0&&v>=3)){const ec=o.reaper?'#9ad8ff':o.k==='mage'||o.k==='cleric'?'#8fe8ff':o.k==='warlock'||o.k==='necro'?'#c77aff':o.emb||'#ffd36a',ep=.35+.35*(.5+.5*Math.sin(t*5));
+    MS.push().t(0,.68,0);for(const side of[-1,1]){const x=side*(tw*.58),a=t*2.2+side*1.4;box(x+Math.cos(a)*.12,.12+Math.sin(a)*.08,.2,.035,.06,.035,C(ec),.7,ep);box(x,.24,.04,.025,.04,.025,C(ec),.5,ep*.65)}MS.pop()}
   if(ORN())ornShoulders(o,tw);
   if(hk){MS.push().t(0,.06,-.2).rx(.35+Math.sin(t*2)*.1+mv*.2).rz(Math.sin(t*1.5)*.18);box(0,-.3,0,.06,.6,.06,sk);blob(0,-.64,0,.13,.18,.13,C(o.hc||'#3a2a1a'),.9);MS.pop()}
   if(wor){MS.push().t(0,.04,-.17).rx(.75+Math.sin(t*2.4)*.12+mv*.35).rz(Math.sin(t*1.7)*.15);blob(0,-.22,0,.13,.46,.13,C(o.hc||'#4a3a2a'),.85);blob(0,-.46,0,.09,.14,.09,C(mixHex(o.hc||'#4a3a2a','#ffffff',.25)),.85);MS.pop()}

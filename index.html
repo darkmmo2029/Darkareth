@@ -1511,6 +1511,22 @@ function heroOpts(h){const f=FAC[h.f||0],k=h.k||'warrior',K=CLASSES[k]||CLASSES.
   if(h.gt){o.held=h.gt==='mine'?'pick':h.gt==='skin'?'knife':'sickle';o.shield=null;o.idleArm=0}else if(h.eat){o.held='drumstick';o.shield=null}
   if(race==='ogre'&&!(o.gear&&o.gear.q[3]>=1)&&!o.robe){o.bare=1;o.body=o.skin;o.arm=o.skin;o.loin=1;if(o.gear){o.gear={...o.gear,q:o.gear.q.slice()};o.gear.q[3]=-1}}
   return o}
+// Browser preview/test hook belongs in the game script scope so it can read RACES and heroOpts.
+// It is intentionally read-only and does not alter gameplay or the renderer.
+if(typeof window!=='undefined')window.__DRAKARETH_PREVIEW_TEST__=Object.freeze({
+  races:Object.freeze(Object.keys(RACES)),
+  classes:Object.freeze(Object.keys(CLASSES)),
+  buildHeroOptions(h){return heroOpts({...h})},
+  runRaceMatrix(){
+    const results=[];
+    for(const race of Object.keys(RACES))for(const cls of RACES[race].cls){
+      const opts=heroOpts({race,cls,k:cls,f:RACES[race].f,g:0,sk:RACES[race].sk[0],wq:2,aq:3,gv:'2233223',gs:'1234567'});
+      const finite=Object.values(opts).every(v=>typeof v!=='number'||Number.isFinite(v));
+      results.push({race,cls,ok:finite&&opts.race===race&&opts.k===cls&&!!opts.gear&&opts.gear.q.length===7&&!!opts.held,held:opts.held||null,armor:opts.body||null,head:opts.hat||null,shoulders:opts.pauld||null});
+    }
+    return {total:results.length,passed:results.filter(x=>x.ok).length,failed:results.filter(x=>!x.ok),results};
+  }
+});
 function mixHex(a,b,t){const A=col(a),B=col(b);return'#'+[0,1,2].map(i=>Math.round((A[i]+(B[i]-A[i])*t)*255).toString(16).padStart(2,'0')).join('')}
 function drawCat(h){const R=h.race==='hornkin'?['#7a5a3a','#3a2614']:h.race==='worgaen'?['#3a3436','#1a1618']:h.race==='nelf'?['#5a4a7a','#2a2240']:['#c8a060','#7a5a30'],fur=C(R[0]),dk=C(R[1]),mv=h.move,ph=h.walk,a=h.atk>0?Math.sin((1-h.atk)*Math.PI):0;
   MS.t(0,0,a*.5);box(0,.72,0,.62,.55,1.45,fur);box(0,.98,-.1,.5,.06,1.1,dk);

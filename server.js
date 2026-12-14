@@ -68,6 +68,22 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  // app files: icon, app info and the small app helper
+  const STATIC = { '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'text/javascript', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png', '/apple-touch-icon.png': 'image/png', '/favicon.ico': 'image/png' };
+  if (req.method === 'GET' && STATIC[url]) {
+    const file = path.join(__dirname, url === '/favicon.ico' ? 'icon-192.png' : url.slice(1));
+    fs.readFile(file, (err, buf) => {
+      if (err) { res.writeHead(404); res.end('Not found'); return; }
+      res.writeHead(200, { 'content-type': STATIC[url], 'cache-control': url === '/sw.js' || url === '/manifest.webmanifest' ? 'no-cache' : 'public, max-age=86400' });
+      res.end(buf);
+    });
+    return;
+  }
+  // version check: changes whenever a new index.html is deployed, so open games can offer "update ready"
+  if (url === '/version') {
+    fs.stat(INDEX, (err, st) => { res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' }); res.end(err ? '0' : String(Math.round(st.mtimeMs)) + '-' + st.size); });
+    return;
+  }
   res.writeHead(404, { 'content-type': 'text/plain' }); res.end('Not found');
 });
 

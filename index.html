@@ -391,11 +391,11 @@ const MS={m:new Float32Array(16),st:[],sp:0,
   rz(a){if(!a)return this;const m=this.m,c=Math.cos(a),s=Math.sin(a);for(let i=0;i<4;i++){const p=m[i],q=m[4+i];m[i]=p*c+q*s;m[4+i]=q*c-p*s}return this},
   s(x,y,z){const m=this.m;for(let i=0;i<4;i++){m[i]*=x;m[4+i]*=y;m[8+i]*=z}return this}};
 
-// ---------- textures (32x32 layers) ----------
-const TS=32;
+// ---------- textures (64x64 layers) ----------
+const TS=64;
 function tvn(x,y,s,cell){const P=TS/cell,fx=x/cell,fy=y/cell,xi=Math.floor(fx),yi=Math.floor(fy);let u=fx-xi,v=fy-yi;u=u*u*(3-2*u);v=v*v*(3-2*v);const h=(a,b)=>hash2(((a%P)+P)%P,((b%P)+P)%P,s);const a=h(xi,yi),b=h(xi+1,yi),c=h(xi,yi+1),d=h(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
 const stoneC=(x,y,h)=>{const n=tvn(x,y,1,8)*.6+tvn(x,y,2,4)*.4;let v=92+n*70+h*14;if(tvn(x,y,3,16)>.7&&h>.55)v-=26;return[v,v,v+8]};
-const brickC=(x,y,h,base,mort,s)=>{const row=y>>3,off=(row&1)*8,bx=(x+off)&31;if((y&7)===7||(bx&15)===15)return mort;const id=hash2(((x+off)>>4)&1,row&3,s),v=h*18;return[base[0]+id*36+v,base[1]+id*14+v*.6,base[2]+id*16+v*.5]};
+const brickC=(x,y,h,base,mort,s)=>{const row=y>>3,off=(row&1)*8,bx=(x+off)&63;if((y&7)===7||(bx&15)===15)return mort;const id=hash2(((x+off)>>4)&1,row&3,s),v=h*18;return[base[0]+id*36+v,base[1]+id*14+v*.6,base[2]+id*16+v*.5]};
 const grassC=(x,y,h)=>{const n=tvn(x,y,20,8),b=h>.9?24:h<.08?-14:0;return[70+n*30+b*.5,136+n*38+b,48+n*16]};
 const dirtC=(x,y,h)=>{const n=tvn(x,y,14,8);return[116+n*40+h*10,82+n*26+h*8,54+n*16]};
 const TEXGEN=[
@@ -403,11 +403,11 @@ const TEXGEN=[
   (x,y,h)=>y<5+hash2(x,0,40)*4?grassC(x,y,h):dirtC(x,y,h),                    //1 grass side
   dirtC,                                                                       //2 dirt
   stoneC,                                                                      //3 stone
-  (x,y,h)=>{let d1=9,d2=9,id=0;for(let cy=-1;cy<=4;cy++)for(let cx=-1;cx<=4;cx++){const wx=(cx+4)%4,wy=(cy+4)%4,px=cx*8+2+hash2(wx,wy,23)*4,py=cy*8+2+hash2(wx,wy,24)*4,d=Math.hypot(x-px,y-py);if(d<d1){d2=d1;d1=d;id=hash2(wx,wy,25)}else if(d<d2)d2=d}if(d2-d1<1.3)return[66,64,60];return[132+id*34+h*10,128+id*30+h*10,120+id*24+h*8]}, //4 cobble
+  (x,y,h)=>{let d1=9,d2=9,id=0;for(let cy=-1;cy<=8;cy++)for(let cx=-1;cx<=8;cx++){const wx=(cx+8)%8,wy=(cy+8)%8,px=cx*8+2+hash2(wx,wy,23)*4,py=cy*8+2+hash2(wx,wy,24)*4,d=Math.hypot(x-px,y-py);if(d<d1){d2=d1;d1=d;id=hash2(wx,wy,25)}else if(d<d2)d2=d}if(d2-d1<1.3)return[66,64,60];return[132+id*34+h*10,128+id*30+h*10,120+id*24+h*8]}, //4 cobble
   (x,y,h)=>brickC(x,y,h,[134,60,44],[180,170,152],4),                         //5 brick
   (x,y,h)=>{const row=y>>3,seam=(y&7)===7||((x+row*11)&31)===0;if(seam)return[80,54,30];const g=Math.sin((x+hash2(row,0,5)*30)*.5+y*.3)*7,v=hash2(row,1,6)*24;return[160+v+g+h*8,112+v*.7+g,64+v*.4+g*.5]}, //6 planks
   (x,y,h)=>{const s=Math.sin(x*1.3+tvn(x,y,41,8)*4)*12;return[96+s+h*10,70+s*.7+h*6,42+s*.4]},  //7 log side
-  (x,y,h)=>{const d=Math.hypot(x-15.5,y-15.5),r=Math.sin(d*1.4)*10;return d>14?[90,64,38]:[170+r+h*8,130+r,80+r*.6]}, //8 log top
+  (x,y,h)=>{const d=Math.hypot(x-31.5,y-31.5),r=Math.sin(d*1.4)*10;return d>28?[90,64,38]:[170+r+h*8,130+r,80+r*.6]}, //8 log top
   (x,y,h,h2)=>{const n=tvn(x,y,7,8),d=h2<.25?-44:h2>.86?26:0;return[44+n*26+d*.6,112+n*44+d,36+n*18+d*.4]}, //9 leaves
   (x,y,h)=>{const r=Math.sin((x+y*.35)*.42+tvn(x,y,22,16)*5)*8;return[224+r+h*8,200+r+h*8,142+r*.6]}, //10 sand
   (x,y,h)=>{const b=Math.sin(y*.6+tvn(x,y,8,8)*3)*10,v=h*14;return[212+b+v,180+b+v,118+b*.6+v]}, //11 sandstone
@@ -416,15 +416,15 @@ const TEXGEN=[
   (x,y,h)=>{const g=tvn(x,y,10,4);if(g>.66){const e=g>.72?1:.7;return[(96+h*50)*e,(214+h*30)*e,236*e]}const s=stoneC(x,y,h);return[s[0]*.8,s[1]*.82,s[2]*.95]}, //14 crystal
   (x,y,h)=>{if(h>.94)return[58,104,58];return brickC(x,y,h,[62,52,74],[26,24,32],12)}, //15 dark brick
   (x,y,h)=>{const n=tvn(x,y,13,8);if(Math.abs(n-.5)<.035)return[46,128,126];return[22+h*16,28+h*14,32+h*18]}, //16 bedrock
-  (x,y,h)=>{if(x<3||y<3||x>28||y>28||x===15||x===16||y===15||y===16)return[72+h*10,48,28];const d=Math.hypot(x-15.5,y-15.5)/16;return[255,236-d*70,150-d*110+h*20]}, //17 glowlamp
+  (x,y,h)=>{if(x<6||y<6||x>57||y>57||x===31||x===32||y===31||y===32)return[72+h*10,48,28];const d=Math.hypot(x-31.5,y-31.5)/32;return[255,236-d*70,150-d*110+h*20]}, //17 glowlamp
   (x,y,h)=>{const n=tvn(x,y,27,8),p=tvn(x,y,28,16)>.62?-22:0;return[88+n*28+p,74+n*22+p,46+n*14+p*.5]}, //18 mud
   (x,y,h)=>{const n=tvn(x,y,43,8);return[232+n*18+h*5,238+n*14+h*5,246]}, //19 snow
   (x,y,h)=>y<6+hash2(x,0,44)*3?[236,240,248]:stoneC(x,y,h), //20 snow side
   (x,y,h)=>{const row=y>>2,off=(row&1)*4,lx=(x+off)&7,t=lx===0||(y&3)===3,rnd=Math.abs(lx-3.5)>3&&(y&3)===2;return t||rnd?[30,40,62]:[64+h*22-((y&3)*7),88+h*22-((y&3)*7),132+h*24-((y&3)*6)]}, //21 roof (blue slate)
   (x,y,h)=>{const st=(x%8===0&&y%4<2)||(y%11===0&&x%4<2);const n=tvn(x,y,45,8);return st?[230,210,170]:[136+n*30,94+n*20,58+n*12]}, //22 hide
   (x,y,h)=>{const n=tvn(x,y,46,8),b=h>.9?16:0;return[64+n*24,92+n*30+b,48+n*12]}, //23 marsh top
-  (x,y,h)=>{const sun=Math.hypot(x-15.5,y-14)<6||(Math.abs(x-15.5)<1&&y>4&&y<24)||(Math.abs(y-14)<1&&x>5&&x<26);if(x<2||x>29)return[200,170,70];return sun?[236,196,70]:[40+h*12,82+h*10,170+h*14]}, //24 blue banner
-  (x,y,h)=>{const ax=Math.abs((x-15.5)-(y-15.5))<2||Math.abs((x-15.5)+(y-15.5))<2;if(x<2||x>29)return[40,30,28];return ax&&Math.hypot(x-15.5,y-15.5)<11?[30,24,22]:[150+h*16,30,26]}, //25 red banner
+  (x,y,h)=>{const sun=Math.hypot(x-31.5,y-28)<12||(Math.abs(x-31.5)<2&&y>8&&y<48)||(Math.abs(y-28)<2&&x>10&&x<52);if(x<4||x>59)return[200,170,70];return sun?[236,196,70]:[40+h*12,82+h*10,170+h*14]}, //24 blue banner
+  (x,y,h)=>{const ax=Math.abs((x-31.5)-(y-31.5))<4||Math.abs((x-31.5)+(y-31.5))<4;if(x<4||x>59)return[40,30,28];return ax&&Math.hypot(x-31.5,y-31.5)<22?[30,24,22]:[150+h*16,30,26]}, //25 red banner
   (x,y,h)=>{const n=tvn(x,y,29,8),s=Math.sin(x*.4+tvn(x,y,30,16)*6)>.86?30:0;return[46+n*24+s*.5,102+n*30+s,160+n*30+s]}, //26 water
   (x,y,h)=>{const n=tvn(x,y,47,8),c=tvn(x,y,48,4);const crust=c>.62;return crust?[70+n*30,30,20]:[255,110+n*110,20+n*30]}, //27 lava
   ...[[84,148,60,18],[122,88,58,12],[136,136,142,12],[224,202,150,10],[204,172,108,10],[176,92,60,14],[90,80,54,10],[234,240,250,6],[70,98,52,14],[146,122,92,10]].map(([r,g,b,a],i)=>(x,y,h)=>{const n=tvn(x,y,60+i,16)-.5,m=tvn(x,y,70+i,8)-.5,f=tvn(x,y,80+i,4)-.5;let k=(n*.65+m*.25+f*.2)*a*2,c=[r+k,g+k*(i===0?1.3:1),b+k*.8];

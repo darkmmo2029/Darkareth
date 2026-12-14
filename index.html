@@ -1447,6 +1447,9 @@ function humanoid0(o){
     if(s===1)o._arx=rx;
     MS.rx(rx).rz(rz);{const A=o.bare?sk:C(o.arm||o.body),m2=(und?.75:mus)*(fem?.84:1);blob(0,-.17,0,.24*m2,.4,.25*m2,A,.86);blob(0,-.44,.01,.2*m2,.36,.21*m2,o.bare?sk:A,.86)}MS.push().t(0,-.52,0).s(LOOK.hand,LOOK.hand,LOOK.hand).t(0,.52,0);if(!(o.gear&&gearArm(o,s,sk))){if(o.gloves){box(0,-.6,0,.24,.18,.26,C(o.gloves));if(o.gloveTrim)box(0,-.5,0,.26,.04,.28,C(o.gloveTrim),.25)}else{blob(0,-.64,0,(fem?.15:.17)*mus,.17,(fem?.16:.19)*mus,sk,.88);blob(.07,-.6,.07,.06,.1,.06,sk,.8);if(wor)for(let k=0;k<3;k++)box(-.05+k*.05,-.76,.05,.025,.09,.025,C('#efe6cc'))}}MS.pop();
     if(s===1&&o.held){MS.push().t(0,-.62,0).s(1.12,1.12,1.12);held(o.held,o.wq||0,o);MS.pop()}
+    // Warcraft-style spell focus: bright core and orbiting sparks while casting.
+    if(s===1&&o.cast>0){const fc=o.k==='mage'||o.k==='cleric'?'#8fe8ff':o.k==='warlock'||o.k==='necro'||o.k==='reaper'?'#c77aff':o.k==='shaman'?'#7affb0':'#ffd36a',pulse=.7+Math.sin((o.t||0)*12)*.3,spin=(o.t||0)*4;
+      MS.push().t(0,-.57,.12);blob(0,0,0,.13,.13,.13,C(fc),.45,pulse);for(let z=0;z<3;z++){const a=spin+z*2.094,r=.22+Math.sin((o.t||0)*7+z)*.035;box(Math.cos(a)*r,Math.sin(a)*r,.02,.045,.045,.045,C(fc),.7)}MS.pop()}
     if(s===-1&&o.shield){box(-.14,-.36,.04,.06,.62,.52,C(o.shield));box(-.17,-.36,.04,.02,.2,.2,C(o.emb||'#d9b23a'),.2)}
     MS.pop()}
   MS.pop()}

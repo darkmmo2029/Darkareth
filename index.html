@@ -1112,7 +1112,7 @@ function computeEnv(phO){const ph=phO!==undefined?phO:(dayT%DAYLEN)/DAYLEN,th=ph
   const sl=Math.hypot(Math.cos(th),Math.sin(th)+.05,.35);ENV.sun=[Math.cos(th)/sl,(Math.sin(th)+.05)/sl,.35/sl];
   ENV.sunCol=mix3([1,.55,.3],[1,.95,.82],clamp(sy*2,0,1));
   ENV.lightDir=day>.15?ENV.sun:[-ENV.sun[0],-ENV.sun[1],-ENV.sun[2]];
-  const far=lerp(78,130,day)*zoneFk*GFXV*(1-.12*BOOSTL);ENV.fogR=[far*.4,far]}
+  const far=lerp(78,130,day)*zoneFk*GFXV*(1-.1*BOOSTL);ENV.fogR=[far*.4,far]}
 // lighting presets (a local look; the real day/night clock keeps running underneath)
 const LPRE={day:{n:'Day',ph:.16,top:[.3,.55,.92],hor:[.72,.84,.96],sunCol:[1,.96,.86],sunL:[1.02,.97,.86],amb:[.42,.52,.7],gnd:[.36,.31,.24],exp:.78,bloom:.3,far:142,dusk:0},
   golden:{n:'Golden Hour',ph:.468,top:[.3,.36,.64],hor:[1,.7,.48],sunCol:[1,.62,.34],sunL:[1.32,.82,.46],amb:[.4,.38,.52],gnd:[.46,.31,.2],exp:.8,bloom:.55,far:128,dusk:.85},
@@ -2988,7 +2988,7 @@ function updProjs(dt){for(const p of projs){p.life-=dt;
   projs=projs.filter(p=>p.life>0)}
 function boom(p,hitE){p.life=0;impactSfx(p.kind,[p.x,p.y,p.z]);puff(p.x,p.y,p.z,PROJC[p.kind],p.kind==='fire'||p.kind==='dfire'?22:10,p.kind==='fire'?4:2.5,.5);
   if(p.kind==='fire'&&p.from==='p')for(const e of enemies())if(e!==hitE&&Math.hypot(e.x-p.x,e.z-p.z)<2.6)hitEnemy(e,p.dmg*.5)}
-function updParts(dt){for(const q of parts){q.life-=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt}{const pm=Math.round(GFXPM*(1-.3*BOOSTL));if(parts.length>pm)parts.splice(0,parts.length-pm)}parts=parts.filter(q=>q.life>0)}
+function updParts(dt){for(const q of parts){q.life-=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt}{const pm=Math.round(GFXPM*(1-.25*BOOSTL));if(parts.length>pm)parts.splice(0,parts.length-pm)}parts=parts.filter(q=>q.life>0)}
 // ================= friendly targets + healing others =================
 let foe=null,oorT=0;
 const RNG={melee:2.6,spell:20,ranged:24,heal:25};
@@ -4653,18 +4653,18 @@ const GFXP={pc:{n:'PC',rs:1,vd:1,pm:1500,grass:1,sh:1,bl:1,d:'Full detail: longe
   phone:{n:'Phone',rs:.7,vd:.62,pm:400,grass:0,sh:0,bl:0,d:'Lightest: lower resolution, shorter view distance, no shadows, glow or grass. Saves battery.'}};
 function detectDev(){const ua=navigator.userAgent||'';if(/Xbox|PlayStation|Nintendo/i.test(ua))return'console';if(/Mobi|Android|iPhone|iPad/i.test(ua)||(navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<820))return'phone';return'pc'}
 const gfxKey=()=>SET.gfx&&GFXP[SET.gfx]?SET.gfx:detectDev(),gfxP=()=>GFXP[gfxKey()];
-function applyGfx(doResize){const p=gfxP();GFXV=p.vd;GFXPM=p.pm;GFXG=p.grass;FPSCAP=SET.fpsCap||0;RSMAX=p.rs;if(SET.boost===false){BOOSTL=0;RS=RSMAX}else RS=Math.min(RS,RSMAX);if(doResize)try{resize()}catch(e){}}
+function applyGfx(doResize){const p=gfxP();GFXV=p.vd;GFXPM=p.pm;GFXG=p.grass;FPSCAP=SET.fpsCap||0;RSMAX=p.rs;RS=RSMAX;if(SET.boost===false)BOOSTL=0;if(doResize)try{resize()}catch(e){}}
 function setGfx(k){SET.gfx=k==='auto'?null:k;const p=gfxP();SET.shadows=!!p.sh;SET.bloom=!!p.bl;RS=p.rs;BOOSTL=0;applyGfx(true);saveSettings()}
 let BST={t:0,n:0,lo:0,hi:0,shown:'',rz:0,ceil:1,ceilT:0,upT:0};
 function boostTick(now){BST.n++;if(!BST.t)BST.t=now;const el=now-BST.t;if(el<1000)return;FPSNOW=Math.round(BST.n*1000/el);BST.t=now;BST.n=0;
-  if(SET.boost!==false&&started&&!document.hidden){const cap=SET.fpsCap||Math.min(60,SCRHZ),tgt=cap*.85,lim=now<BST.ceilT?Math.min(RSMAX,BST.ceil):RSMAX;
-    if(FPSNOW<tgt){BST.hi=0;if(++BST.lo>=3){BST.lo=0;if(now-BST.upT<15000){BST.ceil=RS-.05;BST.ceilT=now+120000}if(RS>.55){RS=Math.max(.5,Math.round((RS-.1)*100)/100);BST.rz=1}else if(BOOSTL<2)BOOSTL++}}
-    else if(FPSNOW>=cap*.96){BST.lo=0;if(++BST.hi>=8){BST.hi=0;if(BOOSTL>0)BOOSTL--;else if(RS+.05<=lim+.001){RS=Math.round((RS+.05)*100)/100;BST.rz=1;BST.upT=now}}}else{BST.lo=0;BST.hi=0}}
+  if(SET.boost!==false&&started&&!document.hidden){const cap=SET.fpsCap||Math.min(60,SCRHZ),tgt=cap*.85;
+    if(FPSNOW<tgt){BST.hi=0;if(++BST.lo>=3){BST.lo=0;if(BOOSTL<3)BOOSTL++}}
+    else if(FPSNOW>=cap*.96){BST.lo=0;if(++BST.hi>=10){BST.hi=0;if(BOOSTL>0)BOOSTL--}}else{BST.lo=0;BST.hi=0}}else if(SET.boost===false)BOOSTL=0;
   const b=$('fpsBox');if(b){b.hidden=!SET.fpsShow;if(SET.fpsShow){const tx=`${FPSNOW} FPS \u00b7 ${GFXP[gfxKey()].n} \u00b7 ${Math.round(RS*100)}% res${SET.boost!==false?' \u00b7 Boost'+(BOOSTL?' +'+BOOSTL:''):''}`;if(tx!==BST.shown){b.textContent=tx;BST.shown=tx}}}}
 function gfxRows(){const k=SET.gfx||'auto',hz=Math.round(SCRHZ/5)*5;return`<div class="setrow"><span>Graphics:</span>${[['auto',`Auto (${GFXP[detectDev()].n})`],['pc','PC'],['console','Console'],['phone','Phone']].map(([v,n])=>`<button class="tog ${k===v?'on':''}" data-act="gfx:${v}">${n}</button>`).join('')}</div><p><small>${esc(gfxP().d)}</small></p>
   <div class="setrow"><span>FPS limit (Hz):</span>${[[0,`Max (screen ~${hz} Hz)`],[30,'30'],[60,'60'],[90,'90'],[120,'120'],[144,'144']].map(([v,n])=>`<button class="tog ${(SET.fpsCap||0)===v?'on':''}" data-act="fcap:${v}">${n}</button>`).join('')}</div>
   <div class="setrow"><span>FPS Booster:</span><button class="tog ${SET.boost!==false?'on':''}" data-act="boost:1">${SET.boost!==false?'On':'Off'}</button><span>Show FPS:</span><button class="tog ${SET.fpsShow?'on':''}" data-act="fpsshow:1">${SET.fpsShow?'On':'Off'}</button></div>
-  <p><small>FPS Booster watches your frame rate on any device. When the game slows down it lowers the resolution a little, then shortens view distance and effects; when things run smoothly again it brings the quality back. A limit below your screen's Hz keeps the game steady and saves battery. Right now: ${FPSNOW||'\u2014'} FPS at ${Math.round(RS*100)}% resolution.</small></p>`}
+  <p><small>FPS Booster watches your frame rate on any device. When the game slows down it gently shortens the view distance and trims effects (it never changes the screen resolution, so nothing flickers); when things run smoothly again it brings them back. A limit below your screen's Hz keeps the game steady and saves battery. Right now: ${FPSNOW||'\u2014'} FPS at ${Math.round(RS*100)}% resolution.</small></p>`}
 function toggleSetting(k){if(k==='cam'){toggleView();return}SET[k]=!SET[k];saveSettings()}
 const SLOTA={h:'hearth','1':'main','2':'a1','3':'a2','4':'a3','5':'hpot','6':'mpot','7':'racial','8':'prof1','9':'prof2','0':'food',c1:'c1',c2:'c2',c3:'c3',c4:'c4',c5:'c5',t1:'trink1',t2:'trink2',ib:'iblock'};
 const slotKey=k=>{const a=SLOTA[k];return padActive?padLabel(pbOf(a)):keyLabel(kbOf(a))};

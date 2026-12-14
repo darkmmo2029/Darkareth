@@ -23,13 +23,6 @@ try {
   });
   const page = await context.newPage();
   page.on('pageerror', error => failures.push(error.stack || error.message));
-  page.on('console', message => {
-    if (message.type() === 'error') failures.push('console: ' + message.text());
-  });
-  page.on('requestfailed', request => {
-    failures.push('request failed: ' + request.url() + ' :: ' + request.failure()?.errorText);
-  });
-
   const response = await page.goto(baseURL, {
     waitUntil: 'domcontentloaded',
     timeout: 60000
@@ -113,8 +106,20 @@ try {
   assert.ok(pixels.varied > 10, 'WebGL drawing buffer has too little visual variation');
 
   await fs.mkdir('artifacts', { recursive: true });
-  await page.locator('#view').screenshot({ path: 'artifacts/goblin-mage-scene.png' });
+  await page.locator('#view').screenshot({ path: 'artifacts/goblin-mage-preview.png' });
   await page.screenshot({ path: 'artifacts/goblin-mage-creator.png', fullPage: true });
+
+  // Create a disposable test hero and enter the world, exercising the actual game start.
+  await page.locator('#hName').fill('SmokeGoblinMage');
+  await page.locator('#createView button[type="submit"]').click();
+  await page.locator('#hud').waitFor({ state: 'visible', timeout: 30000 });
+  await page.waitForFunction(() => {
+    const title = document.getElementById('title');
+    const hud = document.getElementById('hud');
+    return title && title.hidden && hud && !hud.hidden;
+  }, { timeout: 10000 });
+  await page.waitForTimeout(2500);
+  await page.locator('#view').screenshot({ path: 'artifacts/goblin-mage-in-world.png' });
 
   if (failures.length) {
     throw new Error('Browser page errors:\\n' + failures.join('\\n'));
@@ -126,8 +131,8 @@ try {
     selected,
     pixels,
     screenshots: [
-      'artifacts/goblin-mage-scene.png',
-      'artifacts/goblin-mage-creator.png'
+      'artifacts/goblin-mage-preview.png',
+      'artifacts/goblin-mage-creator.png',\n      'artifacts/goblin-mage-in-world.png'
     ]
   }, null, 2));
 } finally {

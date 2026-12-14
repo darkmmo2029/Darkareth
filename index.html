@@ -1856,24 +1856,24 @@ function gearChest(o,tw){
 // ---- shoulders (torso transform) ----
 function gearShoulders(o,tw){
   const G=o.gear,q=G.q[2];if(q<0)return;
-  const P=gPal(G.m,q),t=o.t||0,scale=Math.max(.78,Math.min(1.18,raceMus(o)))*.9;
+  const P=gPal(G.m,q),t=o.t||0,scale=Math.max(.78,Math.min(1.16,raceMus(o)))*.84;
   for(const side of[-1,1]){
-    const x=side*(tw/2+.045);
+    const x=side*(tw/2+.015);
     MS.push().t(x,.67,0).s(scale,scale,scale);
     // Rounded layered pauldron sits over the shoulder joint, not out past the arm.
-    blob(0,.07,0,.37,.19,.43,P.d,.88);
-    blob(0,.09,.025,.34,.16,.4,P.p,.94);
-    blob(0,.16,.015,.28,.055,.34,P.t,.86,P.te);
-    blob(0,.02,.2,.23,.085,.08,P.l,.88);
+    blob(0,.07,0,.31,.16,.36,P.d,.9);
+    blob(0,.09,.025,.285,.135,.335,P.p,.95);
+    blob(0,.15,.015,.24,.05,.28,P.t,.88,P.te);
+    blob(0,.02,.18,.19,.065,.065,P.l,.9);
     if(G.m==='mail'){
-      for(let n=0;n<3;n++)blob(0,.015-n*.045,.235,.25-n*.025,.018,.018,P.d,.8);
+      for(let n=0;n<3;n++)blob(0,.015-n*.045,.215,.21-n*.02,.016,.016,P.d,.82);
       if(q>=2)blob(0,.19,-.02,.25,.07,.31,C(q>=3?FUR:FURD),.9);
     }else if(G.m==='leather'){
-      blob(0,-.025,.19,.29,.055,.07,C(STRAP),.82);
+      blob(0,-.025,.18,.24,.045,.06,C(STRAP),.86);
       for(let n=-1;n<=1;n++)blob(n*.1,.09,.26,.035,.045,.025,P.t,.82,P.te);
-      if(q>=2)blob(0,.19,-.015,.26,.07,.31,C(q>=3?FUR:FURD),.9);
+      if(q>=2)blob(0,.18,-.015,.22,.06,.27,C(q>=3?FUR:FURD),.92);
     }else if(G.m==='cloth'){
-      blob(0,-.025,.19,.25,.06,.07,P.d,.86);
+      blob(0,-.025,.18,.21,.05,.06,P.d,.88);
       blob(0,.205,-.01,.21,.075,.28,C(o.k==='warlock'||o.k==='necro'?'#38234d':'#5b496d'),.9);
       if(q>=3)blob(0,.25,.02,.07,.07,.07,C(o.k==='warlock'?'#c77aff':'#8fe8ff'),.9,.8);
     }else{

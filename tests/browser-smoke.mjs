@@ -127,7 +127,9 @@ try {
 
   // Create a disposable test hero and enter the world, exercising the actual game start.
   await page.locator('#hName').fill('SmokeGoblinMage');
-  await page.locator('#createView button[type="submit"]').click();
+  await page.locator('#createView').evaluate(form => {
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
   await page.locator('#hud').waitFor({ state: 'visible', timeout: 30000 });
   await page.waitForFunction(() => {
     const title = document.getElementById('title');

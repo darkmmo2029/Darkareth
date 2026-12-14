@@ -1396,13 +1396,14 @@ function humanoid0(o){
   {const B=C(o.body),bare=!!o.bare;if(fem){blob(0,.07,0,tw*1.1,.27,.33,B,.9);blob(0,.25,0,tw*.64,.28,.26,B,.9);blob(0,.48,.01,tw*.94,.38,.3,B,.86)}else{blob(0,.07,0,tw*.92,.24,.31,B,.85);blob(0,.24,0,tw*.82,.3,.29,B,.88);blob(0,.48,.01,tw*1.02,.42,.35*mus,B,.84)}
    if(!fem&&mus>=1)for(const q of[-1,1])blob(q*tw*.22,.52,.12*mus,tw*.44,.22,.14,bare?sk:B,.88);if(fem&&!und)for(const q of[-1,1])blob(q*tw*.19,.47,.13,tw*.35,.2,.17,B,.95);
    blob(0,.67,-.03,tw*(fem?.62:.72),.14,.26,B,.88);blob(0,.74,0,(fem?.16:.2)*mus,.14,(fem?.17:.2)*mus,sk,.9);if(ogre)blob(0,.22,.12,tw*1.02,.46,.42,bare?sk:B,.95)}
-  if(o.gear)gearChest(o,tw);
+  if(o.gear){gearChest(o,tw);if(ORN())ornWaist(o,tw)}
   if(o.tabard){const tz=o.gear&&o.gear.q[3]>=0?(o.gear.m==='plate'?.195:.2):.165;box(0,.3,tz,tw*.56,.6,.02,C(o.tabard));if(o.emb)box(0,.42,tz+.015,.14,.14,.02,C(o.emb),.3)}
   box(0,.06,0,tw+.03,.08,.34,C(o.belt||'#4a3020'),o.beltE||0);if(o.loin){box(0,-.12,.17,tw*.62,.34,.04,C('#6a5034'));box(0,-.1,-.17,tw*.6,.3,.04,C('#5a4430'));box(0,.07,0,tw+.06,.03,.36,C('#a08060'))}
   if(und&&!o.robe)box(-.1,.34,.165,.14,.26,.02,C('#d8d2bc'));
   if(o.cape){MS.push().t(0,.68,-.17).rx(.1+mv*.4+Math.sin(t*3)*.04);box(0,-.43,-.02,tw*.92,.88,.04,C(o.cape));MS.pop()}
   if(!(o.gear&&o.gear.q[2]>=0)&&!o.pauld)for(const q of[-1,1])blob(q*(tw/2+.06),.64,0,(fem?.21:.27)*mus,.22,(fem?.23:.28)*mus,o.bare?sk:C(o.arm||o.body),.9);
   if(o.gear)gearShoulders(o,tw);else if(o.pauld){const z=(o.paSize||1)*LOOK.shoulder*.85;for(const s of[-1,1]){box(s*(tw/2+.05),.7,0,.28*z,.16*z,.38*z,C(o.pauld),o.paE||0);if(o.paTrim)box(s*(tw/2+.05),.62,0,.3*z,.04,.4*z,C(o.paTrim),.3);if(orc||o.spikes)box(s*(tw/2+.1),.84,0,.06,.18*z,.06,C(o.reaper?'#9ad8ff':'#e8dcc0'),o.reaper?.5:0)}}
+  if(ORN())ornShoulders(o,tw);
   if(hk){MS.push().t(0,.06,-.2).rx(.35+Math.sin(t*2)*.1+mv*.2).rz(Math.sin(t*1.5)*.18);box(0,-.3,0,.06,.6,.06,sk);blob(0,-.64,0,.13,.18,.13,C(o.hc||'#3a2a1a'),.9);MS.pop()}
   if(wor){MS.push().t(0,.04,-.17).rx(.75+Math.sin(t*2.4)*.12+mv*.35).rz(Math.sin(t*1.7)*.15);blob(0,-.22,0,.13,.46,.13,C(o.hc||'#4a3a2a'),.85);blob(0,-.46,0,.09,.14,.09,C(mixHex(o.hc||'#4a3a2a','#ffffff',.25)),.85);MS.pop()}
   if(o.quiver){MS.push().t(-.12,.42,-.2).rz(.35);box(0,0,0,.14,.56,.14,C('#6a4a2a'));for(let k=0;k<3;k++)box(-.03+k*.03,.34,0,.02,.14,.02,C('#e8e4d8'));MS.pop()}
@@ -1504,7 +1505,7 @@ function drawDrakeMount(mv,ph,t,mk){const M=MOUNTS[mk],B=C(M?M.body:'#9a2218'),D
   const fl=.25+Math.sin(t*2.2)*.12+(mv>.3?Math.sin(ph*1.5)*.25:0);
   for(const sd of[-1,1]){MS.push().t(sd*.38,1.42,.15).rz(sd*(.35+fl));box(sd*.55,0,0,1.1,.06,.12,D);for(let k=0;k<3;k++){MS.push().t(sd*(.25+k*.4),0,-.05).ry(sd*.1);box(0,0,-.35,.06,.05,.7,D);box(0,-.01,-.35,.38,.03,.7,C(M?M.wing:'#c0402a'));MS.pop()}MS.pop()}
   MS.push().t(0,1.1,-.9).rx(.35+Math.sin(t*2.5)*.08);box(0,0,-.4,.3,.3,.8,B);MS.push().t(0,0,-.75).rx(.25).ry(Math.sin(t*2)*.3);box(0,0,-.35,.2,.2,.7,B);box(0,.14,-.4,.06,.12,.2,D);box(0,0,-.75,.3,.06,.2,D);MS.pop();MS.pop()}
-function drawHero(h){const _rk=RK;RK=.6;try{return drawHero0(h)}finally{RK=_rk}}
+function drawHero(h){const _rk=RK;RK=.6;HD=h.x===undefined?0:Math.hypot(h.x-CAM.eye[0],h.z-CAM.eye[2]);try{return drawHero0(h)}finally{RK=_rk}}
 function drawHero0(h){MS.reset().t(h.x,smoothY(h.x,h.z,h.y),h.z).ry(Math.PI/2-h.a);FLASH=h.flash||0;
   if(h.dead){MS.t(0,.2,0).rx(-Math.PI/2*Math.min(1,h.dead))}
   if(h.bear){drawBear(h);FLASH=0;return}if(h.cat){drawCat(h);FLASH=0;return}
@@ -1542,7 +1543,7 @@ const NPCLOOK={
   stable1:{race:'orc',skin:'#6f9a4a',hc:'#1e1a16',hr:3,body:'#5a3a22',legs:'#3a2a1c',pauld:'#4a4a52',tabard:'#a3241c',held:'spear'},
   prov1:{race:'orc',skin:'#7aa052',hc:'#3a2a1a',hr:2,body:'#6a4a2a',legs:'#3a2a1c',belt:'#8a6a3a',tabard:'#d8c8a8',bag:1,g:1},
   scout1:{race:'orc',skin:'#7aa052',hc:'#1e1a16',body:'#5a3a22',legs:'#3a2a1c',tabard:'#a3241c',emb:'#e8dcc0',pauld:'#2a2220',held:'spear'}};
-function drawNPC(n,t){const _rk=RK;RK=.6;try{return drawNPC0(n,t)}finally{RK=_rk}}
+function drawNPC(n,t){const _rk=RK;RK=.6;HD=Math.hypot(n.x-CAM.eye[0],n.z-CAM.eye[2]);try{return drawNPC0(n,t)}finally{RK=_rk}}
 function drawNPC0(n,t){MS.reset().t(n.x,smoothY(n.x,n.z,n.y),n.z).ry(Math.PI/2-n.a);const L=NPCLOOK[(n.look||n.k)+n.f];const R=RACES[L.race||(n.f?'orc':'human')];MS.s(R.sw,R.sh,R.sw);humanoid({...L,race:L.race||(n.f?'orc':'human'),t,look:Math.sin(t*.4+n.x)*.4,idleArm:1})}
 const MANLOOK={
   bandc:{race:'human',skin:'#d8a882',hc:'#3a2a1a',body:'#6a4a2a',legs:'#4a3a2a',mask:'#8a2a20',hat:'hood',hatc:'#5a2a20',held:'sword',wq:0},
@@ -1681,7 +1682,7 @@ const gearVar=eq=>SLOTS.map(s=>eq&&eq[s]?hashU(eq[s].u||eq[s].n)%3:0).join('');
 // ---- legs + feet (inside the leg transform, s = side) ----
 function gearLeg(o,s,lw,part){const G=o.gear,lq=G.q[5],fq=G.q[6];
   if(lq>=0&&part!==2){const P=gPal(G.m,lq);
-    if(G.m==='plate'){box(0,-.2,.01,lw+.06,.34,.33,P.p);box(0,-.04,.02,lw+.08,.05,.35,P.t,P.te);box(0,-.42,.17,lw*.78,.13,.06,P.l);if(lq>=3)box(0,-.42,.21,.06,.06,.04,P.t,P.te)}
+    if(G.m==='plate'){box(0,-.2,.01,lw+.06,.34,.33,P.p);box(0,-.04,.02,lw+.08,.05,.35,P.t,P.te);box(0,-.42,.17,lw*.78,.13,.06,P.l);if(lq>=3)box(0,-.42,.21,.06,.06,.04,P.t,P.te);if(lq>=2&&ORN())ornKnee(lw,P)}
     else if(G.m==='mail'){box(0,-.3,0,lw+.04,.56,.31,P.p);for(let k=0;k<4;k++)box(0,-.1-k*.13,.16,lw+.05,.025,.01,P.d);box(0,-.44,.16,lw*.8,.12,.05,C(STRAP))}
     else if(G.m==='leather'){box(0,-.3,0,lw+.03,.6,.3,P.p);box(0,-.2,0,lw+.05,.04,.32,C(STRAP));box(0,-.45,0,lw+.05,.04,.32,C(STRAP));if(s<0)box(-.02,-.1,.17,.1,.12,.05,P.d)}
     else{box(0,-.5,0,lw+.03,.06,.3,P.t,P.te)}}
@@ -1691,6 +1692,33 @@ function gearLeg(o,s,lw,part){const G=o.gear,lq=G.q[5],fq=G.q[6];
     else if(G.m==='leather'){box(0,-.62,.03,lw+.05,.24,.34,P.p);box(0,-.5,.02,lw+.1,.08,.38,C(fq>=2?FUR:FURD))}
     else{box(0,-.71,.06,lw+.02,.1,.38,P.p);box(0,-.68,.24,.08,.08,.06,P.t,P.te)}}}
 // ---- chest (torso transform) ----
+// ---- ornate armor details (original designs): layered pauldrons with medallions, tassets, ragged hems, knee discs ----
+let HD=0,PORTF=0;
+const ORN=()=>PORTF||HD<34;
+function ornShoulders(o,tw){const G=o.gear;let m,q,P,ps;try{
+  if(G){q=G.q[2];if(q<2)return;m=G.m;P=gPal(m,q);ps=m==='plate'?LOOK.shoulder:m==='mail'?LOOK.shoulder*.92:LOOK.shoulder*.82}
+  else if(o.pauld){m='plate';q=2;const pc=o.pauld;P={p:C(pc),d:C(mixHex(pc,'#000000',.38)),l:C(mixHex(pc,'#ffffff',.3)),t:C(o.paTrim||'#ffd23a'),te:Math.max(o.paE||0,.3)};ps=(o.paSize||1)*LOOK.shoulder*.85}
+  else return}finally{}
+  P.te*=.6;
+  for(const s of[-1,1]){const x=s*(tw/2+.07);MS.push().t(x,.66,0).s(ps,ps,ps).t(-x+s*.05*ps,-.66,0);
+    if(m==='plate'||m==='mail'){
+      for(let i=0;i<3;i++){const w=.26+i*.06,d=.4+i*.05;MS.push().t(x+s*(.05+i*.045),.8-i*.07,0).rz(-s*(.1+i*.17));box(0,0,0,w,.08,d,i===1?P.d:P.p);box(s*w*.5,-.015,0,.022,.06,d*.96,P.t,P.te);MS.pop()}
+      blob(x+s*.22,.7,0,.045,.2,.2,P.t,.95,P.te);blob(x+s*.24,.7,0,.035,.13,.13,P.d,.95);blob(x+s*.255,.7,0,.03,.06,.06,P.t,.95,Math.max(P.te,.5));
+      if(q>=3)for(const z of[-.12,.12]){MS.push().t(x+s*.04,.84,z).rz(-s*.4);box(0,.05,0,.06,.1,.06,P.l);box(0,.14,0,.045,.09,.045,P.l);box(0,.21,0,.028,.07,.028,P.l);MS.pop()}}
+    else if(m==='leather'){
+      for(let i=0;i<2;i++)box(x+s*(.03+i*.05),.84-i*.1,0,.3+i*.08,.1,.4+i*.06,i?C(STRAP):P.p);
+      for(let k=0;k<4;k++)blob(x+s*.2,.8-(k%2)*.05,-.12+k*.08,.04,.05,.05,P.t,.9,P.te)}
+    else{
+      box(x+s*.04,.8,0,.34,.09,.4,P.p);
+      for(let k=0;k<5;k++){const hh=.1+((k*37+(s>0?11:3))%5)*.03;box(x+s*.08,.74-hh/2,-.16+k*.08,.06,hh,.05,k%2?P.d:P.p)}
+      box(x+s*.2,.8,0,.025,.09,.4,P.t,P.te)}
+    MS.pop()}}
+function ornWaist(o,tw){const G=o.gear;if(!G||o.robe)return;const q=G.q[3];if(q<1)return;const m=G.m,P=gPal(m,q);P.te*=.6;
+  if(m==='plate'||m==='mail'){for(let i=-3;i<=3;i++){const ph=i*.5;MS.push().t(Math.sin(ph)*tw*.62,-.02,Math.cos(ph)*.21).ry(ph).rx(-.12);
+    box(0,-.14,0,tw*.2,.26,.035,i%2?P.d:P.p);box(0,-.28,.005,tw*.2,.03,.04,P.t,P.te);blob(0,-.06,.02,.035,.035,.03,P.l,.95);MS.pop()}}
+  else{for(let i=0;i<7;i++){const ph=(i-3)*.42,hh=.2+((i*53+7)%4)*.05;MS.push().t(Math.sin(ph)*tw*.6,-.03-hh/2,Math.cos(ph)*.2).ry(ph);
+    box(0,0,0,tw*.17,hh,.025,i%2?P.d:P.p);box(0,-hh/2,.003,tw*.17,.025,.03,P.t,P.te);MS.pop()}}}
+function ornKnee(lw,P){blob(0,-.42,.2,lw*.9,lw*.9,.05,P.t,.95,P.te*.6);blob(0,-.42,.22,lw*.55,lw*.55,.04,P.d,.95)}
 function gearChest(o,tw){const G=o.gear,q=G.q[3];if(q<0)return;const P=gPal(G.m,q),fem=o.g===1&&o.race!=='ogre';
   // female cut: fitted bodice, narrow waist, wider hips
   const fbody=(c,top,dep)=>{box(0,.5,0,tw+.02,.36,dep,c);box(0,.25,0,tw*.7,.22,dep*.88,c);box(0,.08,0,tw*1.12,.16,dep+.01,c);for(const k of[-1,1])blob(k*tw*.19,.47,dep/2-.02,tw*.35,.19,.12,c,.92);if(top)box(0,.7,0,tw+.05,.05,dep+.03,top[0],top[1])};
@@ -4348,7 +4376,7 @@ function portraitFB(){if(PFB)return PFB;const tex=gl.createTexture();gl.bindText
   const rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,PFS,PFS);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   portTmp=document.createElement('canvas');portTmp.width=portTmp.height=PFS;return PFB={f,buf:new Uint8Array(PFS*PFS*4)}}
-function snapPortrait(cv,draw,head,face,dist){const F=portraitFB();IO.n=0;IS.n=0;IA.n=0;IV.n=0;CUR=IO;draw();
+function snapPortrait(cv,draw,head,face,dist){const F=portraitFB();IO.n=0;IS.n=0;IA.n=0;IV.n=0;CUR=IO;PORTF=1;try{draw()}finally{PORTF=0}
   const a=face+.24,eye=[head[0]+Math.cos(a)*dist,head[1]+dist*.08,head[2]+Math.sin(a)*dist];M4.persp(PPR,.62,1,.03,40);M4.look(PVW,eye,head,[0,1,0]);M4.mul(PVP,PPR,PVW);
   gl.bindFramebuffer(gl.FRAMEBUFFER,F.f);gl.viewport(0,0,PFS,PFS);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
   drawInst(IO,PVP,eye,false,true);drawInst(IS,PVP,eye,false,true,true);gl.readPixels(0,0,PFS,PFS,gl.RGBA,gl.UNSIGNED_BYTE,F.buf);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -4955,10 +4983,10 @@ addEventListener('load',()=>{const b=$('instBtn');if(b)b.onclick=installApp;cons
 // ---- graphics presets, FPS limit (Hz) and FPS Booster (update 27) ----
 const GFXP={pc:{n:'PC',rs:1,vd:1,pm:1500,grass:1,sh:1,bl:1,d:'Full detail: longest view distance, shadows, glow, grass and effects.'},
   console:{n:'Console',rs:.85,vd:.82,pm:900,grass:1,sh:0,bl:1,d:'Tuned for Xbox and other consoles: slightly lower resolution and view distance, no shadows.'},
-  phone:{n:'Phone',rs:.7,vd:.62,pm:400,grass:0,sh:0,bl:0,d:'Lightest: lower resolution, shorter view distance, no shadows, glow or grass. Saves battery.'}};
+  phone:{n:'Phone',rs:.7,vd:.62,pm:400,grass:0,sh:0,bl:0,sm:0,d:'Lightest: lower resolution, shorter view distance, no shadows, glow or grass. Saves battery.'}};
 function detectDev(){const ua=navigator.userAgent||'';if(/Xbox|PlayStation|Nintendo/i.test(ua))return'console';if(/Mobi|Android|iPhone|iPad/i.test(ua)||(navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<820))return'phone';return'pc'}
 const gfxKey=()=>SET.gfx&&GFXP[SET.gfx]?SET.gfx:detectDev(),gfxP=()=>GFXP[gfxKey()];
-function applyGfx(doResize){const p=gfxP();GFXV=p.vd;GFXPM=p.pm;GFXG=p.grass;FPSCAP=SET.fpsCap||0;RSMAX=p.rs;RS=RSMAX;if(SET.boost===false)BOOSTL=0;if(doResize)try{resize()}catch(e){}}
+function applyGfx(doResize){const p=gfxP();SMQ=p.sm===0?0:1;smPick();GFXV=p.vd;GFXPM=p.pm;GFXG=p.grass;FPSCAP=SET.fpsCap||0;RSMAX=p.rs;RS=RSMAX;if(SET.boost===false)BOOSTL=0;if(doResize)try{resize()}catch(e){}}
 function setGfx(k){SET.gfx=k==='auto'?null:k;const p=gfxP();SET.shadows=!!p.sh;SET.bloom=!!p.bl;RS=p.rs;BOOSTL=0;applyGfx(true);saveSettings()}
 let BST={t:0,n:0,lo:0,hi:0,shown:'',rz:0,ceil:1,ceilT:0,upT:0};
 function boostTick(now){BST.n++;if(!BST.t)BST.t=now;const el=now-BST.t;if(el<1000)return;FPSNOW=Math.round(BST.n*1000/el);BST.t=now;BST.n=0;

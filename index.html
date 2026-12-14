@@ -442,7 +442,16 @@ const TEXGEN=[
 const NL=TEXGEN.length;
 const TEXDATA=new Uint8Array(TS*TS*4*NL);
 const texCanvas=[];
-function buildTextures(){for(let l=0;l<NL;l++){const f=TEXGEN[l];for(let y=0;y<TS;y++)for(let x=0;x<TS;x++){const c=f(x,y,hash2(x,y,99+l),hash2(x>>1,y>>1,98));const o=((l*TS+y)*TS+x)*4;TEXDATA[o]=clamp(c[0]|0,0,255);TEXDATA[o+1]=clamp(c[1]|0,0,255);TEXDATA[o+2]=clamp(c[2]|0,0,255);TEXDATA[o+3]=255}}}
+function buildTextures(){for(let l=0;l<NL;l++){const f=TEXGEN[l];for(let y=0;y<TS;y++)for(let x=0;x<TS;x++){const c=f(x,y,hash2(x,y,99+l),hash2(x>>1,y>>1,98));
+  // Subtle multi-scale pigment variation gives stone, soil, masonry and cloth-like surfaces a less tiled, painted finish.
+  if(l<=15||(l>=18&&l<=23)||l===38){
+    const fine=(hash2(x,y,701+l*13)-.5)*9;
+    const grain=(hash2(x>>2,y>>2,809+l*17)-.5)*8;
+    const fleck=(hash2(x>>1,y>>1,907+l*19)>.965?1:0);
+    const n=fine+grain;
+    c[0]+=n+fleck*7;c[1]+=n*.94+fleck*5;c[2]+=n*.82+fleck*3;
+  }
+  const o=((l*TS+y)*TS+x)*4;TEXDATA[o]=clamp(c[0]|0,0,255);TEXDATA[o+1]=clamp(c[1]|0,0,255);TEXDATA[o+2]=clamp(c[2]|0,0,255);TEXDATA[o+3]=255}}}
 function texCv(l){if(texCanvas[l])return texCanvas[l];const c=document.createElement('canvas');c.width=c.height=TS;const g=c.getContext('2d'),im=g.createImageData(TS,TS);im.data.set(TEXDATA.subarray(l*TS*TS*4,(l+1)*TS*TS*4));g.putImageData(im,0,0);return texCanvas[l]=c}
 
 // ---------- blocks ----------

@@ -20,7 +20,7 @@ permissions:
 jobs:
   chromium-webgl:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - name: Check out feature branch
         uses: actions/checkout@v4
@@ -49,6 +49,7 @@ jobs:
           exit 1
 
       - name: Run browser and WebGL2 checks
+        timeout-minutes: 5
         run: node tests/browser-smoke.mjs
 
       - name: Upload screenshots

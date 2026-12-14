@@ -1400,7 +1400,17 @@ function humanoid0(o){
   MS.push().t(0,.78,0).rx((o.lean||0)+(o.ride?0:LOOK.lean*mv)+(wor&&!o.ride?.14:gob&&!o.ride?.08:0)).ry(o.ride?0:Math.sin(wk)*LOOK.sway*mv).s(1,1+Math.sin(t*2.2)*LOOK.breathe*(1-mv),1);
   {const B=C(o.body),bare=!!o.bare;if(fem){blob(0,.07,0,tw*1.1,.27,.33,B,.9);blob(0,.25,0,tw*.64,.28,.26,B,.9);blob(0,.48,.01,tw*.94,.38,.3,B,.86)}else{blob(0,.07,0,tw*.92,.24,.31,B,.85);blob(0,.24,0,tw*.82,.3,.29,B,.88);blob(0,.48,.01,tw*1.02,.42,.35*mus,B,.84)}
    if(!fem&&mus>=1)for(const q of[-1,1])blob(q*tw*.22,.52,.12*mus,tw*.44,.22,.14,bare?sk:B,.88);if(fem&&!und)for(const q of[-1,1])blob(q*tw*.19,.47,.13,tw*.35,.2,.17,B,.95);
-   blob(0,.67,-.03,tw*(fem?.62:.72),.14,.26,B,.88);blob(0,.74,0,(fem?.16:.2)*mus,.14,(fem?.17:.2)*mus,sk,.9);if(ogre)blob(0,.22,.12,tw*1.02,.46,.42,bare?sk:B,.95)}
+   blob(0,.67,-.03,tw*(fem?.62:.72),.14,.26,B,.88);blob(0,.74,0,(fem?.16:.2)*mus,.14,(fem?.17:.2)*mus,sk,.9);if(ogre)blob(0,.22,.12,tw*1.02,.46,.42,bare?sk:B,.95);
+   // Unarmored upper-body anatomy: soft deltoid transitions and chest definition.
+   // Kept out from beneath chest/shoulder gear and robes to prevent clipping.
+   if(!o.robe&&(!o.gear||o.gear.q[3]<0)&&(!o.gear||o.gear.q[2]<0)&&!o.pauld){
+     const hi=C(mixHex(o.body||'#6a5a4a','#ffffff',.035));
+     for(const side of[-1,1]){
+       blob(side*(tw/2+.035),.62,0,.18*mus,.19*mus,.23*mus,B,.98);
+       if(fem)blob(side*tw*.22,.47,.17,tw*.25,.12,.06,hi,.97);
+       else blob(side*tw*.235,.5,.17,tw*.29,.145,.065,hi,.97);
+     }
+   }}
   if(o.gear){gearChest(o,tw);if(ORN())ornWaist(o,tw)}
   if(o.tabard){const tz=o.gear&&o.gear.q[3]>=0?(o.gear.m==='plate'?.195:.2):.165;box(0,.3,tz,tw*.56,.6,.02,C(o.tabard));if(o.emb)box(0,.42,tz+.015,.14,.14,.02,C(o.emb),.3)}
   box(0,.06,0,tw+.03,.08,.34,C(o.belt||'#4a3020'),o.beltE||0);if(o.loin){box(0,-.12,.17,tw*.62,.34,.04,C('#6a5034'));box(0,-.1,-.17,tw*.6,.3,.04,C('#5a4430'));box(0,.07,0,tw+.06,.03,.36,C('#a08060'))}

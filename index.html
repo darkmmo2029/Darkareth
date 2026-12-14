@@ -1450,7 +1450,7 @@ function humanoid0(o){
   if(!fem&&!ogre&&!und)beardDraw(o,sk);
   if(race==='dwarf'&&fem&&o.hr!==4)for(const s of[-1,1])box(s*.24,-.02,.08,.08,.42,.08,C(o.hc));
   const hat=o.gear&&o.gear.q[1]>=0?'gear':o.hat;
-  if(hat==='gear'){gearHelm(o);gearFinishHelm(o)};
+  if(hat==='gear'){gearHelm(o);gearFinishHelm(o)}
   else if(!hat||hat==='none'){if(o.hc)hairDraw(o)}
   else if(hat==='helmet'){box(0,.34,0,.56,.34,.56,C(o.metal||'#b8c0c8'));box(0,.2,.27,.06,.2,.04,C(o.metal||'#b8c0c8'));if(o.plume)box(0,.62,-.04,.08,.22,.4,C(o.plume),o.plumeE||0)}
   else if(hat==='horns'){box(0,.36,0,.56,.3,.56,C(o.metal||'#6a6a70'));for(const s of[-1,1]){MS.push().t(s*.3,.45,0).rz(-s*.6);box(0,.14,0,.09,.3,.09,C('#efe6cc'));box(0,.32,0,.06,.14,.06,C('#efe6cc'));MS.pop()}}

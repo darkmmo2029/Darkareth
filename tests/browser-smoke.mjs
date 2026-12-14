@@ -69,10 +69,15 @@ try {
   assert.ok(initial.canvasWidth >= 640 && initial.canvasHeight >= 360,
     'WebGL canvas has an unexpectedly small drawing buffer');
 
-  // Exercise a real race/class combination in the game's creator and preview.
-  await page.locator('#facPick input[name="fac"][value="1"]').check({ force: true });
-  await page.locator('#racePick input[name="race"][value="goblin"]').check({ force: true });
-  await page.locator('#classPick input[name="cls"][value="mage"]').check({ force: true });
+  // Exercise the creator's native change handlers without depending on overlay click hitboxes.
+  const setRadio = async selector => page.locator(selector).evaluate(el => {
+    el.checked = true;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await setRadio('#facPick input[name="fac"][value="1"]');
+  await setRadio('#racePick input[name="race"][value="goblin"]');
+  await setRadio('#classPick input[name="cls"][value="mage"]');
   await page.waitForTimeout(1200);
 
   const selected = await page.evaluate(() => ({

@@ -405,7 +405,7 @@ const TEXGEN=[
   stoneC,                                                                      //3 stone
   (x,y,h)=>{let d1=9,d2=9,id=0;for(let cy=-1;cy<=8;cy++)for(let cx=-1;cx<=8;cx++){const wx=(cx+8)%8,wy=(cy+8)%8,px=cx*8+2+hash2(wx,wy,23)*4,py=cy*8+2+hash2(wx,wy,24)*4,d=Math.hypot(x-px,y-py);if(d<d1){d2=d1;d1=d;id=hash2(wx,wy,25)}else if(d<d2)d2=d}if(d2-d1<1.3)return[66,64,60];return[132+id*34+h*10,128+id*30+h*10,120+id*24+h*8]}, //4 cobble
   (x,y,h)=>brickC(x,y,h,[134,60,44],[180,170,152],4),                         //5 brick
-  (x,y,h)=>{const row=y>>3,seam=(y&7)===7||((x+row*11)&31)===0;if(seam)return[80,54,30];const g=Math.sin((x+hash2(row,0,5)*30)*.5+y*.3)*7,v=hash2(row,1,6)*24;return[160+v+g+h*8,112+v*.7+g,64+v*.4+g*.5]}, //6 planks
+  (x,y,h)=>{const row=y>>3,seam=(y&7)===7||((x+row*11)&63)===0;if(seam)return[80,54,30];const g=Math.sin((x+hash2(row,0,5)*30)*.5+y*.3)*7,v=hash2(row,1,6)*24;return[160+v+g+h*8,112+v*.7+g,64+v*.4+g*.5]}, //6 planks
   (x,y,h)=>{const s=Math.sin(x*1.3+tvn(x,y,41,8)*4)*12;return[96+s+h*10,70+s*.7+h*6,42+s*.4]},  //7 log side
   (x,y,h)=>{const d=Math.hypot(x-31.5,y-31.5),r=Math.sin(d*1.4)*10;return d>28?[90,64,38]:[170+r+h*8,130+r,80+r*.6]}, //8 log top
   (x,y,h,h2)=>{const n=tvn(x,y,7,8),d=h2<.25?-44:h2>.86?26:0;return[44+n*26+d*.6,112+n*44+d,36+n*18+d*.4]}, //9 leaves

@@ -1403,8 +1403,8 @@ function humanoid0(o){
   if(o.cape){MS.push().t(0,.68,-.17).rx(.1+mv*.4+Math.sin(t*3)*.04);box(0,-.43,-.02,tw*.92,.88,.04,C(o.cape));MS.pop()}
   if(!(o.gear&&o.gear.q[2]>=0)&&!o.pauld)for(const q of[-1,1])blob(q*(tw/2+.06),.64,0,(fem?.21:.27)*mus,.22,(fem?.23:.28)*mus,o.bare?sk:C(o.arm||o.body),.9);
   if(o.gear)gearShoulders(o,tw);else if(o.pauld){const z=(o.paSize||1)*LOOK.shoulder*.85;for(const s of[-1,1]){box(s*(tw/2+.05),.7,0,.28*z,.16*z,.38*z,C(o.pauld),o.paE||0);if(o.paTrim)box(s*(tw/2+.05),.62,0,.3*z,.04,.4*z,C(o.paTrim),.3);if(orc||o.spikes)box(s*(tw/2+.1),.84,0,.06,.18*z,.06,C(o.reaper?'#9ad8ff':'#e8dcc0'),o.reaper?.5:0)}}
-  // High-tier chest rune: a tiny animated Warcraft-style armor crest, visual-only.
-  if(o.gear&&o.gear.q[3]>=4){const rc=o.reaper?'#9ad8ff':o.k==='mage'||o.k==='cleric'?'#8fe8ff':o.k==='warlock'||o.k==='necro'?'#c77aff':o.emb||'#ffd36a',rp=.55+.35*(.5+.5*Math.sin(t*4.5));MS.push().t(0,.43,.235);box(0,0,0,.075,.13,.025,C(rc),.8,rp);box(-.07,.015,.005,.045,.035,.025,C(rc),.65,rp*.75);box(.07,.015,.005,.045,.035,.025,C(rc),.65,rp*.75);MS.pop()}
+  // High-tier chest heraldry: a softly pulsing, class-tinted rune crest (visual-only).
+  if(o.gear&&o.gear.q[3]>=4){const rc=o.reaper?'#9ad8ff':o.k==='mage'||o.k==='cleric'?'#8fe8ff':o.k==='warlock'||o.k==='necro'?'#c77aff':o.emb||'#ffd36a',rp=.55+.35*(.5+.5*Math.sin(t*4.5));MS.push().t(0,.43,.235);box(0,0,0,.045,.17,.025,C(rc),.8,rp);box(0,0,.012,.13,.035,.022,C(rc),.7,rp*.8);for(const side of[-1,1]){MS.push().t(side*.065,.01,0).rz(-side*.55);box(0,.025,0,.028,.10,.022,C(rc),.7,rp*.75);MS.pop()}blob(0,0,.026,.045,.045,.022,C('#fff2bd'),.8,rp);MS.pop()}
   // Subtle enchanted-gear glints: visual-only, tier-gated and low clutter.
   if(o.gear&&o.gear.q.some((v,i)=>i>0&&v>=3)){const ec=o.reaper?'#9ad8ff':o.k==='mage'||o.k==='cleric'?'#8fe8ff':o.k==='warlock'||o.k==='necro'?'#c77aff':o.emb||'#ffd36a',ep=.35+.35*(.5+.5*Math.sin(t*5));
     MS.push().t(0,.68,0);for(const side of[-1,1]){const x=side*(tw*.58),a=t*2.2+side*1.4;box(x+Math.cos(a)*.12,.12+Math.sin(a)*.08,.2,.035,.06,.035,C(ec),.7,ep);box(x,.24,.04,.025,.04,.025,C(ec),.5,ep*.65)}MS.pop()}

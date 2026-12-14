@@ -2748,6 +2748,7 @@ function updWorldAI(dt){if(INST||!WAI.length)return;const now=performance.now(),
   for(const b of WAI){const far=!P||!started||Math.hypot(b.x-P.x,b.z-P.z)>95;b.farNow=far;dt=dt0;if(far){b.acc=(b.acc||0)+dt;if(b.acc<.5)continue;dt=b.acc;b.acc=0}else b.acc=0;
     b.flash=Math.max(0,b.flash-dt);b.atkT=Math.max(0,b.atkT-dt*2.4);b.castT=Math.max(0,b.castT-dt);b.move=0;b.sayT=Math.max(0,b.sayT-dt);b.cd-=dt;
     if(b.dead){b.rt-=dt;if(b.rt<=0&&b.rt>-1){b.rt=-2;const T=myTowns(b.f).sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z))[0];b.dead=false;b.hp=b.maxhp;b.x=T.x;b.z=T.z;b.y=b.ty=T.y;b.tgt=null;b.task='pick'}continue}
+    if(b.comp&&P&&started){compTick(b,dt);continue}
     // fight anything that is hitting me, or hunt in my level range
     let f=b.tgt&&(b.tgt===P?P&&!dead&&P.pvp:!b.tgt.dead&&(b.tgt.mob||b.tgt.w))?b.tgt:null;if(!f){for(const m of mobs)if(!m.dead&&m.tgt===b){f=m;break}}
     if(!f&&b.task==='hunt'&&!b.ride)f=wFoe(b);
@@ -3011,9 +3012,9 @@ const edist=e=>Math.hypot(e.x-P.x,e.z-P.z)-(e.mob||e.bot?eRad(e):.4);
 function oorSay(r,melee){if(oorT>0)return;oorT=1.2;say(melee?'Too far away. Get right next to your target.':`Out of range. Move within ${r} yards of your target.`)}
 // pick an enemy for a ranged attack inside range r; refuses a far target when nothing else is close
 function rangedPick(r){const h=hostileTgt();if(h&&edist(h)<=r)return foe=h;const t=softTarget(r);if(t&&edist(t)<=r)return t;if(h){oorSay(r);return false}return null}
-const isFriendly=e=>!!e&&(e===P||(e.bot&&e.team===P.f)||(e.peer!==undefined&&!e.mob&&!e.bot&&e.f===P.f));
+const isFriendly=e=>!!e&&(e===P||(e.bot&&e.team===P.f)||(e.w&&P&&e.f===P.f)||(e.peer!==undefined&&!e.mob&&!e.bot&&e.f===P.f));
 const here=o=>INST?!!(INST.grp&&o.ii===INST.grp):!o.away;
-function allies(r){const L=[P],R=r||45;for(const o of peers.values())if(here(o)&&!o.dd&&o.f===P.f&&Math.hypot(o.x-P.x,o.z-P.z)<R)L.push(o);for(const b of bots)if(!b.dead&&b.team===P.f&&Math.hypot(b.x-P.x,b.z-P.z)<R)L.push(b);return L}
+function allies(r){const L=[P],R=r||45;for(const o of peers.values())if(here(o)&&!o.dd&&o.f===P.f&&Math.hypot(o.x-P.x,o.z-P.z)<R)L.push(o);for(const b of bots)if(!b.dead&&b.team===P.f&&Math.hypot(b.x-P.x,b.z-P.z)<R)L.push(b);if(!INST)for(const b of WAI)if(b.comp&&!b.dead&&Math.hypot(b.x-P.x,b.z-P.z)<R)L.push(b);return L}
 const hpFrac=u=>u===P?P.hp/maxHp():u.bot?u.hp/u.maxhp:(u.h!==undefined?u.h:1);
 function cycleFriendly(){const L=allies(40).sort((a,b)=>hpFrac(a)-hpFrac(b)||((b.peer&&P.party&&b.pt===P.party.id)?1:0)-((a.peer&&P.party&&a.pt===P.party.id)?1:0));if(!L.length)return;const i=L.indexOf(target);target=L[(i+1)%L.length];
   const n=target===P?'yourself':target.name;floatTxt(target.x,target.y+2.5,target.z,'\u271a','#7dff8a');if(typeof chat==='function'&&target!==P&&hpFrac(target)<.999)say(`Healing target: ${n} (${Math.round(hpFrac(target)*100)}%)`)}
@@ -3021,6 +3022,7 @@ function healTarget(r){const t=target;if(t&&t!==P&&isFriendly(t)&&!t.dead&&!t.dd
 // kind: h = heal now, o = heal over time, s = absorb shield
 function healFx(u,kind){const c=u===P?[P.x,P.y+1,P.z]:eCenter(u),col=kind==='s'?'#fff3b0':kind==='o'?'#b8ff8a':'#7dff8a';if(u!==P)beam([P.x+Math.cos(P.a)*.4,P.y+1.5,P.z+Math.sin(P.a)*.4],c,col);fxAdd({k:'pillar',p:[c[0],c[1]-1,c[2]],u:u===P?null:u,c:col,c2:'#3aff6a',dur:.9,r:.7,h:3.2});puff(c[0],c[1],c[2],col,18,1.4,.9,{g:2,up:2})}
 function healUnit(u,amt,kind,dur){amt=Math.round(amt);if(u!==P&&(kind==='o'||kind==='s')&&(u.bot||u.peer))giveUnitBuff(u,kind==='s'?'shield':'hot',dur||8);if(u!==P||kind!=='s')healFx(u,kind);if(u===P){if(kind==='o')P.hots.push({amt,left:dur,dur,c:'#7aff6a'});else if(kind==='s'){P.absorb=Math.max(P.absorb,amt);P.buffs.shield=15}else{P.hp=Math.min(maxHp(),P.hp+amt);floatTxt(P.x,P.y+2.1,P.z,'+'+amt,'#7dff8a')}return}
+  if(u.w){u.hp=Math.min(u.maxhp,u.hp+(kind==='s'?amt*.6:amt))}
   const c=eCenter(u);beam([P.x,P.y+1.4,P.z],c,kind==='s'?'#fff3b0':'#7dff8a');floatTxt(c[0],c[1]+1.3,c[2],kind==='s'?'Bubble':(kind==='o'?'+':'+')+amt,kind==='s'?'#fff3b0':'#7dff8a');puff(c[0],c[1],c[2],kind==='s'?'#fff3b0':'#9aff6a',12,1.2,.7,{g:2,up:1});
   if(u.ghost&&INST&&net.room){net.seq++;net.heals.push([INST.lead,amt,net.seq,kind,dur||0,u.gi]);if(net.heals.length>6)net.heals.shift();sayPresence(true);return}
   if(u.bot){if(kind==='o')(u.hots=u.hots||[]).push({amt,left:dur,dur});else if(kind==='s')u.absorb=Math.max(u.absorb||0,amt);else u.hp=Math.min(u.maxhp,u.hp+amt);return}
@@ -3631,9 +3633,9 @@ const BINDS=[['main','Main attack'],['a1','Ability 1'],['a2','Ability 2'],['a3',
   ['hpot','Health potion'],['mpot','Mana potion'],['racial','Racial ability'],['hearth','Hearthstone'],['prof1','Profession 1'],['prof2','Profession 2'],['food','Eat food'],['interact','Talk / loot / interact'],['target','Next target'],['ftarget','Next friendly target'],
   ['mount','Mount up'],['bags','Character and bags'],['talents','Talents'],['quests','Quest log'],['map','World map'],['group','Group finder'],['social','Social'],['profs','Professions'],['pvp','Toggle PvP'],['view','Camera view'],['iblock','Ice Block (mages)'],['ult','Signature spell'],['journal','Mount journal']];
 const KB_DEF={main:'Digit1',a1:'Digit2',a2:'Digit3',a3:'Digit4',hpot:'Digit5',mpot:'Digit6',racial:'Digit7',hearth:'KeyY',prof1:'Digit8',prof2:'Digit9',food:'Digit0',c1:'Shift+Digit1',c2:'Shift+Digit2',c3:'Shift+Digit3',c4:'Shift+Digit4',c5:'Shift+Digit5',trink1:'KeyT',trink2:'Shift+KeyT',
-  interact:'KeyF',target:'Tab',ftarget:'Shift+Tab',mount:'KeyH',bags:'KeyB',talents:'KeyN',quests:'KeyL',map:'KeyM',group:'KeyG',social:'KeyO',profs:'KeyK',pvp:'KeyP',view:'KeyV',iblock:'KeyR',journal:'KeyJ',ult:'KeyQ'};
+  interact:'KeyF',target:'Tab',ftarget:'Shift+Tab',mount:'KeyH',bags:'KeyB',talents:'KeyN',quests:'KeyL',map:'KeyM',group:'KeyG',social:'KeyO',profs:'KeyK',pvp:'KeyP',view:'KeyV',iblock:'KeyR',journal:'KeyJ',ult:'KeyC'};
 // controller: button numbers in the standard layout; "6+5" means hold LT and press RB
-const PB_DEF={main:'7',a1:'5',a2:'4',a3:'3',hpot:'2',mpot:'11',racial:'12',prof1:'14',prof2:'15',interact:'1',target:'6',mount:'13',bags:'8',c1:'6+5',c2:'6+4',c3:'6+3',c4:'6+2',c5:'6+1'};
+const PB_DEF={main:'7',a1:'5',a2:'4',a3:'3',hpot:'2',mpot:'11',racial:'12',prof1:'14',prof2:'15',interact:'1',target:'6',mount:'13',bags:'8',c1:'6+5',c2:'6+4',c3:'6+3',c4:'6+2',c5:'6+1',ftarget:'6+7',ult:'6+11'};
 const PADN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','\u2191','\u2193','\u2190','\u2192'];
 const kbOf=a=>(SET.kb&&SET.kb[a]!==undefined?SET.kb[a]:KB_DEF[a])||'',pbOf=a=>(SET.pb&&SET.pb[a]!==undefined?SET.pb[a]:PB_DEF[a])||'';
 const keyLabel=c=>!c?'\u2014':c.split('+').map(p=>p==='Shift'?'\u21e7':p==='Ctrl'?'Ctrl':p==='Alt'?'Alt':p.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Numpad/,'Num').replace('Arrow','')).join(c.startsWith('Shift')?'':'+');
@@ -4408,6 +4410,7 @@ $('panel').addEventListener('pointerdown',e=>{if(e.target===$('panel'))closePane
 function interact(){if(dead||!started)return;if(INST&&INST.kind==='bg'&&tryFlag())return;
   const n=nearNpc();if(n){talkTo(n);return}
   const m=nearCorpse();if(m){skin(m);return}const nd=nearNode();if(nd){gather(nd);return}
+  if(target&&isHero(target)&&Math.hypot(target.x-P.x,target.z-P.z)<25){heroCard(target);return}
   let pl=null,pd=4.5;for(const o of peers.values())if(here(o)){const d=Math.hypot(o.x-P.x,o.z-P.z);if(d<pd){pd=d;pl=o}}if(pl)openPlayerCard(pl)}
 function talkTo(n){if(!n||dead||!started)return;{talkNpc=n;questEvent('talk',n.k);
     if(n.f!==P.f){openPanel(n.n,`<p>${esc(n.n)} glares at you.</p><p>"${esc(ENEMYTALK[n.f][n.k==='shop'?1:0])}"</p><div class="row"><button class="btn alt" data-act="close">Leave</button></div>`);return}
@@ -4554,7 +4557,7 @@ $('pBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
     binds:()=>openBinds(),bindk:()=>{bindWait={a:id,t:'k'};openBinds()},bindp:()=>{bindWait={a:id,t:'p'};openBinds()},bindreset:()=>{SET.kb={};SET.pb={};saveSettings();hotSig='';openBinds()},
     pickleg:()=>{const it=legendary(P.cls,+id);it.u=uid();P.leg=true;P.bag.push(it);chat(`You claim [${it.n}]! Equip it from your bags.`,'q5');toast('Legendary!');closePanel();bagSel='g'+(P.bag.length-1);openBags()},
     save:()=>{save();openMenu()},switch:()=>{save();backToSelect()},fs:()=>{try{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}closePanel()},
-    spec:()=>pickSpec(id),tal:()=>{const[r,i]=id.split('|').map(Number);pickTal(r,i)},talreset:()=>{P.tal=[];hotSig='';saveSoon();openTalents()},ctl:()=>{toggleSetting(id);openMenu()},sens:()=>{SET.sens=+id;saveSettings();openMenu()},install:()=>installApp(),exporth:()=>exportHeroes(),gfx:()=>{setGfx(id);openMenu()},fcap:()=>{SET.fpsCap=+id;applyGfx(true);saveSettings();openMenu()},boost:()=>{SET.boost=SET.boost===false;applyGfx(true);saveSettings();openMenu()},fpsshow:()=>{SET.fpsShow=!SET.fpsShow;saveSettings();openMenu()},shake:()=>{SET.shake=SET.shake===false;saveSettings();openMenu()},narr:()=>{SET.narr=SET.narr===false;if(SET.narr===false)try{speechSynthesis.cancel()}catch(e){}saveSettings();openMenu()},narrtest:()=>{auInit();narrSpeak('Stay awhile, and listen. The seal beneath the Ironroot Peaks is cracking, and the old wyrm stirs again.')},lp:()=>{pickLP(id);openMenu()},snd:()=>{if(id==='mute')SET.mute=!SET.mute;else{const[k,v]=id.split('_');SET.vol=SET.vol||{};SET.vol[k]=+v}saveSettings();auInit();auApplyVol();openMenu()},
+    spec:()=>pickSpec(id),tal:()=>{const[r,i]=id.split('|').map(Number);pickTal(r,i)},talreset:()=>{P.tal=[];hotSig='';saveSoon();openTalents()},ctl:()=>{toggleSetting(id);openMenu()},sens:()=>{SET.sens=+id;saveSettings();openMenu()},install:()=>installApp(),aiinv:()=>aiInvite(WAI[+id]),aikick:()=>{aiKick(WAI[+id]);if(panelKind==='Social')openSocial()},aiwh:()=>aiWhisper(WAI[+id]),aiinsp:()=>aiInspect(WAI[+id]),aitgt:()=>{target=WAI[+id];closePanel()},aicard:()=>openAICard(WAI[+id]),pwh:()=>startWhisper(id),fol:()=>{const e=id[0]==='w'?WAI[+id.slice(1)]:peers.get(id.slice(1));startFollow(e)},exporth:()=>exportHeroes(),gfx:()=>{setGfx(id);openMenu()},fcap:()=>{SET.fpsCap=+id;applyGfx(true);saveSettings();openMenu()},boost:()=>{SET.boost=SET.boost===false;applyGfx(true);saveSettings();openMenu()},fpsshow:()=>{SET.fpsShow=!SET.fpsShow;saveSettings();openMenu()},shake:()=>{SET.shake=SET.shake===false;saveSettings();openMenu()},narr:()=>{SET.narr=SET.narr===false;if(SET.narr===false)try{speechSynthesis.cancel()}catch(e){}saveSettings();openMenu()},narrtest:()=>{auInit();narrSpeak('Stay awhile, and listen. The seal beneath the Ironroot Peaks is cracking, and the old wyrm stirs again.')},lp:()=>{pickLP(id);openMenu()},snd:()=>{if(id==='mute')SET.mute=!SET.mute;else{const[k,v]=id.split('_');SET.vol=SET.vol||{};SET.vol[k]=+v}saveSettings();auInit();auApplyVol();openMenu()},
     inspect:()=>inspectPeer(id),tgt:()=>{const o=peers.get(id);if(o)target=o;closePanel()},ptgt:()=>{const o=peers.get(id);if(o)target=o},
     pinv:()=>invParty(id),paccept:acceptParty,pleave:leaveParty,addfrn:()=>{addFriend(id);openSocial()},
     stab:()=>openSocial(id),addfr:()=>{const v=$('frIn').value;addFriend(v);openSocial()},rmfr:()=>{removeFriend(id);openSocial()},ginvn:()=>inviteGuild(id),
@@ -4622,6 +4625,7 @@ view.addEventListener('wheel',e=>{if(!started||panelOpen)return;e.preventDefault
 if(matchMedia('(pointer: coarse)').matches)document.body.classList.add('touchUI');
 $('chatForm').addEventListener('submit',e=>{e.preventDefault();const inp=$('chatIn'),t=inp.value.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,120);inp.value='';inp.blur();chatDirty=1;if(!t||!P)return;
   if(t==='/help'){chat('Commands: /who lists players online \u00b7 /p message party chat \u00b7 /g message guild chat \u00b7 /invite Name party invite \u00b7 /ginvite Name guild invite \u00b7 /friend Name adds a friend.','sys');return}
+  const wm=/^\/(w|whisper|t|tell)\s+(\S+)\s+(.+)$/i.exec(t);if(wm){const nm=wm[2].toLowerCase(),o=[...peers.values()].find(x=>x.name&&x.name.toLowerCase()===nm),b=!o&&WAI.find(x=>x.name.toLowerCase()===nm);if(o)whisperTo(o,wm[3]);else if(b){chat(`To [${b.name}]: ${wm[3]}`,'q3');setTimeout(()=>chat(`[${b.name}] whispers: ${AIWH[Math.floor(Math.random()*AIWH.length)]}`,'q3'),1500)}else say('No hero by that name is online.');return}
   const cm=/^\/(g|gu|guild|p|party|friend|invite|ginvite)\s+(.+)$/i.exec(t);if(cm){const c=cm[1].toLowerCase();if(c==='friend')addFriend(cm[2]);else if(c==='invite')invParty(cm[2]);else if(c==='ginvite')inviteGuild(cm[2]);else if(c==='p'||c==='party')partySay(cm[2]);else guildSay(cm[2]);return}
   if(/^\/g(u|uild)?$/i.test(t)){say(P.guild?'Type /g and then your message.':'You are not in a guild. Press O to open Social.');return}
   if(t==='/who'){chat(`Online: ${[P.name,...[...peers.values()].map(o=>o.name)].join(', ')}`,'sys');return}
@@ -4698,7 +4702,7 @@ function socialPresence(o,pr){o.gk=typeof pr.gk==='string'?pr.gk.slice(0,30):'';
 let socialTab='friends',socTry=0;
 function openSocial(tab){if(tab)socialTab=tab;if(net.db&&Date.now()-socTry>15000){socTry=Date.now();loadSocial().then(ok=>{if(ok&&panelKind==='Social')openSocial()})}let h=`<div class="tabs"><button data-act="stab:friends" class="${socialTab==='friends'?'on':''}">Friends</button><button data-act="stab:guild" class="${socialTab==='guild'?'on':''}">Guild</button></div>`;
   if(socialTab==='friends'){const PM=partyMembers();h+=`<h3>Party</h3>`+(P.party&&PM.length?`<p>${[P.name,...PM.map(o=>o.name)].map(esc).join(', ')}</p><div class="row"><button class="btn alt" data-act="pleave">Leave party</button></div>`:'<p><small>Invite players below to form a party (up to 5). Party members share quest kill credit and get party chat with /p.</small></p>');
-    const others=[...peers.values()].filter(o=>!o.isMe);h+=`<h3>Players online</h3>`+(others.length?others.map(o=>`<div class="item"><img src="${iconOf('main_'+o.k)}" alt=""><div><b>${esc(o.name)}</b><small>Level ${o.lvl} ${esc(RACES[o.race].n)} ${esc(CLASSES[o.k].n)} \u00b7 ${esc(FAC[o.f].short)}${o.gn?` \u00b7 &lt;${esc(o.gn)}&gt;`:''}</small></div><div class="acts">${o.f===P.f&&!(P.party&&o.pt===P.party.id)?`<button class="btn" data-act="pinv:${esc(o.peer)}">Invite to party</button>`:''}${friends().some(f=>nameKey(f)===nameKey(o.name))?'':`<button class="btn alt" data-act="addfrn:${esc(o.name)}">Add friend</button>`}</div></div>`).join(''):'<p><small>Nobody else is online right now.</small></p>');
+    h+=nearbyHeroesHTML();const others=[...peers.values()].filter(o=>!o.isMe);h+=`<h3>Players online</h3>`+(others.length?others.map(o=>`<div class="item"><img src="${iconOf('main_'+o.k)}" alt=""><div><b>${esc(o.name)}</b><small>Level ${o.lvl} ${esc(RACES[o.race].n)} ${esc(CLASSES[o.k].n)} \u00b7 ${esc(FAC[o.f].short)}${o.gn?` \u00b7 &lt;${esc(o.gn)}&gt;`:''}</small></div><div class="acts">${o.f===P.f&&!(P.party&&o.pt===P.party.id)?`<button class="btn" data-act="pinv:${esc(o.peer)}">Invite to party</button>`:''}${friends().some(f=>nameKey(f)===nameKey(o.name))?'':`<button class="btn alt" data-act="addfrn:${esc(o.name)}">Add friend</button>`}</div></div>`).join(''):'<p><small>Nobody else is online right now.</small></p>');
     h+=`<h3>Friends</h3><div class="row"><input id="frIn" maxlength="16" placeholder="Hero name" aria-label="Friend's hero name"><button class="btn" data-act="addfr">Add friend</button></div>`;
     const L=friends().map(n=>({n,o:onlineHero(n)})).sort((a,b)=>(!!b.o)-(!!a.o));h+=L.length?L.map(({n,o})=>`<div class="item"><div class="dot ${o?'on':''}"></div><div><b>${esc(n)}</b><small>${o?`Online \u00b7 Level ${o.lvl} ${esc(RACES[o.race].n)} ${esc(CLASSES[o.k].n)} \u00b7 ${esc(FAC[o.f].short)}${o.gn?` \u00b7 &lt;${esc(o.gn)}&gt;`:''}${o.away?' \u00b7 in a battleground or dungeon':''}`:'Offline'}</small></div><div class="acts">${o&&P.guild&&o.f===P.f&&!o.gk?`<button class="btn alt" data-act="ginvn:${esc(n)}">Invite to guild</button>`:''}<button class="btn alt" data-act="rmfr:${esc(n)}">Remove</button></div></div>`).join(''):'<p>No friends yet. Add heroes by name. You\u2019ll see when they are online.</p>'}
   else if(!P.guild){h+=`<p>Found a guild to band together with other players of the ${esc(FAC[P.f].n)}. Costs 10 gold. Guild names must be unique and clean.</p><div class="row"><input id="gIn" maxlength="24" placeholder="Guild name" aria-label="Guild name"><button class="btn" data-act="mkguild">Found guild</button></div><p><small>Or ask a guild member to invite you. Tabards and more are coming later.</small></p>`}
@@ -4748,9 +4752,57 @@ function partyFrames(){const el=$('party');if(!el)return;const bAll=INST?bots.fi
     return`<div class="pm ${target===o?'on':''}" data-id="${esc(id(o))}" role="button" title="Target ${esc(o.name)}"><img src="${iconOf('main_'+ok)}" alt=""><div><b>${esc(o.name)}</b><small>Lv ${o.lvl}${role?' \u00b7 '+role:''}${o.away?' \u00b7 away':''}${o.bot&&o.dead?' \u00b7 dead':''}</small><div class="bar"><i style="width:${Math.round(hp(o)*100)}%"></i></div><div class="pbf">${unitBuffs(o).slice(0,8).map(([k])=>`<img src="${bIcon(k)}" title="${esc(BUFFINFO[k].n)}" alt="">`).join('')}</div></div></div>`}).join('')}
 // ================= player card, inspect, click-picking =================
 let inspectWait=null;
+// ================= hero menus, whispers, follow and AI party members (update 34) =================
+const COMPMAX=4;
+const compList=()=>WAI.filter(b=>b.comp);
+const isHero=e=>!!e&&!e.mob&&(e.w||(e.peer!==undefined&&!e.bot));
+function heroCard(e){if(!e||!P)return;if(e.w)openAICard(e);else openPlayerCard(e)}
+function openAICard(b){if(!b||!P)return;const same=b.f===P.f,idx=WAI.indexOf(b),C=CLASSES[b.cls]||CLASSES.warrior,R=RACES[b.race]||RACES.human;target=b;
+  const h=`<div class="item"><img src="${iconOf('main_'+b.cls)}" alt=""><div><b>${esc(b.name)}</b><small>Level ${b.lvl} ${esc(R.n)} ${esc(C.n)}${b.healer?' (healer)':''}</small><small>${esc(FAC[b.f].n)}${b.guild?` · &lt;${esc(b.guild)}&gt;`:''}${b.comp?' · In your party':''}</small></div><span></span></div>
+  <div class="row">${same?(b.comp?`<button class="btn alt" data-act="aikick:${idx}">Remove from party</button>`:`<button class="btn" data-act="aiinv:${idx}">Invite to party</button>`):''}<button class="btn alt" data-act="aiwh:${idx}">Whisper</button><button class="btn alt" data-act="fol:w${idx}">Follow</button><button class="btn alt" data-act="aiinsp:${idx}">Inspect</button>${same?`<button class="btn alt" data-act="aitgt:${idx}">Target (for heals)</button>`:''}</div>
+  <p><small>${same?'AI heroes you invite follow you, fight what you fight, and healers keep you alive. Up to 4 at a time.':'This hero belongs to the other faction.'}</small></p>`;
+  openPanel(b.name,h,false,true);setTimeout(()=>{if(padActive)navMove(0,1)},30)}
+const AIYES=['Sure, let’s go!','Count me in.','Lead the way.','About time someone asked!','I’ve got your back.','Ready when you are.'],AINO=['Sorry, I’m busy right now.','Maybe later, friend.','Not now, I’m about to log off.'];
+function aiInvite(b){if(!b||b.dead||!P)return;if(b.f!==P.f){say('You can only group with your own faction.');return}if(b.comp){say(`${b.name} is already in your party.`);return}
+  if(compList().length>=COMPMAX){say('Your party is full (4 AI heroes).');return}
+  if(Math.abs(b.lvl-P.lvl)>12){chatSay(b.name,'You’re a bit too far from my level, sorry!',b.f);return}
+  if(Math.random()<.15){chatSay(b.name,AINO[Math.floor(Math.random()*AINO.length)],b.f);return}
+  b.comp=1;b.tgt=null;b.task='comp';b.ride=0;chatSay(b.name,AIYES[Math.floor(Math.random()*AIYES.length)],b.f);chat(`${b.name} joins your party.`,'sys');sfx('quest',null,.5);closePanel()}
+function aiKick(b){if(!b||!b.comp)return;b.comp=0;b.task='pick';chat(`${b.name} leaves your party.`,'sys');chatSay(b.name,'Good hunting!',b.f);closePanel()}
+const AIWH=['Hey! Need something?','Can’t talk long, these monsters won’t kill themselves.','Have you seen the dragon at night? Terrifying.','Want to group up? Invite me!','The inn in the capital has the best ale.','Watch out for the Warband patrols.'];
+function aiWhisper(b){if(!b)return;chat(`To [${b.name}]: Hello!`,'q3');setTimeout(()=>{if(b.f!==P.f)chat(`[${b.name}] whispers: ...`,'q3');else chat(`[${b.name}] whispers: ${AIWH[Math.floor(Math.random()*AIWH.length)]}`,'q3')},1200+Math.random()*1500);closePanel()}
+function aiInspect(b){const C=CLASSES[b.cls]||CLASSES.warrior,q=+((b.gv||'1')[0])||1;const L=SLOTS.map(s=>{const fake={s,q,c:b.cls,wt:s==='weapon'?C.wep:undefined};const n=s==='weapon'?(WEPN[C.wep]||['Weapon'])[Math.min(3,q)]:MAT[C.mat].n[s];return`<div class="item"><img class="r${q}" src="${iconOf(fake)}" alt=""><div><b class="q${q}">${esc(ADJ[q]?ADJ[q][0]+' '+n:n)}</b><small>${RAR[q].n} ${SLOTN[s]}</small></div><span></span></div>`}).join('');
+  openPanel('Inspect: '+b.name,`<p><small>Level ${b.lvl} ${esc((RACES[b.race]||RACES.human).n)} ${esc(C.n)}</small></p>${L}`,false,true)}
+// whispers between real players
+function whisperTo(o,text){if(!o||!text)return;if(!net.room){say('Nobody else is here right now.');return}chat(`To [${o.name}]: ${text}`,'q3');net.room.presence({wh:{to:o.peer,s:text.slice(0,120),st:Date.now()}}).catch(()=>{})}
+function startWhisper(name){closePanel();const i=$('chatIn');i.value='/w '+name+' ';exitLock();i.focus();chatDirty=1}
+// follow another hero
+let FOLLOW=null,FOLLOWF=false;
+function startFollow(e){if(!e)return;FOLLOW=e;chat(`You are now following ${e.name}. Move to stop.`,'sys');closePanel()}
+function followTick(dt){FOLLOWF=false;if(!FOLLOW)return;const e=FOLLOW;if(e.dead||e.dd||(e.peer!==undefined&&!peers.has(e.peer))||(e.w&&!WAI.includes(e))){FOLLOW=null;return}
+  if(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||keys.ArrowUp||keys.ArrowDown||Math.abs(joy.x)+Math.abs(joy.y)>.2||Math.abs(gp.mx)+Math.abs(gp.my)>.25){FOLLOW=null;chat('You stop following.','sys');return}
+  const d=Math.hypot(e.x-P.x,e.z-P.z);if(d>70){FOLLOW=null;say('Too far away to follow.');return}if(d>3){P.a=Math.atan2(e.z-P.z,e.x-P.x);FOLLOWF=true}}
+// AI party members
+function compTick(b,dt){const i=compList().indexOf(b),d0=Math.hypot(P.x-b.x,P.z-b.z);b.hcd=(b.hcd||0)-dt;b.cd=(b.cd||0)-dt;b.atkT=Math.max(0,(b.atkT||0)-dt);b.castT=Math.max(0,(b.castT||0)-dt);
+  if(d0>45||Math.abs(P.y-b.y)>12){b.x=P.x-Math.cos(P.a)*2;b.z=P.z-Math.sin(P.a)*2;b.y=b.ty=P.y}
+  if(b.healer&&!dead&&P.hp<maxHp()*.65&&b.hcd<=0&&d0<30){b.hcd=3.5;b.castT=.5;const v=Math.round((b.healV||P.lvl*8)*2.2);P.hp=Math.min(maxHp(),P.hp+v);floatTxt(P.x,P.y+2.1,P.z,'+'+v,'#7dff8a');beam([b.x,b.y+1.4,b.z],[P.x,P.y+1,P.z],'#7dff8a');puff(P.x,P.y+1,P.z,'#9aff6a',10,1,.6,{g:2,up:1})}
+  const h=hostileTgt();let f=h&&h.mob&&!h.dead&&inFight(h)&&Math.hypot(h.x-P.x,h.z-P.z)<35?h:null;
+  if(!f)for(const m of mobs)if(!m.dead&&(m.tgt===P||m.tgt===b)&&Math.hypot(m.x-b.x,m.z-b.z)<25){f=m;break}
+  b.tgt=f;
+  if(f&&!dead){b.ride=0;const d=Math.hypot(f.x-b.x,f.z-b.z),rg=b.ranged?9:1.7+eRad(f);if(d>rg)wMove(b,f.x,f.z,dt,5.2);else b.a=Math.atan2(f.z-b.z,f.x-b.x);
+    if(d<=rg+.4&&b.cd<=0){b.cd=b.ranged?1.6:1.3;if(b.ranged){b.castT=.45;beam([b.x,b.y+1.4,b.z],eCenter(f),CLASSC[b.cls]||'#c58cff')}else b.atkT=1;
+      const v=Math.round(b.dps*(b.ranged?1.5:1.3)*(.85+Math.random()*.3));f.hp-=v;f.flash=.15;if(!f.tgt||f.tgt.dead)f.tgt=b;if(f.state!=='chase'){f.state='chase';f.tgt=f.tgt||b}floatTxt(f.x,f.y+MOBS[f.t].h,f.z,''+v,'#d8d8d8');
+      if(f.hp<=0){killMob(f,!((f.myDmg||0)>0));b.tgt=null}}
+    if(f.tgt===b&&f.atkT>0&&Math.random()<dt*2)b.hp-=f.dmg*.3;if(b.hp<=0){b.dead=true;b.rt=20;b.tgt=null;b.comp=0;chat(`${b.name} has fallen and left your party.`,'bad')}}
+  else{b.hp=Math.min(b.maxhp,b.hp+b.maxhp*.04*dt);const a=P.a+Math.PI+(i-1.5)*.55,tx=P.x+Math.cos(a)*2.6,tz=P.z+Math.sin(a)*2.6,d=Math.hypot(tx-b.x,tz-b.z);b.ride=P.riding?1:0;
+    if(d>.6)wMove(b,tx,tz,dt,P.riding?Math.max(7,rideSpd()*4.2):d>8?7.5:5.4);else b.a=P.a}}
+function nearbyHeroesHTML(){if(INST||!P)return'';const C=compList(),N=WAI.filter(b=>!b.dead&&!b.comp&&b.f===P.f&&Math.hypot(b.x-P.x,b.z-P.z)<70).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z)).slice(0,8);
+  const row=b=>`<div class="item"><img src="${iconOf('main_'+b.cls)}" alt=""><div><b>${esc(b.name)}</b><small>Level ${b.lvl} ${esc((CLASSES[b.cls]||CLASSES.warrior).n)}${b.healer?' (healer)':''} · ${Math.round(Math.hypot(b.x-P.x,b.z-P.z))} yards</small></div><div class="acts">${b.comp?`<button class="btn alt" data-act="aikick:${WAI.indexOf(b)}">Remove</button>`:`<button class="btn" data-act="aiinv:${WAI.indexOf(b)}">Invite</button>`}<button class="btn alt" data-act="aicard:${WAI.indexOf(b)}">Options</button></div></div>`;
+  return`<h3>AI party members (${C.length}/${COMPMAX})</h3>${C.length?C.map(row).join(''):'<p><small>Invite AI heroes below (or click one in the world) and they will travel and fight with you.</small></p>'}<h3>Heroes nearby</h3>${N.length?N.map(row).join(''):'<p><small>No other heroes of your faction nearby.</small></p>'}`}
+
 function openPlayerCard(o){if(!o||!P)return;if(o.f===P.f)target=o;const same=o.f===P.f,inParty=P.party&&o.pt===P.party.id,isFr=friends().some(f=>nameKey(f)===nameKey(o.name)),sp=o.spec&&SPECS[o.k]&&SPECS[o.k].find(s=>s.k===o.spec);
   const h=`<div class="item"><img src="${iconOf('main_'+o.k)}" alt=""><div><b>${esc(o.name)}</b><small>Level ${o.lvl} ${esc(RACES[o.race].n)} ${esc(CLASSES[o.k].n)}${sp?` \u00b7 ${esc(sp.n)} (${ROLEN[sp.role]})`:''}</small><small>${esc(FAC[o.f].n)}${o.gn?` \u00b7 &lt;${esc(o.gn)}&gt;`:''}${inParty?' \u00b7 In your party':''}</small></div><span></span></div>
-  <div class="row">${same&&!inParty?`<button class="btn" data-act="pinv:${esc(o.peer)}">Invite to party</button>`:''}<button class="btn alt" data-act="inspect:${esc(o.peer)}">Inspect</button>${isFr?'':`<button class="btn alt" data-act="addfrn:${esc(o.name)}">Add friend</button>`}${same&&P.guild&&!o.gk?`<button class="btn alt" data-act="ginvn:${esc(o.name)}">Invite to guild</button>`:''}${same?`<button class="btn alt" data-act="tgt:${esc(o.peer)}">Target (for heals)</button>`:''}</div>`;
+  <div class="row">${same&&!inParty?`<button class="btn" data-act="pinv:${esc(o.peer)}">Invite to party</button>`:''}<button class="btn alt" data-act="inspect:${esc(o.peer)}">Inspect</button><button class="btn alt" data-act="pwh:${esc(o.name)}">Whisper</button><button class="btn alt" data-act="fol:p${esc(o.peer)}">Follow</button>${isFr?'':`<button class="btn alt" data-act="addfrn:${esc(o.name)}">Add friend</button>`}${same&&P.guild&&!o.gk?`<button class="btn alt" data-act="ginvn:${esc(o.name)}">Invite to guild</button>`:''}${same?`<button class="btn alt" data-act="tgt:${esc(o.peer)}">Target (for heals)</button>`:''}</div>`;
   openPanel(o.name,h,false,true);setTimeout(()=>{if(padActive)navMove(0,1)},30)}
 function inspectPeer(peer){const o=peers.get(peer);if(!o||!net.room)return;inspectWait={peer,t:performance.now()};net.room.presence({iq:{to:peer,st:Date.now()}}).catch(()=>{});
   openPanel('Inspect: '+o.name,`<p>Looking at ${esc(o.name)}'s gear\u2026</p>`,false,true);setTimeout(()=>{if(inspectWait&&inspectWait.peer===peer&&panelKind==='Inspect: '+o.name){$('pBody').innerHTML=`<p>${esc(o.name)} didn\u2019t answer. They may be busy or using an older version of the game.</p>`;inspectWait=null}},4000)}
@@ -4767,11 +4819,13 @@ function pickAny(cx,cy){const r=ov.getBoundingClientRect(),sx=(cx-r.left)*ov.wid
   for(const n of allNpcs())box(n,n.x,n.y,n.z,2.1,.42,1);
   for(const o of peers.values())if(here(o))box(o,o.x,o.y,o.z,2.1,.42,0);
   for(const b of bots)if(!b.dead)box(b,b.x,b.y,b.z,2.1,.42,0);
+  if(!INST)for(const b of WAI)if(!b.dead&&Math.hypot(b.x-P.x,b.z-P.z)<60)box(b,b.x,b.y,b.z,(b.ride?2.8:2.1),.42,0);
   for(const m of mobs)if(!m.dead){const T=MOBS[m.t],h=(T.h||1.5)*(T.s||1);box(m,m.x,m.y,m.z,h,Math.max(.45,Math.min(1.4,(T.r||.5)*2.2/h)),0)}
   if(hit)return hit;const e=pickAt(cx,cy);return e?{e}:null}
 function clickNpc(n){const d=Math.hypot(n.x-P.x,n.z-P.z);if(d>7){say(`${n.n} is too far away. Walk closer to talk.`);return}talkTo(n)}
 function clickSelect(cx,cy,attack){const k=pickAny(cx,cy);if(k&&k.npc){clickNpc(k.npc);return}const pk=k&&k.e;
   if(pk&&pk.peer!==undefined&&!pk.mob&&!pk.bot&&!peerAttackable(pk)){openPlayerCard(pk);return}
+  if(pk&&pk.w&&!enemies().includes(pk)){openAICard(pk);return}
   if(pk&&isFriendly(pk)){target=pk;return}
   if(pk){const again=target===pk;target=pk;if(attack||again)useEdge=true;return}
   if(attack)interact();else target=null}
@@ -5378,6 +5432,7 @@ function syncPeers(list){const seen=new Set();let n=0;
     const wasDead=o.dd;o.dd=!!pr.dd;if(o.dd&&!wasDead&&o.myHit&&performance.now()-o.myHit<6000&&P&&o.f!==P.f){P.honor++;chat(`You defeated ${name}! +1 honor.`,'pvp');toast('Victory!')}
     if(pr.an!==undefined&&o.an!==undefined&&pr.an!==o.an){if(pr.cs)o.castT=.4;else o.atkT=1}o.an=pr.an;if(pr.sn)o.spinT=.7;
     if(typeof pr.s==='string'&&pr.st!==undefined&&pr.st!==o.st){const first=o.st===undefined&&!o.seen;o.st=pr.st;if(!first){o.say=pr.s.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,120);o.sayT=7;chatSay(name,o.say,o.f)}}
+    if(pr.wh&&typeof pr.wh.s==='string'&&pr.wh.to===net.myPeer&&pr.wh.st!==o.wst){const first=o.wst===undefined&&!o.seen;o.wst=pr.wh.st;if(!first)chat(`[${name}] whispers: ${pr.wh.s.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,120)}`,'q3')}
     if(Array.isArray(pr.hits)&&started&&P)for(const h of pr.hits){if(!Array.isArray(h))continue;const seq=+h[2]||0;if(seq<=o.lastSeq)continue;o.lastSeq=seq;
       if(h[0]===net.myPeer&&P.pvp&&!INST&&o.pv&&o.f!==P.f&&!dead&&Math.hypot(o.x-P.x,o.z-P.z)<40)hitPlayer(clamp(+h[1]||0,0,3000),name,true)}
     if(Array.isArray(pr.hl)){if(o.lastHeal===undefined){o.lastHeal=0;for(const h of pr.hl)if(Array.isArray(h))o.lastHeal=Math.max(o.lastHeal,+h[2]||0)}else for(const h of pr.hl){if(!Array.isArray(h))continue;const seq=+h[2]||0;if(seq<=o.lastHeal)continue;o.lastHeal=seq;
@@ -5405,8 +5460,8 @@ function updatePlayer(dt,t){
   else{if(rk==='mana')P.res=Math.min(mr,P.res+dt*mr*.007);else if(rk==='focus')P.res=Math.min(100,P.res+dt*11)}
   {const rg=TM('regen');if(rg>0&&!dead)P.hp=Math.min(mh,P.hp+dt*mh*rg/5)}
   if(P.buffs.shield>0&&P.absorb>0&&Math.random()<.45){const a=Math.random()*6.283,y=Math.random()*2;parts.push({x:P.x+Math.cos(a)*.9,y:P.y+y,z:P.z+Math.sin(a)*.9,vx:0,vy:.3,vz:0,life:.6,max:.6,c:col('#fff3b0'),s:.07,e:1,g:0})}
-  if(keys.ArrowLeft||keys.KeyQ)P.a-=2.4*dt;if(keys.ArrowRight)P.a+=2.4*dt;
-  let fw=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.y+gp.my,st=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x+gp.mx;const len=Math.hypot(fw,st);if(len>1){fw/=len;st/=len}
+  followTick(dt);if(keys.ArrowLeft||keys.KeyQ)P.a-=2.4*dt;if(keys.ArrowRight)P.a+=2.4*dt;
+  let fw=(keys.KeyW||keys.ArrowUp||FOLLOWF?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.y+gp.my,st=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x+gp.mx;const len=Math.hypot(fw,st);if(len>1){fw/=len;st/=len}
   const inW=get(Math.floor(P.x),Math.floor(P.y+.4),Math.floor(P.z))===WATER;
   const sp=speed()*(keys.ShiftLeft||keys.ShiftRight||gp.sprint?1.3:1)*(inW?.55:1)*(fw<0?.7:1)*(P.flag>=0?.9:1),c=Math.cos(P.a),s=Math.sin(P.a);
   const fl=P.riding&&canFly();if(fl&&!P.flyMsg){P.flyMsg=1;chat('Flying! Space to rise, X to sink. Look up or down while moving to climb or dive.','sys')}

@@ -1756,7 +1756,10 @@ function gearChest(o,tw){const G=o.gear,q=G.q[3];if(q<0)return;const P=gPal(G.m,
     else if(G.m==='leather'){fbody(P.p,null,.35);box(0,.25,.16,tw*.72,.08,.02,C(STRAP));box(0,.25,.172,.07,.06,.02,C(BUCKLE),.2);if(q>=2)box(0,.72,0,tw+.1,.09,.4,C(q>=3?FUR:FURD));if(P.gem)box(0,.62,.19,.06,.06,.02,P.t,.9)}
     else{fbody(P.p,null,.34);box(0,.3,.15,.12,.5,.012,P.t,P.te);box(0,.06,0,tw*1.14,.1,.37,P.d);if(P.gem)box(0,.6,.18,.1,.1,.01,P.t,1)}
     return}
-  if(G.m==='plate'){box(0,.46,.12,tw+.05,.46,.12,P.p);box(0,.46,-.12,tw+.05,.46,.1,P.d);box(0,.46,.19,.05,.42,.02,P.l);for(let k=0;k<2;k++)box(0,.16+k*.08,0,tw+.03,.05,.36,P.d);
+  if(G.m==='plate'){box(0,.46,.12,tw+.05,.46,.12,P.p);box(0,.46,-.12,tw+.05,.46,.1,P.d);
+    // Gently domed breastplate panels scale with the torso instead of using one flat slab.
+    for(const side of[-1,1])blob(side*tw*.22,.5,.165,tw*.29,.22,.045,P.p,.94);
+    box(0,.46,.19,.05,.42,.02,P.l);for(let k=0;k<2;k++)box(0,.16+k*.08,0,tw+.03,.05,.36,P.d);
     box(0,.72,0,.36,.08,.36,P.p);box(0,.69,.18,tw+.06,.03,.02,P.t,P.te);box(0,.23,.18,tw+.06,.03,.02,P.t,P.te);if(P.gem)box(0,.5,.21,.1,.1,.02,P.t,.9)}
   else if(G.m==='mail'){box(0,.32,0,tw+.03,.62,.35,P.p);box(0,-.08,0,tw+.06,.2,.37,P.p);for(let k=0;k<5;k++)box(0,-.12+k*.15,.18,tw+.05,.02,.01,P.d);
     MS.push().t(0,.4,.19).rz(.65);box(0,0,0,.06,.82,.02,C(STRAP));MS.pop();box(0,.7,0,tw+.06,.05,.38,P.t,P.te);if(q>=2)box(0,.74,0,tw+.12,.08,.4,C(FUR));if(P.gem)box(0,.45,.205,.08,.08,.02,P.t,.9)}

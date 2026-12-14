@@ -44,7 +44,7 @@ try {
     const canvas = document.getElementById('view');
     return canvas && canvas.width > 0 && canvas.height > 0 &&
       document.getElementById('createView') &&
-      !document.getElementById('loading').hidden;
+      document.getElementById('loading').hidden;
   }, { timeout: 120000 }).catch(async () => {
     const status = await page.locator('#loading').textContent().catch(() => '');
     throw new Error('World boot did not complete. Loading status: ' + status);

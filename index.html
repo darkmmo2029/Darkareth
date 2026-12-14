@@ -1964,6 +1964,22 @@ function gearHelm(o){
   const G=o.gear,q=G.q[1];if(q<0)return false;
   const P=gPal(G.m,q),v=G.v[1],race=o.race||'human',tier=q>=4;
   const eye=C('#17151b'),bone=C('#e8dfca');
+  // Race-specific silhouette accents: horns and tusks sit outside the face opening,
+  // so they add identity without hiding eyes or clipping through the brow.
+  if(G.m==='plate'&&q>=2&&race==='hornkin'){
+    for(const side of[-1,1]){
+      MS.push().t(side*.235,.61,-.09).rz(-side*.58);
+      blob(0,.13,0,.075,.22,.075,bone,.94);
+      blob(0,.27,.015,.045,.12,.05,P.l,.9);
+      MS.pop();
+    }
+  }
+  if(G.m==='plate'&&q>=3&&race==='goblin'){
+    for(const side of[-1,1]){
+      blob(side*.22,.18,.22,.045,.1,.045,bone,.9);
+      blob(side*.25,.32,.18,.035,.08,.04,P.t,.88,P.te);
+    }
+  }
   // Helmets are built around the skull, with an open face and race-scaled cheek pieces.
   if(G.m==='plate'){
     if(v===1){

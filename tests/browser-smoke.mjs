@@ -132,7 +132,8 @@ try {
     pixels,
     screenshots: [
       'artifacts/goblin-mage-preview.png',
-      'artifacts/goblin-mage-creator.png',\n      'artifacts/goblin-mage-in-world.png'
+      'artifacts/goblin-mage-creator.png',
+      'artifacts/goblin-mage-in-world.png'
     ]
   }, null, 2));
 } finally {

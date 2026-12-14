@@ -185,7 +185,7 @@ kbd.pb{border-radius:50%!important;padding:0!important;min-width:24px;color:#fff
   <div id="xpbar"><i id="xpFill"></i><span id="xpTxt"></span></div>
   <div id="prompt" class="box"></div>
   <div id="banner"></div><div id="toast"></div><div id="hurt"></div>
-  <div id="lockHint" class="box" hidden>Hold the <b>right mouse button</b> to look around<br><small>Left click to attack &#xb7; Esc for menu</small></div>
+  <div id="lockHint" class="box" hidden>Hold the <b>right mouse button</b> to look around<br><small>Left click: select (again to attack) &#xb7; Right click: attack or talk &#xb7; Esc for menu</small></div>
   <div id="touch">
     <div id="joy"><div id="knob"></div></div>
     <button class="tb" id="tUse">Use</button><button class="tb" id="tJump">Jump</button><button class="tb" id="tTalk">Talk</button><button class="tb" id="tAb">Target</button>
@@ -2796,7 +2796,8 @@ function summonPet(kind,dur,quiet){sfx(kind==='fairy'?'fairy':kind==='tame'||kin
 function raiseDead(n,dur){for(let i=0;i<n;i++){const a=P.a+Math.PI+(i-(n-1)/2)*.9,x=P.x+Math.cos(a)*1.8,z=P.z+Math.sin(a)*1.8,g=groundAt(x,z,P.y+2);
     MINIONS.push({x,z,y:g>0?g:P.y,a:P.a,t:dur,dur,walk:0,move:0,cd:.6+i*.3,atkT:0,rise:1,inst:INST,seed:Math.random()});puff(x,(g>0?g:P.y)+.4,z,'#9aff6a',18,1.4,.8,{g:2,up:1.5})}
   chat(`You raise ${n} skeleton${n>1?'s':''} from the grave.`,'sys')}
-function minionFoe(m){if(m.cmd&&!m.cmd.dead)return m.cmd;if(m.hold>0)return null;const h=hostileTgt();if(h&&Math.hypot(h.x-P.x,h.z-P.z)<30)return h;let best=null,bd=14;for(const e of enemies()){if(!e.mob||e.tgt!==P)continue;const d=Math.hypot(e.x-m.x,e.z-m.z);if(d<bd){bd=d;best=e}}return best}
+function inFight(h){if(!h||h.dead)return false;if(h.mob)return(h.myDmg||0)>0||h.tgt===P||(h.state==='chase'&&MINIONS.some(x=>x.perm&&h.tgt===x));return combatT>0||pvpT>0}
+function minionFoe(m){if(m.cmd&&!m.cmd.dead)return m.cmd;if(m.hold>0)return null;const h=hostileTgt();if(h&&Math.hypot(h.x-P.x,h.z-P.z)<30&&(!m.perm||inFight(h)))return h;let best=null,bd=14;for(const e of enemies()){if(!e.mob||e.tgt!==P)continue;const d=Math.hypot(e.x-m.x,e.z-m.z);if(d<bd){bd=d;best=e}}return best}
 function updMinions(dt){if(!MINIONS.length)return;
   for(const m of MINIONS){m.t-=dt;m.rise=Math.max(0,m.rise-dt*1.6);m.atkT=Math.max(0,m.atkT-dt*2.2);m.cd-=dt;if(m.rise>0)continue;
     const f=dead?null:minionFoe(m);let tx,tz,stop;
@@ -4284,11 +4285,12 @@ function closePanel(){if(dead&&!INST)return;$('panel').hidden=true;panelOpen=fal
 $('pClose').onclick=closePanel;
 $('panel').addEventListener('pointerdown',e=>{if(e.target===$('panel'))closePanel()});
 function interact(){if(dead||!started)return;if(INST&&INST.kind==='bg'&&tryFlag())return;
-  const n=nearNpc();if(n){talkNpc=n;questEvent('talk',n.k);
-    if(n.f!==P.f){openPanel(n.n,`<p>${esc(n.n)} glares at you.</p><p>"${esc(ENEMYTALK[n.f][n.k==='shop'?1:0])}"</p><div class="row"><button class="btn alt" data-act="close">Leave</button></div>`);return}
-    if(n.k==='cap'||n.k==='scout')openQuests(n);else if(n.k==='shop'||n.k==='wep'||n.k==='arm'){shopTab='buy';shopKind=n.k;openShop()}else if(n.k==='portal')openPortals(n);else if(n.k==='bm'){shopTab='buy';openBM()}else if(n.k==='prof')openTrainer();else if(n.k==='stable')openStable();else if(n.k==='ah'){AH.tab='browse';openAHFresh()}else if(n.k==='prov')openProv();else if(n.k==='honor')openHonor();else if(n.k==='raidv')openRaidV();else talkInn(n);return}
+  const n=nearNpc();if(n){talkTo(n);return}
   const m=nearCorpse();if(m){skin(m);return}const nd=nearNode();if(nd){gather(nd);return}
   let pl=null,pd=4.5;for(const o of peers.values())if(here(o)){const d=Math.hypot(o.x-P.x,o.z-P.z);if(d<pd){pd=d;pl=o}}if(pl)openPlayerCard(pl)}
+function talkTo(n){if(!n||dead||!started)return;{talkNpc=n;questEvent('talk',n.k);
+    if(n.f!==P.f){openPanel(n.n,`<p>${esc(n.n)} glares at you.</p><p>"${esc(ENEMYTALK[n.f][n.k==='shop'?1:0])}"</p><div class="row"><button class="btn alt" data-act="close">Leave</button></div>`);return}
+    if(n.k==='cap'||n.k==='scout')openQuests(n);else if(n.k==='shop'||n.k==='wep'||n.k==='arm'){shopTab='buy';shopKind=n.k;openShop()}else if(n.k==='portal')openPortals(n);else if(n.k==='bm'){shopTab='buy';openBM()}else if(n.k==='prof')openTrainer();else if(n.k==='stable')openStable();else if(n.k==='ah'){AH.tab='browse';openAHFresh()}else if(n.k==='prov')openProv();else if(n.k==='honor')openHonor();else if(n.k==='raidv')openRaidV();else talkInn(n);return}}
 const qRew=q=>`${q.xp} XP, ${Math.round(q.g*(P.race==='human'?1.1:1))} gold${q.gear?', a piece of gear':''}${q.rew?', 4 Health Potions':''}`;
 const qProg=(q,a)=>a.p>=q.need?'Complete':q.t==='kill'?`${MOBS[q.k].n}: ${a.p}/${q.need}`:q.t==='collect'?`${q.i}: ${a.p}/${q.need}`:q.t==='explore'?`Find ${q.k}`:q.t==='talk'?'Talk to them':`${a.p}/${q.need}`;
 function openQuests(n){n=n||talkNpc;const A=P.quests.a.map(a=>[qById(a.id),a]).filter(x=>x[0]),ready=A.filter(([q,a])=>a.p>=q.need),act=A.filter(([q,a])=>a.p<q.need),av=availQuests().slice(0,6);
@@ -4476,16 +4478,16 @@ view.addEventListener('pointerdown',e=>{if(!started||panelOpen||dead)return;
   if(locked()){if(e.button===0){useHeld=true;useEdge=true}else if(e.button===2)interact();return}
   if(e.button===2){rdrag={x:e.clientX,y:e.clientY,moved:0,id:e.pointerId};try{view.setPointerCapture(e.pointerId)}catch(x){}return}
   if(e.button===0){tryLock();drag={lx:e.clientX,ly:e.clientY,moved:0,t:performance.now(),hold:false}}});
-addEventListener('pointermove',e=>{if(!P)return;
+addEventListener('pointermove',e=>{if(!P)return;if(!e.buttons&&!locked()&&started&&!panelOpen&&e.pointerType==='mouse'&&e.target===view){const now=performance.now();if(now-curT>90){curT=now;const k=pickAny(e.clientX,e.clientY);view.style.cursor=k&&k.npc?'help':k&&k.e&&!isFriendly(k.e)?'crosshair':k&&k.e?'pointer':''}}
   if(locked()){const mx=clamp(e.movementX,-150,150),my=clamp(e.movementY,-150,150);P.a+=mx*.0024;P.pitch=clamp(P.pitch-my*.0024,-1.35,1.25);return}
   if(lookT&&e.pointerId===lookT.id){lookT.moved=(lookT.moved||0)+Math.abs(e.clientX-lookT.x)+Math.abs(e.clientY-lookT.y);P.a+=(e.clientX-lookT.x)*.008;P.pitch=clamp(P.pitch-(e.clientY-lookT.y)*.006,-1.35,1.25);lookT.x=e.clientX;lookT.y=e.clientY;return}
   if(rdrag&&(e.buttons&2)){const dx=e.clientX-rdrag.x,dy=e.clientY-rdrag.y;rdrag.x=e.clientX;rdrag.y=e.clientY;rdrag.moved+=Math.abs(dx)+Math.abs(dy);if(rdrag.moved>4){view.style.cursor='none';rmbUsed=true}
     P.a+=dx*.0055*(SET.sens||1);P.pitch=clamp(P.pitch-dy*.0045*(SET.sens||1),-1.35,1.25);return}
   if(drag&&(e.buttons&1)){const dx=e.clientX-drag.lx,dy=e.clientY-drag.ly;drag.lx=e.clientX;drag.ly=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);P.a+=dx*.006;P.pitch=clamp(P.pitch-dy*.005,-1.35,1.25)}});
 addEventListener('pointerup',e=>{const lt=lookT;if(lookT&&e.pointerId===lookT.id)lookT=null;
-  if(rdrag&&e.button===2){const click=rdrag.moved<6;rdrag=null;view.style.cursor='';try{view.releasePointerCapture(e.pointerId)}catch(x){}if(click&&started&&!panelOpen&&!dead)interact();return}
-  if(lt&&e.pointerId===lt.id&&e.pointerType==='touch'&&(lt.moved||0)<10&&started&&!panelOpen){const pk=pickAt(e.clientX,e.clientY);if(pk){if(pk.peer!==undefined&&!pk.mob&&!pk.bot&&!peerAttackable(pk))openPlayerCard(pk);else target=pk}}
-  if(e.pointerType==='mouse'&&e.button===0){useHeld=false;if(drag&&!drag.hold&&drag.moved<6&&!locked()&&started&&!panelOpen){const pk=pickAt(e.clientX,e.clientY);if(pk&&pk.peer!==undefined&&!pk.mob&&!pk.bot&&!peerAttackable(pk)){openPlayerCard(pk)}else if(pk&&isFriendly(pk)){target=pk}else{if(pk)target=pk;else if(hoverE)target=hoverE;useEdge=true}}}drag=null});
+  if(rdrag&&e.button===2){const click=rdrag.moved<6;rdrag=null;view.style.cursor='';try{view.releasePointerCapture(e.pointerId)}catch(x){}if(click&&started&&!panelOpen&&!dead)clickSelect(e.clientX,e.clientY,true);return}
+  if(lt&&e.pointerId===lt.id&&e.pointerType==='touch'&&(lt.moved||0)<10&&started&&!panelOpen&&!dead)clickSelect(e.clientX,e.clientY,false);
+  if(e.pointerType==='mouse'&&e.button===0){useHeld=false;if(drag&&!drag.hold&&drag.moved<6&&!locked()&&started&&!panelOpen&&!dead)clickSelect(e.clientX,e.clientY,false)}drag=null});
 addEventListener('blur',()=>{rdrag=null;view.style.cursor=''});
 view.addEventListener('contextmenu',e=>e.preventDefault());
 view.addEventListener('wheel',e=>{if(!started||panelOpen)return;e.preventDefault();camDist=clamp(camDist+Math.sign(e.deltaY)*.8,0,11);fpMode=camDist<1.2;hud()},{passive:false});
@@ -4638,6 +4640,21 @@ function socialPresence2(o,pr){const first=!o.seen;
   const iq=pr.iq;if(iq&&typeof iq==='object'&&iq.to===net.myPeer&&iq.st!==o.iqSt){o.iqSt=iq.st;if(!first&&P&&started&&net.room)net.room.presence({ia:{to:o.peer,st:Date.now(),items:SLOTS.map(s=>P.eq[s]?{s,n:P.eq[s].n,q:P.eq[s].q,il:P.eq[s].il}:null).filter(Boolean)}}).catch(()=>{})}
   const ia=pr.ia;if(ia&&typeof ia==='object'&&ia.to===net.myPeer&&ia.st!==o.iaSt){o.iaSt=ia.st;if(!first&&inspectWait&&inspectWait.peer===o.peer)showInspect(o,ia.items)}}
 // click a character on screen: players open their card, enemies get targeted
+function pickAny(cx,cy){const r=ov.getBoundingClientRect(),sx=(cx-r.left)*ov.width/r.width,sy=(cy-r.top)*ov.height/r.height;let hit=null,hd=1e9;
+  const box=(o,x,y,z,h,w,isNpc)=>{const a=project(x,y+.05,z),b=project(x,y+h,z);if(!a||!b||a.d>60)return;const ph=Math.max(8,a.y-b.y),pw=Math.max(14*DPR,ph*w),mx=(a.x+b.x)/2;
+    if(Math.abs(sx-mx)<=pw/2+6*DPR&&sy>=b.y-8*DPR&&sy<=a.y+8*DPR&&a.d<hd){hd=a.d;hit=isNpc?{npc:o}:{e:o}}};
+  for(const n of allNpcs())box(n,n.x,n.y,n.z,2.1,.42,1);
+  for(const o of peers.values())if(here(o))box(o,o.x,o.y,o.z,2.1,.42,0);
+  for(const b of bots)if(!b.dead)box(b,b.x,b.y,b.z,2.1,.42,0);
+  for(const m of mobs)if(!m.dead){const T=MOBS[m.t],h=(T.h||1.5)*(T.s||1);box(m,m.x,m.y,m.z,h,Math.max(.45,Math.min(1.4,(T.r||.5)*2.2/h)),0)}
+  if(hit)return hit;const e=pickAt(cx,cy);return e?{e}:null}
+function clickNpc(n){const d=Math.hypot(n.x-P.x,n.z-P.z);if(d>7){say(`${n.n} is too far away. Walk closer to talk.`);return}talkTo(n)}
+function clickSelect(cx,cy,attack){const k=pickAny(cx,cy);if(k&&k.npc){clickNpc(k.npc);return}const pk=k&&k.e;
+  if(pk&&pk.peer!==undefined&&!pk.mob&&!pk.bot&&!peerAttackable(pk)){openPlayerCard(pk);return}
+  if(pk&&isFriendly(pk)){target=pk;return}
+  if(pk){const again=target===pk;target=pk;if(attack||again)useEdge=true;return}
+  if(attack)interact();else target=null}
+let curT=0;
 function pickAt(cx,cy){const r=ov.getBoundingClientRect(),sx=(cx-r.left)*ov.width/r.width,sy=(cy-r.top)*ov.height/r.height,lim=55*DPR;let best=null,bd=lim;
   const test=(e,x,y,z)=>{const p=project(x,y,z);if(!p||p.d>60)return;const d=Math.hypot(p.x-sx,p.y-sy);if(d<bd){bd=d;best=e}};
   for(const o of peers.values())if(here(o)){test(o,o.x,o.y+1,o.z);test(o,o.x,o.y+1.8,o.z)}

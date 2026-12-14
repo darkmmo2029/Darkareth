@@ -1718,7 +1718,7 @@ function hashU(s){let h=7;for(let i=0;i<(s||'').length;i++)h=(h*31+s.charCodeAt(
 const gearVar=eq=>SLOTS.map(s=>eq&&eq[s]?hashU(eq[s].u||eq[s].n)%3:0).join('');
 // ---- legs + feet (inside the leg transform, s = side) ----
 function gearLeg(o,s,lw,part,fw=.28){
-  const G=o.gear,lq=G.q[5],fq=G.q[6];
+  const G=o.gear,lq=G.q[5],fq=G.q[6],lv=G.v[5]||0,fv=G.v[6]||0;
   if(lq>=0&&part!==2){
     const P=gPal(G.m,lq),w=lw*1.05;
     if(G.m==='plate'){
@@ -1729,6 +1729,7 @@ function gearLeg(o,s,lw,part,fw=.28){
       if(lq>=2)blob(0,-.41,.205,.07,.07,.025,P.t,.88,P.te);
       if(lq>=3)blob(0,-.23,.19,.12,.14,.035,P.l,.9);
       if(lq>=2&&ORN())ornKnee(lw,P);
+      if(lv===1)blob(0,-.22,.205,w*.48,.035,.025,P.t,.82,P.te);else if(lv===2)for(const side of[-1,1])blob(side*w*.34,-.25,.18,.02,.2,.018,P.l,.82);
     }else if(G.m==='mail'){
       blob(0,-.29,0,w,.54,.3,P.d,.92);
       blob(0,-.29,.035,w*.96,.5,.28,P.p,.96);
@@ -1751,6 +1752,7 @@ function gearLeg(o,s,lw,part,fw=.28){
       blob(0,-.61,.02,w,.27,.34,P.d,.9);
       blob(0,-.6,.045,w*.94,.23,.31,P.p,.96);
       blob(0,-.49,.17,w*.9,.05,.08,P.t,.86,P.te);
+      if(fv===1)blob(0,-.63,.225,w*.5,.035,.025,P.t,.84,P.te);else if(fv===2){blob(0,-.53,.22,.055,.07,.03,P.t,.86,.8);blob(0,-.53,.24,.025,.035,.012,C('#fff0c8'),.8,.6)}
       blob(0,-.72,.19,w*.72,.06,.08,P.l,.9);
     }else if(G.m==='mail'){
       blob(0,-.63,.03,w,.23,.33,C('#5a3a22'),.9);
@@ -1797,7 +1799,7 @@ function ornWaist(o,tw){const G=o.gear;if(!G||o.robe)return;const q=G.q[3];if(q<
 function ornKnee(lw,P){blob(0,-.42,.2,lw*.9,lw*.9,.05,P.t,.95,P.te*.6);blob(0,-.42,.22,lw*.55,lw*.55,.04,P.d,.95)}
 function gearChest(o,tw){
   const G=o.gear,q=G.q[3];if(q<0)return;
-  const P=gPal(G.m,q),fem=o.g===1&&o.race!=='ogre',W=tw;
+  const P=gPal(G.m,q),v=G.v[3]||0,fem=o.g===1&&o.race!=='ogre',W=tw;
   // Sculpted Warcraft-style chest pieces follow the torso's actual width/depth.
   // The dark under-shell sits close to the body; rounded plates and trim layer over it.
   if(G.m==='plate'){
@@ -1855,12 +1857,37 @@ function gearChest(o,tw){
     blob(0,.48,.255,.09,.12,.035,P.t,.88,P.te);
     if(P.gem)blob(0,.5,.285,.06,.06,.02,C('#fff0b8'),.88,.9);
   }
+  // Small, varied surface work restores the hand-painted armour feel without adding bulky geometry.
+  if(G.m==='plate'){
+    for(const side of[-1,1]){
+      blob(side*W*.41,.28,.23,.025,.035,.022,P.t,.88,P.te);
+      blob(side*W*.41,.61,.23,.025,.035,.022,P.t,.88,P.te);
+      blob(side*W*.42,.43,.205,.018,.22,.018,P.l,.84);
+    }
+    if(v===1){for(const side of[-1,1])blob(side*W*.24,.42,.218,.025,.25,.026,P.t,.84,P.te)}
+    else if(v===2){blob(0,.57,.27,.09,.075,.025,P.t,.88,P.te);blob(0,.57,.292,.035,.035,.015,C('#fff2cf'),.86,.55)}
+  }else if(G.m==='mail'){
+    for(const side of[-1,1])for(let n=0;n<4;n++)blob(side*W*.43,.23+n*.12,.215,.022,.035,.018,P.l,.8);
+    if(v===1)blob(0,.4,.245,.22,.018,.018,P.t,.8,P.te);
+    else if(v===2)for(const side of[-1,1])blob(side*W*.27,.43,.24,.025,.28,.018,P.l,.8);
+  }else if(G.m==='leather'){
+    for(const side of[-1,1])for(let n=0;n<5;n++)blob(side*W*.43,.22+n*.085,.205,.014,.018,.012,P.l,.78);
+    if(v===1)blob(0,.68,.12,W*.76,.025,.035,C(STRAP),.82);
+    else if(v===2)for(const side of[-1,1])blob(side*W*.31,.38,.255,.025,.12,.018,C(BUCKLE),.82,.15);
+  }else{
+    for(const side of[-1,1]){
+      blob(side*W*.32,.39,.242,.018,.37,.018,P.l,.76);
+      blob(side*W*.15,.32,.255,.012,.2,.012,P.d,.75);
+    }
+    if(v===1)blob(0,.55,.27,.09,.07,.025,P.t,.85,P.te);
+    else if(v===2){blob(0,.6,.26,.06,.07,.022,P.t,.86,.7);blob(0,.61,.275,.022,.03,.012,C('#fff2cf'),.8,.6)}
+  }
 }
 // ---- shoulders (torso transform) ----
 // ---- shoulders (torso transform) ----
 function gearShoulders(o,tw){
   const G=o.gear,q=G.q[2];if(q<0)return;
-  const P=gPal(G.m,q),t=o.t||0,scale=Math.max(.78,Math.min(1.16,raceMus(o)))*.84;
+  const P=gPal(G.m,q),v=G.v[2]||0,t=o.t||0,scale=Math.max(.78,Math.min(1.16,raceMus(o)))*.84;
   for(const side of[-1,1]){
     const x=side*(tw/2+.015);
     MS.push().t(x,.67,0).s(scale,scale,scale);
@@ -1889,6 +1916,9 @@ function gearShoulders(o,tw){
         MS.pop();
       }
     }
+    // Per-item shoulder profile: a ridge, a rear fur roll, or a compact crest.
+    if(v===1){blob(0,.205,-.035,.22,.055,.27,P.p,.88);blob(0,.235,-.045,.12,.035,.17,P.t,.84,P.te)}
+    else if(v===2){blob(0,-.035,-.105,.27,.07,.22,C(q>=3?FUR:FURD),.9);blob(0,.205,.03,.1,.045,.11,P.t,.84,P.te)}
     // Race cues are kept low and rearward so they don't collide with the head.
     if(q>=3&&(o.race==='orc'||o.race==='ogre')){
       for(const s of[-1,1]){MS.push().t(s*.12,.13,-.08).rz(-s*.72);blob(0,.11,0,.055,.2,.065,C('#e8dcc0'),.82);MS.pop()}
@@ -2077,7 +2107,7 @@ function gearHelm(o){
 // ---- hands (arm transform) ----
 function gearArm(o,s,sk){
   const G=o.gear,q=G.q[4];if(q<0)return false;
-  const P=gPal(G.m,q);
+  const P=gPal(G.m,q),v=G.v[4]||0;
   if(G.m==='plate'){
     blob(0,-.57,0,.29,.22,.3,P.d,.88);
     blob(0,-.55,.035,.26,.19,.27,P.p,.95);
@@ -2099,6 +2129,9 @@ function gearArm(o,s,sk){
     blob(0,-.49,.035,.26,.12,.27,P.p,.96);
     blob(0,-.43,.14,.28,.05,.06,P.t,.86,P.te);
   }
+  // Per-item variation adds inset wrist bands and rivets while preserving the arm silhouette.
+  if(v===1){blob(0,-.47,.195,.19,.035,.025,P.t,.86,P.te);blob(0,-.67,.17,.16,.025,.025,P.l,.84)}
+  else if(v===2){for(const side of[-1,1])blob(side*.105,-.56,.17,.025,.16,.02,P.t,.82,P.te);blob(0,-.56,.2,.06,.06,.025,P.t,.88,.7)}
   // The finger-side cap closes the gauntlet without widening the wrist unnaturally.
   blob(0,-.7,.035,.18,.09,.2,G.m==='cloth'?P.p:P.d,.9);
   return true;

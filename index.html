@@ -1463,8 +1463,8 @@ function heroOpts(h){const f=FAC[h.f||0],k=h.k||'warrior',K=CLASSES[k]||CLASSES.
     atk:h.atk,eat:h.eat,cast:h.cast,spin:h.spin,block:h.wall,ride:h.ride,wq:Math.max(0,q(0)),lean:h.atk>0?.1:0,flag:h.flag,reaper:k==='reaper',k,
     gear:{m:mat,q:[0,1,2,3,4,5,6].map(q),v:[0,1,2,3,4,5,6].map(i=>+((h.gs||'0000000')[i])||0),f:h.f||0}};
   if(cq>=3)o.tabard=null;
-  if(false){o.pauld=matCol(mat,sq);o.paE=te(sq);o.paSize=mat==='plate'?1.15:mat==='mail'?1:mat==='leather'?.85:.75;o.spikes=mat==='plate'&&sq>=3;o.paTrim=sq>=2?trim(sq):null}
-  if(false){const hm=matCol(mat,hq);if(mat==='plate'){o.hat=race==='orc'||race==='undead'||race==='ogre'||k==='reaper'?'horns':'helmet';o.metal=hm;o.plume=hq>=2?trim(hq):null;o.plumeE=te(hq)}
+  if(sq>=0){o.pauld=matCol(mat,sq);o.paE=te(sq);o.paSize=mat==='plate'?1.15:mat==='mail'?1:mat==='leather'?.85:.75;o.spikes=mat==='plate'&&sq>=3;o.paTrim=sq>=2?trim(sq):null}
+  if(hq>=0){const hm=matCol(mat,hq);if(mat==='plate'){o.hat=race==='orc'||race==='undead'||race==='ogre'||k==='reaper'?'horns':'helmet';o.metal=hm;o.plume=hq>=2?trim(hq):null;o.plumeE=te(hq)}
     else if(mat==='mail'){o.hat='coif';o.metal=hm;o.hatTrim=hq>=2?trim(hq):null}else if(mat==='leather'){o.hat=k==='druid'?'antlers':'cap';o.hatc=hm;o.hatTrim=trim(hq)}else{o.hat=k==='mage'?'wizard':'hood';o.hatc=hm;o.hatTrim=trim(hq);o.hatE=te(hq)}}
   if(k==='warrior'){if(h.spec==='arms'||h.spec==='fury'){o.held=h.wt==='greataxe'||h.spec==='fury'&&h.wt!=='greatsword'?'greataxe':'greatsword';o.twoH=1}else{o.held='sword';o.shield=f.main}}
   else if(k==='mage'){o.held='staff';o.robe=1;o.arm=body;o.idleArm=1}

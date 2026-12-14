@@ -511,7 +511,7 @@ const TOWNS=[
   {id:'lant',n:'Lantern Rest',f:0,x:326,z:528,lv:38,zn:'Hollow Marsh',camp:4},{id:'grav',n:'Gravewatch',f:1,x:448,z:528,lv:38,zn:'Hollow Marsh',camp:5}];
 const TOWN_R=10;
 const TOWERS=CAPS.map(c=>({f:c.f,x:c.x,z:c.z+24,g:c.g,n:c.n+' Mage Tower'}));
-const GATE={x:332,z:476,g:0,n:'The Rift Gate'};
+const GATE={x:332,z:476,g:0,n:'The Dark Portal'};
 const FLATS=[];
 function townAt(x,z,pad){pad=pad||0;if(INST)return INST.kind==='realm'?REALMTOWNS.find(t=>Math.max(Math.abs(x-t.x-.5),Math.abs(z-t.z-.5))<=TOWN_R+1+pad)||null:null;
   for(const t of TOWNS)if(Math.max(Math.abs(x-t.x-.5),Math.abs(z-t.z-.5))<=TOWN_R+1+pad)return t;return null}
@@ -651,7 +651,11 @@ function buildGate(gx,gz,G,face){const st=14,sd=10;const ax=face===1?(a,b)=>[gx+
   box3(-7,G+17,-2,7,G+19,2,st);for(let a=-5;a<=5;a+=2)put(a,G+18,2,16);box3(-2,G+20,-1,2,G+21,1,st);put(0,G+22,0,16);
   for(const s of[-1,1]){const a0=s*8;box3(a0-1,G+2,1,a0+1,G+8,3,st);box3(a0-1,G+9,1,a0+1,G+10,2,st);put(a0,G+9,3,16);box3(a0-1,G+11,1,a0+1,G+11,2,st);
     box3(a0,G+2,4,a0,G+7,4,3);box3(a0-1,G+7,4,a0+1,G+7,4,3);
-    box3(s*10,G+1,5,s*10,G+2,5,st);put(s*10,G+3,5,16)}}
+    box3(s*10,G+1,5,s*10,G+2,5,st);put(s*10,G+3,5,16)}
+  // Broad outer buttresses, inset rune lights and a stepped crown make this a true world-gate landmark.
+  for(const side of[-1,1]){box3(side*10-1,G+1,-4,side*10+1,G+17,5,st);box3(side*11-1,G+4,-5,side*11+1,G+6,6,sd);box3(side*10-2,G+15,-3,side*10+2,G+17,4,sd);for(let y=G+5;y<=G+14;y+=3)put(side*5,y,2,16);put(side*10,G+18,2,13)}
+  box3(-8,G+20,-3,8,G+21,3,st);box3(-6,G+22,-2,6,G+23,2,st);box3(-3,G+24,-1,3,G+24,1,sd);put(0,G+25,1,16);put(0,G+24,2,13);
+  for(let a=-4;a<=4;a+=2)put(a,G+1,6,a===0?16:sd)}
 function buildTowns(){
   for(const c of CAPS){const G=c.g,cx=c.x,cz=c.z,cov=c.f===0,wall=cov?5:11,ban=cov?23:24;
     fill(cx-12,G+1,cz-12,cx+12,Y-1,cz+12,0);
@@ -1664,6 +1668,10 @@ function drawDecor(d){MS.reset().t(d.x,d.y,d.z).ry(d.r);const k=d.k;
   else if(k==='lamppost'){drawLampPost(d)}
   else if(k==='torch'){box(0,.9,0,.08,.5,.08,C('#5a3a22'));box(0,1.2,0,.16,.18,.16,C('#ffb040'),1);box(0,1.35,0,.1,.14,.1,C('#ffe080'),1)}
   else if(k==='crystal'){box(0,.3,0,.18,.6,.18,C('#5ad8ea'),.8);MS.rz(.4);box(.15,.2,0,.12,.4,.12,C('#8ff0ff'),.8)}
+  else if(k==='riftshard'){for(let i=0;i<4;i++){const a=i*1.57,rr=.14+(i%2)*.12;MS.push().t(Math.cos(a)*rr,.16,Math.sin(a)*rr).rz((i%2?-.12:.16));box(0,.46+(i%3)*.16,0,.18,.9+(i%3)*.28,.18,C(i%2?'#713da0':'#3c526f'),.8);box(0,.55+(i%3)*.16,.095,.055,.55+(i%2)*.2,.018,C('#b46aff'),.55);MS.pop()}}
+  else if(k==='voidbloom'){box(0,.34,0,.045,.68,.045,C('#405b4a'));for(let i=0;i<5;i++){const a=i*1.256;MS.push().t(Math.cos(a)*.14,.72,Math.sin(a)*.14).rz(.35);box(0,0,0,.2,.09,.11,C(i%2?'#9a55d8':'#6c42b0'),.65);MS.pop()}blob(0,.76,0,.12,.12,.12,C('#81eaff'),.9)}
+  else if(k==='ashrock'){for(const[x,y,z,w,h,d]of[[-.19,.13,0,.42,.26,.48],[.12,.18,-.08,.38,.36,.36],[.02,.09,.19,.52,.18,.34]])box(x,y,z,w,h,d,C('#373541'),.72);box(.12,.34,-.08,.12,.08,.12,C('#8554a6'),.45)}
+  else if(k==='fallenobelisk'){MS.push().t(0,.48,0).rz(-.15);box(0,.48,0,.54,.98,.42,C('#494454'),.65);box(0,.49,.22,.12,.52,.025,C('#a85ce8'),.6);box(0,.99,0,.72,.12,.54,C('#292633'),.6);MS.pop()}
   else if(k==='bush'){const br=C('#6a5a34'),lf=C('#8a8a4a'),lf2=C('#a09a5a');box(0,.08,0,.14,.16,.14,br);for(let i=0;i<7;i++){const a=i*.9,r=.12+(i%3)*.05;MS.push().t(Math.cos(a)*r,.1,Math.sin(a)*r).rz(Math.cos(a)*.6).rx(-Math.sin(a)*.6);box(0,.16,0,.04,.32,.04,br);box(0,.34,0,.12,.1,.12,i%2?lf:lf2);MS.pop()}}}
 // first-person viewmodel (camera space)
 function drawViewmodel(o){MS.reset().t(.3,-.34+o.bob,-.5).ry(Math.PI+.25).s(.7,.7,.7);
@@ -2192,7 +2200,7 @@ const MOUNTS={
   stormgryphon:{n:'Swift Storm Gryphon',f:0,lv:58,price:4000,spd:2.6,body:'#cfd8e8',dark:'#3a4a7a',belly:'#ffffff',wing:'#2f5fb3',sh:2,fly:1},
   redwyvern:{n:'Swift Red Wyvern',f:1,lv:58,price:4000,spd:2.6,body:'#a8301e',dark:'#3a0a08',belly:'#e8b060',wing:'#2a2220',sh:2,fly:1},
   voidscarab:{n:'Void Scarab',f:-1,lv:50,price:0,spd:2.8,body:'#3a1e5a',dark:'#140a22',belly:'#b46aff',wing:'#5a2a8a',sh:2,fly:1}};
-const FLY_LV=50;
+const FLY_LV=50,FLIGHT_LICENSE_PRICE=10000;
 let MOUNTK=Object.keys(MOUNTS);
 const BAGS=[{n:"Traveler's Pack",lv:5,price:25},{n:"Explorer's Pack",lv:20,price:150},{n:"Champion's Pack",lv:40,price:600}];
 const PROVFOOD=[['food1',1,8],['food2',15,20],['food3',30,45]];
@@ -2601,7 +2609,7 @@ const inTown=(x,z)=>INST?(INST.kind==='realm'&&!!townAt(x,z)):(zoneAt(x,z)<=1||!
 const say=(t,c)=>{if(performance.now()-msgT>900){msgT=performance.now();chat(t,c||'bad');if(!c||c==='bad')sfx('error')}};
 const bagUsed=()=>P.bag.length+Object.keys(P.inv).filter(k=>P.inv[k]>0).length,BAGMAX=36,bagMax=()=>BAGMAX+(P&&P.bagX||0);
 function newHero(o){const SL=CLASSES[o.cls].start||1,st=starterGear(o.cls);if(SL>1){st.weapon=makeItem(SL,'weapon',2,o.cls);st.chest=makeItem(SL,'chest',2,o.cls)}P={id:o.id||uid(),name:o.name,f:o.f,race:o.race,cls:o.cls,g:o.g|0,sk:o.sk|0,hr:o.hr|0,bd:o.bd|0,hc:o.hc|0,lvl:SL,spec:null,tal:[],xp:0,gold:20,tokens:0,honor:0,kills:0,hp:0,res:0,x:0,y:0,z:0,vy:0,a:-Math.PI/2,pitch:-.15,onGround:false,
-  inv:{hpot:SL>1?10:3},bag:[],eq:{weapon:st.weapon,head:SL>1?makeItem(SL,'head',1,o.cls):null,shoulders:SL>1?makeItem(SL,'shoulders',1,o.cls):null,chest:st.chest,hands:SL>1?makeItem(SL,'hands',1,o.cls):null,legs:SL>1?makeItem(SL,'legs',1,o.cls):null,feet:SL>1?makeItem(SL,'feet',1,o.cls):null},mount:false,riding:false,quests:{a:[],d:[]},profs:{},made:Date.now(),leg:false,pvp:false,buffs:{},hots:[],bear:false,flag:-1,absorb:0};
+  inv:{hpot:SL>1?10:3},bag:[],eq:{weapon:st.weapon,head:SL>1?makeItem(SL,'head',1,o.cls):null,shoulders:SL>1?makeItem(SL,'shoulders',1,o.cls):null,chest:st.chest,hands:SL>1?makeItem(SL,'hands',1,o.cls):null,legs:SL>1?makeItem(SL,'legs',1,o.cls):null,feet:SL>1?makeItem(SL,'feet',1,o.cls):null},mount:false,flight:false,riding:false,quests:{a:[],d:[]},profs:{},made:Date.now(),leg:false,pvp:false,buffs:{},hots:[],bear:false,flag:-1,absorb:0};
   if(SL>1){P.gold=120;P.mount=SL>=20}recalc();P.hp=maxHp();P.res=usesMana()||cls().res==='focus'?maxRes():0;toSpawn()}
 function toSpawn(){const c=capOf(P.f);P.x=c.x+.5;P.z=c.z+3.5;P.y=c.g+1;P.vy=0;P.a=-Math.PI/2;camY=P.y}
 
@@ -3132,7 +3140,7 @@ function ownMounts(){const L=(P.mounts||[]).filter(k=>MOUNTS[k]);if(P.mount&&!L.
 function rideKind(){if(P.mk==='drake'&&P.drake)return'drake';const L=ownMounts();if(L.includes(P.mk))return P.mk;if(P.drake&&!L.length)return'drake';return L.sort((a,b)=>MOUNTS[b].spd-MOUNTS[a].spd)[0]||(P.drake?'drake':'')}
 function rideSpd(){const k=rideKind();return k==='drake'?2.5:MOUNTS[k]?MOUNTS[k].spd:1.5}
 const isFlyer=k=>k==='drake'||!!(MOUNTS[k]&&MOUNTS[k].fly);
-const canFly=()=>P.lvl>=FLY_LV&&isFlyer(rideKind())&&!INST;
+const canFly=()=>!!P.flight&&P.lvl>=FLY_LV&&isFlyer(rideKind())&&(!INST||INST.kind==='realm');
 
 // ================= shared mobs: every player sees and fights the same monsters =================
 // Each mob is run by one player's game (its "owner"): the player it is attacking. Everyone else draws it
@@ -3338,9 +3346,10 @@ function genRealm(){vox.fill(0);PLACED.fill(0);zoneMap.fill(11);roadMap.fill(0);
   for(const k in WB){const w=WB[k];for(let a=0;a<12;a++){const x=Math.round(w.x+Math.cos(a/12*6.283)*17),z=Math.round(w.z+Math.sin(a/12*6.283)*17),t=topY(x,z);if(t>0){fill(x,t+1,z,x,t+4,z,14);set(x,t+5,z,a%2?16:13)}}}
   M.forEach((m,i)=>m.ix=i);const N=[],R3=mulberry(555);for(const k of['riftore','voidbloom','crystal','grave']){for(let i=0;i<70&&cols.length;i++){const c=cols[(R3()*cols.length)|0];N.push({k,x:c.x,y:c.y,z:c.z,r:R3()*6.28,cd:0})}}
   REALMNPC=townNpcs(REALMTOWNS);return{mobs:M,nodes:N}}
+function realmFieldDecor(){const R=mulberry(86012);let made=0;for(let tries=0;tries<1500&&made<250;tries++){const x=RO+18+((R()*356)|0),z=RO+18+((R()*356)|0);if(townAt(x,z,9)||Math.hypot(x-RGATE.x,z-RGATE.z)<23||Math.hypot(x-CITADEL.x,z-CITADEL.z)<32||Object.values(WB).some(w=>Math.hypot(x-w.x,z-w.z)<26))continue;const y=topY(x,z),top=y>=0?get(x,y,z):0;if(y<5||y>28||top===LAVA||top===16||get(x,y+1,z))continue;const q=R(),k=q<.38?'riftshard':q<.66?'ashrock':q<.86?'voidbloom':'fallenobelisk';decor.push({k,x:x+.5,y:y+1,z:z+.5,r:R()*6.283,s:.8+R()*.8});made++}}
 function enterRealm(at){if(INST||!P)return;showLoading('The Riftlands');const stash={vox:vox.slice(),zone:zoneMap.slice(),placed:PLACED.slice(),road:roadMap.slice(),ridge:ridgeMap.slice(),treev:[...TREEV],mobs,decor,nodes,pos:{x:GATE.x+7.5,y:GATE.g+2,z:GATE.z+.5,a:0}};
   projs=[];parts=[];target=null;castBar=null;P.riding=false;dead=false;QUEUE=null;MINIONS=[];
-  const G=genRealm();INST={kind:'realm',stash,grp:'realm',rt:0,done:false};mobs=G.mobs;nodes=G.nodes;bots=[];decor=[];townDecor(true);rebuildDecor();for(const c of chunks)c.dirty=true;buildMap();curZone=-1;
+  const G=genRealm();INST={kind:'realm',stash,grp:'realm',rt:0,done:false};mobs=G.mobs;nodes=G.nodes;bots=[];decor=[];realmFieldDecor();townDecor(true);rebuildDecor();for(const c of chunks)c.dirty=true;buildMap();curZone=-1;
   const s=at||RSPAWN;P.x=s.x;P.y=s.y;P.z=s.z;P.a=-Math.PI/2;P.vy=0;camY=P.y;
   chat('You step through the Rift Gate into the Riftlands, a broken world of fire and void. Monsters here are level 50 to 60. Your faction holds a town to the '+(P.f?'east':'west')+'.','sys');toast('The Riftlands');sayPresence(true);saveSoon()}
 function exitInstance(home){if(!INST)return;const backRealm=INST.kind==='dun'&&INST.retRealm;showLoading(INST.kind==='dun'&&DUNGEONS[INST.dun]?'Leaving '+DUNGEONS[INST.dun].n:'Returning to the world');const st=INST.stash,goHome=home||INST.done||(INST.kind==='bg'&&INST.over);vox.set(st.vox);zoneMap.set(st.zone);if(st.placed){PLACED.set(st.placed);roadMap.set(st.road);ridgeMap.set(st.ridge);TREEV.clear();for(const i of st.treev)TREEV.add(i);MINIONS=[]}mobs=st.mobs;decor=st.decor;nodes=st.nodes;rebuildDecor();for(const c of chunks)c.dirty=true;buildMap();
@@ -4546,6 +4555,7 @@ function openShop(){const K=talkNpc&&['shop','wep','arm'].includes(talkNpc.k)?ta
   if(shopTab==='buy'){const sup=[['hpot',2,hpotPrice()]];if(cls().res==='mana')sup.push(['mpot',2,hpotPrice()]);
     h+='<h3>Supplies</h3>'+sup.map(([id,n,pr])=>`<div class="item"><img src="${iconOf(id)}" alt=""><div><b>${n} \u00d7 ${ITEMS[id].n}</b><small>${esc(ITEMS[id].d)}</small></div><div class="acts"><span class="price">${pr}g</span><button class="btn" data-act="buys:${id}" ${P.gold<pr?'disabled':''}>Buy</button></div></div>`).join('');
     h+=`<p><small>Mounts are sold by the Stable Master, and food and bigger bags by the Provisioner. Both stand by the south gate.</small></p>`;
+    if(K==='shop'&&talkNpc&&talkNpc.k==='shop'&&talkNpc.f===P.f){h+='<h3>Flight training</h3>'+(P.flight?'<p><small><b>Flight License learned.</b> Your hero may fly on eligible mounts from level '+FLY_LV+'.</small></p>':`<div class="item"><img src="${iconOf('flymount')}" alt=""><div><b>Flight License</b><small>Unlocks flying mounts at level ${FLY_LV}. Permanently learned by this hero.</small></div><div class="acts"><span class="price">${FLIGHT_LICENSE_PRICE.toLocaleString()}g</span><button class="btn" data-act="buyflight" ${P.gold<FLIGHT_LICENSE_PRICE?'disabled':''}>${P.gold<FLIGHT_LICENSE_PRICE?'Need more gold':'Buy license'}</button></div></div>`)}
     if(K==='shop'){VG=VG.concat(accShop(Math.max(ACCREQ,shopLv),P.cls))}h+=`<h3>${K==='wep'?'Weapons':K==='arm'?'Armor':'Gear, rings, necks and trinkets'} for every level</h3>${K==='shop'?'<p><small>Rings, necks and trinkets can be worn from level 15.</small></p>':''}`+lvPicker('shoplv',shopLv)+VG.map((it,i)=>`<div class="item"><img class="r${it.q}" src="${iconOf(it)}" alt=""><div>${itemHTML(it,true)}</div><div class="acts"><span class="price">${it.price}g</span><button class="btn" data-act="buyg:${i}" ${P.gold<it.price||P.lvl<it.req?'disabled':''}>${P.lvl<it.req?'Level '+it.req:'Buy'}</button></div></div>`).join('')}
   else{const ids=Object.keys(P.inv).filter(k=>ITEMS[k]&&ITEMS[k].sell&&P.inv[k]>0);if(!ids.length&&!P.bag.length)h+='<p>Nothing to sell yet. Monsters drop loot, and professions gather materials.</p>';
     h+=P.bag.map((it,i)=>`<div class="item"><img class="r${it.q}" src="${iconOf(it)}" alt=""><div>${itemHTML(it)}</div><div class="acts"><button class="btn" data-act="sellg:${i}">Sell \u00b7 ${it.sell}g</button></div></div>`).join('');
@@ -4609,7 +4619,7 @@ function openMenu(){const others=[...peers.values()];
   <div class="setrow"><span>Lighting:</span>${LPOPT.map(([k,n])=>`<button class="tog ${(SET.lp||'auto')===k?'on':''}" data-act="lp:${k}">${n}</button>`).join('')}<button class="tog ${SET.shadows!==false?'on':''}" data-act="lp:sh">Shadows: ${SET.shadows!==false?'On':'Off'}</button><button class="tog ${SET.bloom!==false?'on':''}" data-act="lp:bl">Glow: ${SET.bloom!==false?'On':'Off'}</button></div>
   ${gfxRows()}${narrRows()}<div class="setrow"><span>Look speed:</span>${[[.6,'Slow'],[1,'Normal'],[1.5,'Fast'],[2,'Very fast']].map(([v,n])=>`<button class="tog ${SET.sens===v?'on':''}" data-act="sens:${v}">${n}</button>`).join('')}<button class="tog" data-act="ctl:cam">Camera: ${fpMode?'1st person':'3rd person'}</button></div><div class="setrow"><span>Mouse:</span><button class="tog ${SET.mouseLock2?'':'on'}" data-act="ctl:mouseLock2">${SET.mouseLock2?'Click to lock mouse (FPS style)':'Hold right button to look'}</button></div><div class="row"><button class="btn alt" data-act="binds">Key bindings (keyboard and controller)</button></div><h3>Keyboard and mouse</h3><ul class="keylist"><li>WASD: move \u00b7 Space: jump</li><li>Hold <b>right mouse button</b> and move: look around</li><li>Right-click (no drag): talk, loot, gather</li><li>Wheel or V: zoom / first person</li><li>Left click or 1: attack (clicks also pick a target)</li><li>2, 3, 4: abilities \u00b7 Shift+1 to Shift+4: class abilities</li><li>5 health potion \u00b7 6 mana potion</li><li>7 racial \u00b7 8, 9 professions \u00b7 0 eat</li><li>N: talents</li><li>Tab: target \u00b7 F or right-click: talk, gather, skin, take the flag</li><li>B: character \u00b7 L: quests \u00b7 K: professions</li><li>G: group finder \u00b7 M: map \u00b7 P: PvP</li><li>H: mount \u00b7 Enter: chat \u00b7 Esc: menu</li></ul>`)}
 function togglePvp(){if(!P||!started)return;if(INST){say('PvP is always on in the battleground.');return}if(P.pvp&&pvpT>0){say('You can\u2019t turn PvP off during a fight.');return}P.pvp=!P.pvp;chat(P.pvp?'PvP is ON. Enemy-faction players with PvP on can fight you, and you them.':'PvP is off.',P.pvp?'pvp':'sys');hud();sayPresence(true)}
-function toggleRide(){if(!rideKind()){say('You need a mount. Visit the Stable Master in your capital (from level 10).');return}if(INST){say('You can\u2019t ride here.');return}if(!P.riding&&combatT>0){say('You can\u2019t mount up in combat.');return}P.riding=!P.riding;if(P.riding)sfx('mount');P.bear=false;if(panelKind==='Character')openBags()}
+function toggleRide(){if(!rideKind()){say('You need a mount. Visit the Stable Master in your capital (from level 10).');return}if(INST&&INST.kind!=='realm'){say('You can\u2019t ride here.');return}if(!P.riding&&combatT>0){say('You can\u2019t mount up in combat.');return}P.riding=!P.riding;if(P.riding){sfx('mount');if(isFlyer(rideKind())){if(P.lvl<FLY_LV)say(`Flying mounts unlock at level ${FLY_LV}.`);else if(!P.flight)say('Your mount can fly, but you need a Flight License. Buy it for 10,000 gold from your faction merchant.')}}P.bear=false;if(panelKind==='Character')openBags()}
 function toggleView(){fpMode=!fpMode;if(!fpMode&&camDist<2)camDist=5.5;hud()}
 document.addEventListener('change',e=>{if(e.target.id==='slotSel')profSlot=e.target.value;const ac=e.target.dataset&&e.target.dataset.actChange;if(ac==='shoplv'){shopLv=+e.target.value;openShop()}else if(ac==='pvplv'){pvpLv=+e.target.value;openBM()}else if(ac==='honlv'){honLv=+e.target.value;openHonor()}else if(ac==='raidlv'){raidLv=+e.target.value;openRaidV()}else if(ac==='narrv'){SET.narrV=e.target.value;saveSettings();narrSpeak('Ah, there you are. Sit, friend, and I will tell you of Drakareth.')}});
 $('pBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const i=b.dataset.act.indexOf(':'),a=i<0?b.dataset.act:b.dataset.act.slice(0,i),id=i<0?'':b.dataset.act.slice(i+1);
@@ -4622,6 +4632,7 @@ $('pBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
     rest:()=>{P.hp=maxHp();if(cls().res==='mana')P.res=maxRes();chat('You rest by the fire. Fully restored.','sys');closePanel()},
     tab:()=>{shopTab=id;openShop()},
     buys:()=>{const pr=hpotPrice();if(P.gold<pr)return;if(addItem(id,2)){P.gold-=pr;chat(`You bought 2 \u00d7 ${ITEMS[id].n}.`,'loot')}(talkNpc&&talkNpc.k==='prov'?openProv:openShop)()},
+    buyflight:()=>{if(!talkNpc||talkNpc.k!=='shop'||talkNpc.f!==P.f||P.flight||P.gold<FLIGHT_LICENSE_PRICE)return;P.gold-=FLIGHT_LICENSE_PRICE;P.flight=true;chat(`Flight License learned! You can now fly eligible mounts at level ${FLY_LV}.`,'q5');toast('Flight License learned');saveSoon();openShop()},
     buymt:()=>{const M=MOUNTS[id];if(!M||M.f!==P.f||P.lvl<M.lv||P.gold<M.price||ownMounts().includes(id))return;P.gold-=M.price;(P.mounts=P.mounts||[]).push(id);P.mk=id;chat(`You bought the ${M.n}! Press H to ride.`,'sys');saveSoon();openStable()},
     usemt:()=>{if(id==='drake'?P.drake:ownMounts().includes(id)){P.mk=id;saveSoon();sayPresence(true);panelKind==='Mount Journal'?openJournal():openStable()}},
     buyhon:()=>buySet('pvp',+id),buyraid:()=>buySet('pve',+id),
@@ -4719,7 +4730,7 @@ $('chatIn').addEventListener('blur',()=>{chatDirty=1;$('chatIn').placeholder='Pr
 
 // ---- Stable Master + Provisioner ----
 function openStable(){const own=ownMounts(),cur=rideKind(),L=MOUNTK.filter(k=>MOUNTS[k].f===P.f||(MOUNTS[k].f<0&&own.includes(k)));
-  let h=`<div class="gline">Your gold: <b>${P.gold}</b></div><p><small>Press H to ride. Faster mounts unlock as you level. Your fastest mount is used unless you pick one. Flying mounts need level ${FLY_LV}: Space to rise, X to sink.</small></p>`;
+  let h=`<div class="gline">Your gold: <b>${P.gold}</b></div><p><small>Press H to ride. Faster mounts unlock as you level. Flying requires a flying mount, level ${FLY_LV}, and a 10,000g Flight License from your faction merchant. ${P.flight?'Flight License: learned.':'Flight License: not learned.'} Space to rise, X to sink.</small></p>`;
   if(P.drake)h+=`<div class="item"><img src="${iconOf('mount')}" alt=""><div><b class="q5">Vaelgrim's Drake</b><small>150% faster \u00b7 dragon mount${P.lvl>=FLY_LV?' \u00b7 flies':' \u00b7 flies from level '+FLY_LV}</small></div><div class="acts"><button class="btn${cur==='drake'?' alt':''}" data-act="usemt:drake" ${cur==='drake'?'disabled':''}>${cur==='drake'?'Riding':'Use'}</button></div></div>`;
   h+=L.map(k=>{const M=MOUNTS[k],has=own.includes(k),pct=Math.round((M.spd-1)*100);return`<div class="item"><img src="${iconOf(M.fly?'flymount':'mount')}" alt=""><div><b class="q${M.lv>=55?4:M.lv>=40?3:M.lv>=25?2:1}">${M.n}</b><small>${M.fly?'Flying mount \u00b7 ':''}${pct}% faster \u00b7 needs level ${M.lv}</small></div><div class="acts">${has?`<button class="btn${cur===k?' alt':''}" data-act="usemt:${k}" ${cur===k?'disabled':''}>${cur===k?'Riding':'Use'}</button>`:`<span class="price">${M.price}g</span><button class="btn" data-act="buymt:${k}" ${P.gold<M.price||P.lvl<M.lv?'disabled':''}>${P.lvl<M.lv?'Level '+M.lv:'Buy'}</button>`}</div></div>`}).join('');
   openPanel(talkNpc&&talkNpc.k==='stable'?talkNpc.n:'Stable Master',h)}
@@ -5366,6 +5377,9 @@ function buildDecor(){const R=mulberry(99);decor=[];
   add(480,c=>c.zn===2&&c.top===1,['flower','flower','flower','mush'],['#f2d24a','#e85a8a','#f4f0ff','#8a6af0']);
   add(70,c=>c.zn===3&&(c.top===9||c.top===11),['cactus','bush','bones']);add(80,c=>c.zn===5&&c.top===9,['cactus','cactus','bones','bush']);for(const d of decor)if(d.k==='cactus')d.s=1.1+hash2(Math.floor(d.x),Math.floor(d.z),71)*1.4;
   add(90,c=>c.zn===4&&c.top===3,['crystal']);add(320,c=>c.zn===6,['reeds','reeds','mush']);
+  add(72,c=>c.zn===4&&(c.top===3||c.top===18),['fallenobelisk','ashrock','crystal']);
+  add(68,c=>c.zn===5&&c.top===9,['ashrock','fallenobelisk','bones']);
+  add(76,c=>c.zn===6,['voidbloom','ashrock','reeds']);
   for(let k=0;k<14;k++){const a=k/14*6.283;decor.push({k:'crystal',x:LAIR.x+Math.cos(a)*9,y:12,z:LAIR.z+Math.sin(a)*7,r:a,c:null})}
   furnish(R);rebuildDecor()}
 // furniture inside every house: placed along the walls, away from the door
@@ -5442,7 +5456,7 @@ const peers=new Map();
 const heroPath=id=>`data/users/${net.uid}/lists/heroes/${id}`;
 const saveSoon=()=>{saveTimer=Math.min(saveTimer,1.2)};
 function heroSnap(){const pos=INST?INST.stash.pos:{x:P.x,y:P.y,z:P.z,a:P.a};return{v:4,t:Date.now(),id:P.id,name:P.name,f:P.f,race:P.race,cls:P.cls,g:P.g,sk:P.sk,hr:P.hr,bd:P.bd|0,hc:P.hc,lvl:P.lvl,xp:Math.round(P.xp),gold:Math.round(P.gold),tokens:P.tokens,honor:P.honor,kills:P.kills,
-  hp:Math.round(P.hp),res:Math.round(P.res),wv:WVER,x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2),a:+pos.a.toFixed(2),inv:P.inv,bag:P.bag,eq:P.eq,mount:P.mount,quests:P.quests,profs:P.profs,made:P.made,leg:P.leg,pvp:P.pvp,spec:P.spec||null,tal:P.tal||[],home:P.home||null,pet:P.pet||null,party:null,guild:P.guild||null,drake:!!P.drake,wyrmT:P.wyrmT||0,dunLog:P.dunLog||[],raidT:P.raidT||0,raidL:P.raidL||{},mounts:P.mounts||[],mk:P.mk||'',bagX:P.bagX||0,day:Math.round(dayT)}}
+  hp:Math.round(P.hp),res:Math.round(P.res),wv:WVER,x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2),a:+pos.a.toFixed(2),inv:P.inv,bag:P.bag,eq:P.eq,mount:P.mount,flight:!!P.flight,quests:P.quests,profs:P.profs,made:P.made,leg:P.leg,pvp:P.pvp,spec:P.spec||null,tal:P.tal||[],home:P.home||null,pet:P.pet||null,party:null,guild:P.guild||null,drake:!!P.drake,wyrmT:P.wyrmT||0,dunLog:P.dunLog||[],raidT:P.raidT||0,raidL:P.raidL||{},mounts:P.mounts||[],mk:P.mk||'',bagX:P.bagX||0,day:Math.round(dayT)}}
 function writeLocal(){try{localStorage.setItem(RKEY,JSON.stringify(roster))}catch(e){}}
 // ---- move heroes between browsers and devices (update 29) ----
 function heroMsg(t){const e=$('netStatus');if(e)e.textContent=t;try{if(started)chat(t,'sys')}catch(x){}}
@@ -5479,7 +5493,7 @@ function validItem(it,cl){if(!it||typeof it!=='object'||typeof it.n!=='string'||
   const o={u:typeof it.u==='string'?it.u:uid(),s:it.s,q:it.q|0,il:num(it.il,1,70,1)|0,c:it.c,n:it.n.slice(0,60),st:{},sell:num(it.sell,0,1e5,1)|0};for(const k of['sta','str','agi','int'])if(it.st[k])o.st[k]=num(it.st[k],0,3000,0)|0;
   if(it.dmg){o.dmg=num(it.dmg,0,2000,1)|0;o.wt=CLASSES[o.c].wep}if(it.arm)o.arm=num(it.arm,0,5000,0)|0;if(it.pvp)o.pvp=num(it.pvp,0,20,0)|0;if(['dmg','hp','crit'].includes(it.leg)){o.leg=it.leg;o.legd=LEGFX.find(x=>x.k===it.leg).d}if(cl&&o.c!==cl)return null;return o}
 function loadHero(h){newHero({id:h.id,name:String(h.name).slice(0,16)||'Hero',f:h.f,race:h.race,cls:h.cls,g:h.g,sk:num(h.sk,0,9,0)|0,hr:num(h.hr,0,11,0)|0,bd:h.bd===undefined?(h.race==='dwarf'&&!h.g?3:0):num(h.bd,0,6,0)|0,hc:num(h.hc,0,7,0)|0});
-  Object.assign(P,{lvl:num(h.lvl,1,MAXL,1)|0,xp:num(h.xp,0,1e8,0),gold:num(h.gold,0,1e9,0)|0,tokens:num(h.tokens,0,1e6,0)|0,honor:num(h.honor,0,1e7,0)|0,kills:num(h.kills,0,1e8,0)|0,mount:!!h.mount,drake:!!h.drake,wyrmT:num(h.wyrmT,0,Date.now()+1e6,0),raidT:num(h.raidT,0,Date.now()+1e6,0),dunLog:Array.isArray(h.dunLog)?h.dunLog.filter(t=>Number.isFinite(t)).slice(-5):[],mounts:Array.isArray(h.mounts)?h.mounts.filter(k=>typeof k==='string'&&MOUNTS[k]):[],mk:typeof h.mk==='string'&&MOUNTS[h.mk]?h.mk:'',bagX:num(h.bagX,0,18,0)|0,leg:!!h.leg,pvp:!!h.pvp,made:h.made||Date.now()});
+  Object.assign(P,{lvl:num(h.lvl,1,MAXL,1)|0,xp:num(h.xp,0,1e8,0),gold:num(h.gold,0,1e9,0)|0,tokens:num(h.tokens,0,1e6,0)|0,honor:num(h.honor,0,1e7,0)|0,kills:num(h.kills,0,1e8,0)|0,mount:!!h.mount,flight:!!h.flight,drake:!!h.drake,wyrmT:num(h.wyrmT,0,Date.now()+1e6,0),raidT:num(h.raidT,0,Date.now()+1e6,0),dunLog:Array.isArray(h.dunLog)?h.dunLog.filter(t=>Number.isFinite(t)).slice(-5):[],mounts:Array.isArray(h.mounts)?h.mounts.filter(k=>typeof k==='string'&&MOUNTS[k]):[],mk:typeof h.mk==='string'&&MOUNTS[h.mk]?h.mk:'',bagX:num(h.bagX,0,18,0)|0,leg:!!h.leg,pvp:!!h.pvp,made:h.made||Date.now()});
   P.inv={};if(h.inv&&typeof h.inv==='object')for(const k in h.inv)if(ITEMS[k])P.inv[k]=num(h.inv[k],0,99999,0)|0;
   P.bag=Array.isArray(h.bag)?h.bag.map(it=>validItem(it)).filter(Boolean).slice(0,BAGMAX+30):[];
   if(h.eq&&typeof h.eq==='object')for(const s of SLOTS){const it=validItem(h.eq[s],P.cls);P.eq[s]=it&&it.s===s?it:(s==='weapon'||s==='chest'?P.eq[s]:null)}
@@ -5597,8 +5611,8 @@ function collect(t){IS.n=0;RK=0;IO.n=0;IA.n=0;IV.n=0;IF.n=0;VX.n=0;VX.m=0;CUR=IO
      vfx(x,y,z,rad*1.4,cc,.35,0);vfx(x,y,z,rad*.55,col('#ffffff'),.25,1);MS.reset().t(x,y,z);box(0,0,0,ax?.06:rad*2,rad*2.5,ax?rad*2:.06,cc,.9,.32)};
    if(!INST){for(const w of TOWERS)if(near(w.x,w.z)){swirl(w.x+.5-3.6,w.g+2.6,w.z+.5,1,1.1,'#7ab8ff','#c58cff',10);swirl(w.x+.5+3.6,w.g+2.6,w.z+.5,1,1.1,'#ff8a5a','#ffd23a',10);swirl(w.x+.5,w.g+2.6,w.z+.5+3.6,0,1.1,'#7aff9a','#c8ff8a',10);vfx(w.x+.5,w.g+28.5,w.z+.5,2.2,col(w.f?'#ff6a3a':'#9ad8ff'),.6,0)}
      for(const tw of TOWNS)if(near(tw.x,tw.z))swirl(tw.x+.5,tw.g+2.6,tw.z-8+.5,0,1,tw.f?'#ff7a3a':'#7ab8ff','#c58cff',9);
-     if(near(GATE.x,GATE.z,far+30)){swirl(GATE.x+.5,GATE.g+9,GATE.z+.5,1,3.3,'#5aff6a','#b8ff3a',22);for(const s of[-1,1])vfx(GATE.x+5.5,GATE.g+4+Math.sin(t*9+s)*.15,GATE.z+.5+s*10,.9,col(Math.random()<.5?'#ff7a1a':'#ffd23a'),.9,1)}}
-   else if(INST.kind==='realm'){if(near(RGATE.x,RGATE.z,far+30)){swirl(RGATE.x+.5,RGATE.g+9,RGATE.z+.5,0,3.3,'#5aff6a','#b8ff3a',22);for(const s of[-1,1])vfx(RGATE.x+.5+s*10,RGATE.g+4,RGATE.z-5+.5,.9,col(Math.random()<.5?'#ff7a1a':'#ffd23a'),.9,1)}
+     if(near(GATE.x,GATE.z,far+30)){swirl(GATE.x+.5,GATE.g+9,GATE.z+.5,1,3.3,'#a54cff','#54dfff',28);swirl(GATE.x+.5,GATE.g+9,GATE.z+.5,1,2.15,'#6d35c4','#c98cff',16);vfx(GATE.x+.5,GATE.g+9,GATE.z+.5,4.1,col('#9a4dff'),.2,0);vfx(GATE.x+.5,GATE.g+9,GATE.z+.5,2.2,col('#8defff'),.2,1);vfx(GATE.x+.5,GATE.g+1.08,GATE.z+.5,5.2,col('#9e54ff'),.34,5,t*.18);vfx(GATE.x+.5,GATE.g+1.06,GATE.z+.5,5.7,col('#58dfff'),.18,8);for(const side of[-1,1]){vfx(GATE.x+5.5,GATE.g+4+Math.sin(t*9+side)*.15,GATE.z+.5+side*10,.9,col(Math.random()<.5?'#ff7a1a':'#ffd23a'),.9,1);vfx(GATE.x+.5,GATE.g+5+Math.sin(t*2+side)*.5,GATE.z+.5+side*3.7,.28,col('#b66bff'),.75,3)}}}
+   else if(INST.kind==='realm'){if(near(RGATE.x,RGATE.z,far+30)){swirl(RGATE.x+.5,RGATE.g+9,RGATE.z+.5,0,3.3,'#a54cff','#54dfff',28);swirl(RGATE.x+.5,RGATE.g+9,RGATE.z+.5,0,2.15,'#6d35c4','#c98cff',16);vfx(RGATE.x+.5,RGATE.g+9,RGATE.z+.5,4.1,col('#9a4dff'),.2,0);vfx(RGATE.x+.5,RGATE.g+9,RGATE.z+.5,2.2,col('#8defff'),.2,1);vfx(RGATE.x+.5,RGATE.g+1.08,RGATE.z+.5,5.2,col('#9e54ff'),.34,5,t*.18);vfx(RGATE.x+.5,RGATE.g+1.06,RGATE.z+.5,5.7,col('#58dfff'),.18,8);for(const side of[-1,1]){vfx(RGATE.x+.5+side*3.7,RGATE.g+5+Math.sin(t*2+side)*.5,RGATE.z+.5,.28,col('#b66bff'),.75,3);vfx(RGATE.x+.5+side*10,RGATE.g+4,RGATE.z-5+.5,.9,col(Math.random()<.5?'#ff7a1a':'#ffd23a'),.9,1)}}
      if(near(CITADEL.x,CITADEL.z,far+40)){swirl(CITADEL.x-7+.5,CITADEL.g+5,CITADEL.z+1.5,0,2.6,'#ff6a1a','#ffd23a',16);swirl(CITADEL.x+7+.5,CITADEL.g+5,CITADEL.z+1.5,0,2.6,'#5aff3a','#c8ff6a',16);vfx(CITADEL.x+.5,CITADEL.g+30,CITADEL.z-6.5,3,col('#7aff3a'),.6,0)}
      for(const tw of REALMTOWNS)if(near(tw.x,tw.z))swirl(tw.x+.5,tw.g+2.6,tw.z-8+.5,0,1,tw.f?'#ff7a3a':'#7ab8ff','#c58cff',9)}
    if(RR&&INST&&(INST.kind==='dun'||INST.kind==='realm')&&RR.dun===INST.dun)for(const w of RR.warns){const f=1-w.left/w.dur;vfx(w.x,w.y+.08,w.z,w.r,col(w.c),.45+.4*f,5);vfx(w.x,w.y+.1,w.z,w.r*f,col(w.c),.35,8)}

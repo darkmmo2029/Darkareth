@@ -655,6 +655,10 @@ function buildGate(gx,gz,G,face){const st=14,sd=10;const ax=face===1?(a,b)=>[gx+
   // Broad outer buttresses, inset rune lights and a stepped crown make this a true world-gate landmark.
   for(const side of[-1,1]){box3(side*10-1,G+1,-4,side*10+1,G+17,5,st);box3(side*11-1,G+4,-5,side*11+1,G+6,6,sd);box3(side*10-2,G+15,-3,side*10+2,G+17,4,sd);for(let y=G+5;y<=G+14;y+=3)put(side*5,y,2,16);put(side*10,G+18,2,13)}
   box3(-8,G+20,-3,8,G+21,3,st);box3(-6,G+22,-2,6,G+23,2,st);box3(-3,G+24,-1,3,G+24,1,sd);put(0,G+25,1,16);put(0,G+24,2,13);
+  // Portal-facing inset glow rails, a rune-lit threshold, and a broad approach pad
+  // make the gate read as a magical landmark without changing its collision footprint.
+  for(const side of[-1,1]){for(let y=G+5;y<=G+14;y+=2)put(side*4,y,0,16);put(side*4,G+4,0,13);put(side*4,G+15,0,13)}
+  box3(-5,G+1,7,5,G+1,10,sd);for(let a=-4;a<=4;a+=2){put(a,G+2,8,16);put(a,G+2,10,13)}
   for(let a=-4;a<=4;a+=2)put(a,G+1,6,a===0?16:sd)}
 function buildTowns(){
   for(const c of CAPS){const G=c.g,cx=c.x,cz=c.z,cov=c.f===0,wall=cov?5:11,ban=cov?23:24;

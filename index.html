@@ -1828,8 +1828,11 @@ function gearChest(o,tw){
   // Sculpted Warcraft-style chest pieces follow the torso's actual width/depth.
   // The dark under-shell sits close to the body; rounded plates and trim layer over it.
   if(G.m==='plate'){
-    blob(0,.43,0,W*1.02,.43,.38,P.d,.88);
-    blob(0,.44,.035,W*.98,.39,.35,P.p,.94);
+    blob(0,.43,0,W*1.06,.45,.4,P.d,.88);
+    blob(0,.44,.035,W*1.02,.41,.37,P.p,.94);
+    // High collar and broad breastplate read clearly at the game's third-person camera distance.
+    blob(0,.655,.105,W*.7,.095,.25,P.d,.9);
+    blob(0,.665,.14,W*.64,.065,.22,P.t,.86,P.te);
     if(fem){
       for(const side of[-1,1]){
         blob(side*W*.2,.53,.17,W*.34,.19,.16,P.p,.95);
@@ -1912,14 +1915,17 @@ function gearChest(o,tw){
 // ---- shoulders (torso transform) ----
 function gearShoulders(o,tw){
   const G=o.gear,q=G.q[2];if(q<0)return;
-  const P=gPal(G.m,q),v=G.v[2]||0,t=o.t||0,scale=Math.max(.78,Math.min(1.16,raceMus(o)))*.84;
+  const P=gPal(G.m,q),v=G.v[2]||0,t=o.t||0,scale=Math.max(.82,Math.min(1.2,raceMus(o)))*.92;
   for(const side of[-1,1]){
     const x=side*(tw/2+.015);
     MS.push().t(x,.67,0).s(scale,scale,scale);
     // Rounded layered pauldron sits over the shoulder joint, not out past the arm.
-    blob(0,.07,0,.31,.16,.36,P.d,.9);
-    blob(0,.09,.025,.285,.135,.335,P.p,.95);
-    blob(0,.15,.015,.24,.05,.28,P.t,.88,P.te);
+    blob(0,.07,0,.34,.18,.39,P.d,.9);
+    blob(0,.09,.025,.315,.15,.365,P.p,.95);
+    blob(0,.15,.015,.265,.055,.31,P.t,.88,P.te);
+    // Broad raised outer rim and inset center give the chunky painted RTS armor silhouette.
+    blob(0,.205,-.025,.245,.055,.29,P.l,.88);
+    blob(0,.11,.09,.19,.075,.19,P.p,.92);
     blob(0,.02,.18,.19,.065,.065,P.l,.9);
     if(G.m==='mail'){
       for(let n=0;n<3;n++)blob(0,.015-n*.045,.215,.21-n*.02,.016,.016,P.d,.82);

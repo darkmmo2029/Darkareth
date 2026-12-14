@@ -23,6 +23,7 @@ try {
     deviceScaleFactor: 1
   });
   const page = await context.newPage();
+  await page.addInitScript(() => { window.__DRK_TEST = true; });
   page.on('pageerror', error => failures.push(error.stack || error.message));
   const response = await page.goto(baseURL, {
     waitUntil: 'domcontentloaded',
@@ -91,10 +92,16 @@ try {
   assert.match(selected.info, /Goblin/i, 'Goblin racial info was not updated');
   assert.match(selected.info, /Mage/i, 'Mage class info was not updated');
 
-  // Sample the presented canvas screenshot. WebGL's default drawing buffer is not preserved
-  // after presentation, so readPixels here can legitimately return zeros.
-  const canvasShot = await page.screenshot({ animations: 'disabled' });
-  const png = PNG.sync.read(canvasShot);
+  // The test-only context flag preserves the WebGL drawing buffer, so read the
+  // actual canvas pixels without asking Playwright to screenshot a live render loop.
+  const canvasShot = await page.evaluate(() => {
+    const canvas = document.getElementById('view');
+    const gl = canvas.getContext('webgl2');
+    gl.finish();
+    return canvas.toDataURL('image/png');
+  });
+  const canvasBuffer = Buffer.from(canvasShot.split(',')[1], 'base64');
+  const png = PNG.sync.read(canvasBuffer);
   let lit = 0, varied = 0, previous = -1;
   for (let i = 0; i < png.data.length; i += 4 * 16) {
     const v = (png.data[i] << 16) | (png.data[i + 1] << 8) | png.data[i + 2];
@@ -108,15 +115,15 @@ try {
     sampledPixels: Math.ceil(png.data.length / 64),
     lit,
     varied,
-    screenshotBytes: canvasShot.length
+    screenshotBytes: canvasBuffer.length
   };
   assert.ok(pixels.screenshotBytes > 5000, 'Canvas screenshot is unexpectedly small');
   assert.ok(pixels.lit > 20, 'Presented canvas appears blank');
   assert.ok(pixels.varied > 10, 'Presented canvas has too little visual variation');
 
   await fs.mkdir('artifacts', { recursive: true });
-  await page.screenshot({ path: 'artifacts/goblin-mage-preview.png', animations: 'disabled' });
-  await page.screenshot({ path: 'artifacts/goblin-mage-creator.png', fullPage: true });
+  await fs.writeFile('artifacts/goblin-mage-preview.png', canvasBuffer);
+  await fs.writeFile('artifacts/goblin-mage-creator-state.json', JSON.stringify(selected, null, 2));
 
   // Create a disposable test hero and enter the world, exercising the actual game start.
   await page.locator('#hName').fill('SmokeGoblinMage');
@@ -128,7 +135,13 @@ try {
     return title && title.hidden && hud && !hud.hidden;
   }, { timeout: 10000 });
   await page.waitForTimeout(2500);
-  await page.screenshot({ path: 'artifacts/goblin-mage-in-world.png', animations: 'disabled' });
+  const worldDataUrl = await page.evaluate(() => {
+    const canvas = document.getElementById('view');
+    const gl = canvas.getContext('webgl2');
+    gl.finish();
+    return canvas.toDataURL('image/png');
+  });
+  await fs.writeFile('artifacts/goblin-mage-in-world.png', Buffer.from(worldDataUrl.split(',')[1], 'base64'));
 
   if (failures.length) {
     throw new Error('Browser page errors:\\n' + failures.join('\\n'));
@@ -141,7 +154,7 @@ try {
     pixels,
     screenshots: [
       'artifacts/goblin-mage-preview.png',
-      'artifacts/goblin-mage-creator.png',
+      'artifacts/goblin-mage-creator-state.json',
       'artifacts/goblin-mage-in-world.png'
     ]
   }, null, 2));

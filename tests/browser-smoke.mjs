@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import { PNG } from 'pngjs';
 import { chromium } from 'playwright';
 
 const baseURL = process.env.DRAKARETH_TEST_URL || 'http://127.0.0.1:4173/';
@@ -90,25 +91,28 @@ try {
   assert.match(selected.info, /Goblin/i, 'Goblin racial info was not updated');
   assert.match(selected.info, /Mage/i, 'Mage class info was not updated');
 
-  // Read back a small spread of pixels to ensure the WebGL drawing buffer is not empty.
-  const pixels = await page.evaluate(() => {
-    const canvas = document.getElementById('view');
-    const gl = canvas.getContext('webgl2');
-    const w = Math.min(canvas.width, 256), h = Math.min(canvas.height, 256);
-    const data = new Uint8Array(w * h * 4);
-    gl.finish();
-    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data);
-    let lit = 0, varied = 0, previous = -1;
-    for (let i = 0; i < data.length; i += 4 * 8) {
-      const v = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
-      if (v > 0x080808) lit++;
-      if (v !== previous) varied++;
-      previous = v;
-    }
-    return { sampledPixels: Math.ceil(data.length / 32), lit, varied };
-  });
-  assert.ok(pixels.lit > 20, 'WebGL drawing buffer appears blank');
-  assert.ok(pixels.varied > 10, 'WebGL drawing buffer has too little visual variation');
+  // Sample the presented canvas screenshot. WebGL's default drawing buffer is not preserved
+  // after presentation, so readPixels here can legitimately return zeros.
+  const canvasShot = await page.locator('#view').screenshot();
+  const png = PNG.sync.read(canvasShot);
+  let lit = 0, varied = 0, previous = -1;
+  for (let i = 0; i < png.data.length; i += 4 * 16) {
+    const v = (png.data[i] << 16) | (png.data[i + 1] << 8) | png.data[i + 2];
+    if (v > 0x080808) lit++;
+    if (v !== previous) varied++;
+    previous = v;
+  }
+  const pixels = {
+    width: png.width,
+    height: png.height,
+    sampledPixels: Math.ceil(png.data.length / 64),
+    lit,
+    varied,
+    screenshotBytes: canvasShot.length
+  };
+  assert.ok(pixels.screenshotBytes > 5000, 'Canvas screenshot is unexpectedly small');
+  assert.ok(pixels.lit > 20, 'Presented canvas appears blank');
+  assert.ok(pixels.varied > 10, 'Presented canvas has too little visual variation');
 
   await fs.mkdir('artifacts', { recursive: true });
   await page.locator('#view').screenshot({ path: 'artifacts/goblin-mage-preview.png' });

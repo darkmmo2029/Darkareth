@@ -93,7 +93,7 @@ try {
 
   // Sample the presented canvas screenshot. WebGL's default drawing buffer is not preserved
   // after presentation, so readPixels here can legitimately return zeros.
-  const canvasShot = await page.locator('#view').screenshot();
+  const canvasShot = await page.screenshot({ animations: 'disabled' });
   const png = PNG.sync.read(canvasShot);
   let lit = 0, varied = 0, previous = -1;
   for (let i = 0; i < png.data.length; i += 4 * 16) {
@@ -115,7 +115,7 @@ try {
   assert.ok(pixels.varied > 10, 'Presented canvas has too little visual variation');
 
   await fs.mkdir('artifacts', { recursive: true });
-  await page.locator('#view').screenshot({ path: 'artifacts/goblin-mage-preview.png' });
+  await page.screenshot({ path: 'artifacts/goblin-mage-preview.png', animations: 'disabled' });
   await page.screenshot({ path: 'artifacts/goblin-mage-creator.png', fullPage: true });
 
   // Create a disposable test hero and enter the world, exercising the actual game start.
@@ -128,7 +128,7 @@ try {
     return title && title.hidden && hud && !hud.hidden;
   }, { timeout: 10000 });
   await page.waitForTimeout(2500);
-  await page.locator('#view').screenshot({ path: 'artifacts/goblin-mage-in-world.png' });
+  await page.screenshot({ path: 'artifacts/goblin-mage-in-world.png', animations: 'disabled' });
 
   if (failures.length) {
     throw new Error('Browser page errors:\\n' + failures.join('\\n'));

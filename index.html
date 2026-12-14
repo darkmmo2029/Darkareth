@@ -586,10 +586,10 @@ function genWorld(){setupFlats();
     else if(zn===6&&(top===22||top===17)&&hr<.2)tree(x,t+1,z,3+((hr*9)|0)%3,2)}
   // ruins
   for(let k=0;k<520;k++){const x=8+((R()*(X-16))|0),z=8+((R()*(Z-16))|0),zn=zoneMap[z*X+x];if((zn!==5&&zn!==6)||roadMap[z*X+x]||ridgeMap[z*X+x]||townAt(x,z,8)||Math.hypot(x-GATE.x,z-GATE.z)<20)continue;const t=topY(x,z);if(t<SEA-1)continue;const b=zn===5?10:14,w=3+((R()*4)|0),d=3+((R()*4)|0);
-    for(let a=0;a<=w;a++)for(let c=0;c<=d;c++){if(a&&c&&a<w&&c<d)continue;const hh=1+((hash2(x+a,z+c,93)*4)|0);for(let y=1;y<=hh;y++)set(x+a,t+y,z+c,b)}}
+    for(let a=0;a<=w;a++)for(let c=0;c<=d;c++){if(a&&c&&a<w&&c<d)continue;const base=groundTopY(x+a,z+c);if(base<SEA-1)continue;const hh=1+((hash2(x+a,z+c,93)*4)|0);for(let y=1;y<=hh;y++)set(x+a,base+y,z+c,b)}}
   // quest camps + landmark beacons
   for(const t of TOWNS)buildOutpost(t);for(const w of TOWERS)buildTower(w);buildGate(GATE.x,GATE.z,GATE.g,1);
-  for(const c of CAMPS){if(townAt(c.x,c.z))continue;const t=topY(c.x,c.z);for(let z=c.z-2;z<=c.z+2;z++)for(let x=c.x-2;x<=c.x+2;x++){const tt=topY(x,z);for(let y=Math.min(tt,t)+1;y<t+7;y++)set(x,y,z,0);for(let y=tt+1;y<=t;y++)set(x,y,z,3);set(x,t,z,4)}
+  for(const c of CAMPS){if(townAt(c.x,c.z))continue;const t=groundTopY(c.x,c.z);for(let z=c.z-2;z<=c.z+2;z++)for(let x=c.x-2;x<=c.x+2;x++){const tt=groundTopY(x,z);for(let y=Y-1;y>t;y--){const i=VI(x,y,z),id=vox[i];if(!PLACED[i]&&(NAT[id]||TREEV.has(i)))set(x,y,z,0)}for(let y=tt+1;y<t;y++)if(!get(x,y,z))set(x,y,z,3);set(x,t,z,4)}
     fill(c.x+2,t+1,c.z,c.x+2,t+2,c.z,7);set(c.x+2,t+3,c.z,16);fill(c.x-2,t+1,c.z,c.x-2,t+3,c.z,c.f?24:23);c.y=t+1}
   for(const l of LANDMARKS){const x=Math.floor(l.x),z=Math.floor(l.z),t=topY(x,z);if(t<1)continue;fill(x,t+1,z,x,t+3,z,l.zn==='Sunscar Dunes'?10:3);set(x,t+4,z,16)}
   // crossroads waystones
@@ -598,6 +598,7 @@ function genWorld(){setupFlats();
   computeSpawns()}
 function topY(x,z){for(let y=Y-1;y>=0;y--){const v=vox[VI(x,y,z)];if(v&&v!==WATER)return y}return-1}
 const TREES=[],TREEV=new Set();
+function groundTopY(x,z){if(x<0||z<0||x>=X||z>=Z)return-1;const col=z*X+x;for(let y=Y-1;y>=0;y--){const i=VI(x,y,z),v=vox[i];if(v&&v!==WATER&&!TREEV.has(i)&&!PLACED[i]&&(NAT[v]||(v===4&&roadMap[col])))return y}return-1}
 function tree(x,y,z,h,kind){const before=TREEV.size;for(let k=0;k<h;k++){set(x,y+k,z,7);TREEV.add(VI(x,y+k,z))}const ty=y+h-1;TREES.push({x:x+.5,y,z:z+.5,h,kind,s:hash2(x,z,97)});
   if(kind===0){for(let dy=-2;dy<=2;dy++)for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const d=Math.hypot(dx,dy*1.2,dz);if(d>2.5||(d>2.1&&hash3(x+dx,ty+dy,z+dz,94)<.5))continue;if(!get(x+dx,ty+dy+1,z+dz)){set(x+dx,ty+dy+1,z+dz,8);TREEV.add(VI(x+dx,ty+dy+1,z+dz))}}}
   else if(kind===1){for(let l=0;l<4;l++){const r=l<2?2:l<3?1:0,yy=ty-1+l;for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){if(Math.abs(dx)+Math.abs(dz)>r+(r>1?1:0))continue;if(!get(x+dx,yy,z+dz)){set(x+dx,yy,z+dz,8);TREEV.add(VI(x+dx,yy,z+dz))}}}set(x,ty+3,z,8);TREEV.add(VI(x,ty+3,z))}

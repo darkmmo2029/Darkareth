@@ -1925,11 +1925,11 @@ function gearHelm(o){
       return false;
     }
     // Rounded crown and cheek guards leave the eyes, nose and mouth readable.
-    blob(0,.49,-.055,.54,.38,.55,P.d,.96);
-    blob(0,.53,-.035,.51,.34,.52,P.p,.98);
-    blob(0,.39,.205,.48,.075,.07,P.l,.9);
-    blob(0,.33,.232,.42,.055,.045,eye,.88);
-    blob(0,.28,.225,.09,.14,.055,P.p,.93);
+    blob(0,.54,-.085,.52,.29,.42,P.d,.96);
+    blob(0,.55,-.075,.49,.26,.4,P.p,.98);
+    blob(0,.43,.19,.43,.055,.045,P.l,.9);
+    blob(0,.37,.225,.39,.035,.035,eye,.88);
+    blob(0,.19,.235,.055,.095,.035,P.p,.93);
     for(const side of[-1,1]){
       blob(side*.225,.23,.04,.105,.32,.34,P.d,.92);
       blob(side*.225,.25,.13,.085,.27,.27,P.p,.96);
@@ -1976,9 +1976,8 @@ function gearHelm(o){
   }
   if(G.m==='mail'){
     // Rounded chain coif, shaped like a close-fitting cap rather than a square bucket.
-    blob(0,.49,-.025,.53,.31,.53,P.d,.96);
-    blob(0,.51,-.015,.5,.28,.5,P.p,.98);
-    blob(0,.36,.015,.49,.16,.48,P.d,.94);
+    blob(0,.53,-.075,.52,.27,.42,P.d,.96);
+    blob(0,.55,-.065,.49,.24,.4,P.p,.98);
     for(const side of[-1,1]){
       blob(side*.225,.26,.015,.095,.24,.3,P.p,.96);
       blob(side*.235,.22,.14,.065,.13,.15,P.d,.92);
@@ -1986,7 +1985,7 @@ function gearHelm(o){
     for(let row=0;row<3;row++)for(let col=-2;col<=2;col++){
       blob(col*.085,.39+row*.075,.244,.025,.025,.018,(row+col)%2?P.l:P.d,.82);
     }
-    blob(0,.32,.265,.3,.045,.025,P.t,.88,P.te);
+    blob(0,.43,.235,.3,.035,.025,P.t,.88,P.te);
     if(v===1||v===2){
       if(v===1&&o.hc)hairDraw(o);
       blob(0,.7,-.02,.18,.045,.2,P.t,.9,P.te);
@@ -2059,9 +2058,9 @@ function gearHelm(o){
     return false;
   }
   // Hood rests behind the brow and cheeks; the central opening keeps the race's face visible.
-  blob(0,.5,-.075,.56,.36,.55,P.d,.96);
-  blob(0,.54,-.08,.52,.33,.51,P.p,.98);
-  blob(0,.36,-.005,.49,.13,.43,P.p,.95);
+  blob(0,.55,-.11,.54,.29,.43,P.d,.96);
+  blob(0,.57,-.09,.5,.25,.4,P.p,.98);
+  blob(0,.47,.02,.45,.075,.35,P.p,.95);
   for(const side of[-1,1]){
     blob(side*.22,.28,.035,.09,.22,.2,P.d,.94);
     blob(side*.225,.29,.16,.065,.2,.085,P.p,.96);

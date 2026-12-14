@@ -168,6 +168,7 @@ kbd.pb{border-radius:50%!important;padding:0!important;min-width:24px;color:#fff
     <div class="bar hpb"><i id="tFill"></i><span id="tTxt"></span></div><div id="tBuffs"></div></div><div class="pring" id="tRing"><canvas id="tPortrait" width="128" height="128"></canvas><span id="tLvl" class="lvl"></span></div></div>
   <div id="btns" class="box" role="toolbar" aria-label="Game menu"><button id="bagBtn"></button><button id="talBtn"></button><button id="qBtn"></button><button id="profBtn"></button><button id="grpBtn"></button><button id="socBtn"></button><button id="mapBtn"></button><button id="mjBtn"></button><button id="pvpBtn"></button><button id="viewBtn"></button><button id="lightBtn"></button><button id="menuBtn"></button></div>
   <div id="lightPop" class="box" hidden></div>
+  <div id="fpsBox" hidden></div>
   <div id="bgHud" class="box" hidden></div>
   <div id="castbar" class="box" hidden><img id="castIc" alt=""><div class="bar xp"><i id="castFill"></i><span id="castTxt"></span></div><b id="castTime"></b></div>
   <div id="mapbox"><canvas id="mini" width="140" height="140"></canvas><div id="zoneName"></div><div id="clock"></div><div id="online"></div></div>
@@ -846,7 +847,7 @@ const DUNGEONS={
 // ================= WebGL2 renderer =================
 const view=$('view'),ov=$('ov'),octx=ov.getContext('2d');
 const gl=view.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
-let VW=1,VH=1,DPR=1,RS=1;
+let VW=1,VH=1,DPR=1,RS=1;var GFXV=1,GFXPM=1500,GFXG=1,BOOSTL=0,FPSCAP=0,RSMAX=1,FPSNOW=0,SCRHZ=60;
 function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
 function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}return{p,u,vs}}
@@ -1111,7 +1112,7 @@ function computeEnv(phO){const ph=phO!==undefined?phO:(dayT%DAYLEN)/DAYLEN,th=ph
   const sl=Math.hypot(Math.cos(th),Math.sin(th)+.05,.35);ENV.sun=[Math.cos(th)/sl,(Math.sin(th)+.05)/sl,.35/sl];
   ENV.sunCol=mix3([1,.55,.3],[1,.95,.82],clamp(sy*2,0,1));
   ENV.lightDir=day>.15?ENV.sun:[-ENV.sun[0],-ENV.sun[1],-ENV.sun[2]];
-  const far=lerp(78,130,day)*zoneFk;ENV.fogR=[far*.4,far]}
+  const far=lerp(78,130,day)*zoneFk*GFXV*(1-.12*BOOSTL);ENV.fogR=[far*.4,far]}
 // lighting presets (a local look; the real day/night clock keeps running underneath)
 const LPRE={day:{n:'Day',ph:.16,top:[.3,.55,.92],hor:[.72,.84,.96],sunCol:[1,.96,.86],sunL:[1.02,.97,.86],amb:[.42,.52,.7],gnd:[.36,.31,.24],exp:.78,bloom:.3,far:142,dusk:0},
   golden:{n:'Golden Hour',ph:.468,top:[.3,.36,.64],hor:[1,.7,.48],sunCol:[1,.62,.34],sunL:[1.32,.82,.46],amb:[.4,.38,.52],gnd:[.46,.31,.2],exp:.8,bloom:.55,far:128,dusk:.85},
@@ -2987,7 +2988,7 @@ function updProjs(dt){for(const p of projs){p.life-=dt;
   projs=projs.filter(p=>p.life>0)}
 function boom(p,hitE){p.life=0;impactSfx(p.kind,[p.x,p.y,p.z]);puff(p.x,p.y,p.z,PROJC[p.kind],p.kind==='fire'||p.kind==='dfire'?22:10,p.kind==='fire'?4:2.5,.5);
   if(p.kind==='fire'&&p.from==='p')for(const e of enemies())if(e!==hitE&&Math.hypot(e.x-p.x,e.z-p.z)<2.6)hitEnemy(e,p.dmg*.5)}
-function updParts(dt){for(const q of parts){q.life-=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt}if(parts.length>1500)parts.splice(0,parts.length-1500);parts=parts.filter(q=>q.life>0)}
+function updParts(dt){for(const q of parts){q.life-=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt}{const pm=Math.round(GFXPM*(1-.3*BOOSTL));if(parts.length>pm)parts.splice(0,parts.length-pm)}parts=parts.filter(q=>q.life>0)}
 // ================= friendly targets + healing others =================
 let foe=null,oorT=0;
 const RNG={melee:2.6,spell:20,ranged:24,heal:25};
@@ -3802,7 +3803,7 @@ function lifeCell(cx,cz){const k=cx*1000+cz;let L=LIFE.cells.get(k);if(L)return 
     if(id===1||id===22){if(r<.68){const n=1+(hash2(x,z,78)*2.6|0);for(let i=0;i<n;i++){const px=x+hash2(x+i,z,79),pz=z+hash2(x,z+i,80);L.push({x:px,z:pz,y:smoothY(px,pz,h+1)-.04,k:hash2(x,z+i,81)<(zn===2?.07:.03)?1:0,c:hash2(x+i,z,82),r:hash2(x,z,83)*6.28,s:.75+hash2(x+i,z+i,84)*.6,m:id===22})}}}
 }
   LIFE.cells.set(k,L);if(LIFE.cells.size>220){const it=LIFE.cells.keys();for(let i=0;i<60;i++)LIFE.cells.delete(it.next().value)}return L}
-function lifeOn(){return started&&!INST&&SMOOTH&&!(typeof SET!=='undefined'&&SET.grass===false)}
+function lifeOn(){return started&&!INST&&SMOOTH&&GFXG&&!(typeof SET!=='undefined'&&SET.grass===false)}
 function updLife(dt,t){if(!lifeOn()){LIFE.bugs.length=0;return}const day=!isNight(),zn=curZone;
   // butterflies by day in green places
   const want=day&&(zn===2||zn===6||zn===0)?8:0;while(LIFE.bugs.length<want){const a=Math.random()*6.28,r=4+Math.random()*12;const x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r,g=groundAt(x,z,P.y+4);if(g<0)break;LIFE.bugs.push({x,y:g+.6+Math.random(),z,tx:x,tz:z,ty:g+1,c:FLOWC[(Math.random()*FLOWC.length)|0],ph:Math.random()*6})}
@@ -4333,7 +4334,7 @@ function openMenu(){const others=[...peers.values()];
   <h3>Settings</h3><div class="setrow"><button class="tog ${SET.invMove?'on':''}" data-act="ctl:invMove">Invert move up/down</button><button class="tog ${SET.invLookY?'on':''}" data-act="ctl:invLookY">Invert look up/down</button><button class="tog ${SET.invLookX?'on':''}" data-act="ctl:invLookX">Invert look left/right</button></div>
   <div class="setrow"><span>Sound:</span><button class="tog ${SET.mute?'':'on'}" data-act="snd:mute">${SET.mute?'Muted':'On'}</button>${[['m','Master'],['mus','Music'],['sfx','Effects'],['amb','Nature']].map(([k,n])=>`<span class="vol"><small>${n}</small>${[0,.25,.5,.75,1].map(v=>`<button class="tog ${Math.abs((auVol()[k]??0)-v)<.13?'on':''}" data-act="snd:${k}_${v}">${v*100}%</button>`).join('')}</span>`).join('')}</div>
   <div class="setrow"><span>Lighting:</span>${LPOPT.map(([k,n])=>`<button class="tog ${(SET.lp||'auto')===k?'on':''}" data-act="lp:${k}">${n}</button>`).join('')}<button class="tog ${SET.shadows!==false?'on':''}" data-act="lp:sh">Shadows: ${SET.shadows!==false?'On':'Off'}</button><button class="tog ${SET.bloom!==false?'on':''}" data-act="lp:bl">Glow: ${SET.bloom!==false?'On':'Off'}</button></div>
-  <div class="setrow"><span>Look speed:</span>${[[.6,'Slow'],[1,'Normal'],[1.5,'Fast'],[2,'Very fast']].map(([v,n])=>`<button class="tog ${SET.sens===v?'on':''}" data-act="sens:${v}">${n}</button>`).join('')}<button class="tog" data-act="ctl:cam">Camera: ${fpMode?'1st person':'3rd person'}</button></div><div class="setrow"><span>Mouse:</span><button class="tog ${SET.mouseLock2?'':'on'}" data-act="ctl:mouseLock2">${SET.mouseLock2?'Click to lock mouse (FPS style)':'Hold right button to look'}</button></div><div class="row"><button class="btn alt" data-act="binds">Key bindings (keyboard and controller)</button></div><h3>Keyboard and mouse</h3><ul class="keylist"><li>WASD: move \u00b7 Space: jump</li><li>Hold <b>right mouse button</b> and move: look around</li><li>Right-click (no drag): talk, loot, gather</li><li>Wheel or V: zoom / first person</li><li>Left click or 1: attack (clicks also pick a target)</li><li>2, 3, 4: abilities \u00b7 Shift+1 to Shift+4: class abilities</li><li>5 health potion \u00b7 6 mana potion</li><li>7 racial \u00b7 8, 9 professions \u00b7 0 eat</li><li>N: talents</li><li>Tab: target \u00b7 F or right-click: talk, gather, skin, take the flag</li><li>B: character \u00b7 L: quests \u00b7 K: professions</li><li>G: group finder \u00b7 M: map \u00b7 P: PvP</li><li>H: mount \u00b7 Enter: chat \u00b7 Esc: menu</li></ul>`)}
+  ${gfxRows()}<div class="setrow"><span>Look speed:</span>${[[.6,'Slow'],[1,'Normal'],[1.5,'Fast'],[2,'Very fast']].map(([v,n])=>`<button class="tog ${SET.sens===v?'on':''}" data-act="sens:${v}">${n}</button>`).join('')}<button class="tog" data-act="ctl:cam">Camera: ${fpMode?'1st person':'3rd person'}</button></div><div class="setrow"><span>Mouse:</span><button class="tog ${SET.mouseLock2?'':'on'}" data-act="ctl:mouseLock2">${SET.mouseLock2?'Click to lock mouse (FPS style)':'Hold right button to look'}</button></div><div class="row"><button class="btn alt" data-act="binds">Key bindings (keyboard and controller)</button></div><h3>Keyboard and mouse</h3><ul class="keylist"><li>WASD: move \u00b7 Space: jump</li><li>Hold <b>right mouse button</b> and move: look around</li><li>Right-click (no drag): talk, loot, gather</li><li>Wheel or V: zoom / first person</li><li>Left click or 1: attack (clicks also pick a target)</li><li>2, 3, 4: abilities \u00b7 Shift+1 to Shift+4: class abilities</li><li>5 health potion \u00b7 6 mana potion</li><li>7 racial \u00b7 8, 9 professions \u00b7 0 eat</li><li>N: talents</li><li>Tab: target \u00b7 F or right-click: talk, gather, skin, take the flag</li><li>B: character \u00b7 L: quests \u00b7 K: professions</li><li>G: group finder \u00b7 M: map \u00b7 P: PvP</li><li>H: mount \u00b7 Enter: chat \u00b7 Esc: menu</li></ul>`)}
 function togglePvp(){if(!P||!started)return;if(INST){say('PvP is always on in the battleground.');return}if(P.pvp&&pvpT>0){say('You can\u2019t turn PvP off during a fight.');return}P.pvp=!P.pvp;chat(P.pvp?'PvP is ON. Enemy-faction players with PvP on can fight you, and you them.':'PvP is off.',P.pvp?'pvp':'sys');hud();sayPresence(true)}
 function toggleRide(){if(!rideKind()){say('You need a mount. Visit the Stable Master in your capital (from level 10).');return}if(INST){say('You can\u2019t ride here.');return}if(!P.riding&&combatT>0){say('You can\u2019t mount up in combat.');return}P.riding=!P.riding;if(P.riding)sfx('mount');P.bear=false;if(panelKind==='Character')openBags()}
 function toggleView(){fpMode=!fpMode;if(!fpMode&&camDist<2)camDist=5.5;hud()}
@@ -4367,7 +4368,7 @@ $('pBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
     binds:()=>openBinds(),bindk:()=>{bindWait={a:id,t:'k'};openBinds()},bindp:()=>{bindWait={a:id,t:'p'};openBinds()},bindreset:()=>{SET.kb={};SET.pb={};saveSettings();hotSig='';openBinds()},
     pickleg:()=>{const it=legendary(P.cls,+id);it.u=uid();P.leg=true;P.bag.push(it);chat(`You claim [${it.n}]! Equip it from your bags.`,'q5');toast('Legendary!');closePanel();bagSel='g'+(P.bag.length-1);openBags()},
     save:()=>{save();openMenu()},switch:()=>{save();backToSelect()},fs:()=>{try{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}closePanel()},
-    spec:()=>pickSpec(id),tal:()=>{const[r,i]=id.split('|').map(Number);pickTal(r,i)},talreset:()=>{P.tal=[];hotSig='';saveSoon();openTalents()},ctl:()=>{toggleSetting(id);openMenu()},sens:()=>{SET.sens=+id;saveSettings();openMenu()},lp:()=>{pickLP(id);openMenu()},snd:()=>{if(id==='mute')SET.mute=!SET.mute;else{const[k,v]=id.split('_');SET.vol=SET.vol||{};SET.vol[k]=+v}saveSettings();auInit();auApplyVol();openMenu()},
+    spec:()=>pickSpec(id),tal:()=>{const[r,i]=id.split('|').map(Number);pickTal(r,i)},talreset:()=>{P.tal=[];hotSig='';saveSoon();openTalents()},ctl:()=>{toggleSetting(id);openMenu()},sens:()=>{SET.sens=+id;saveSettings();openMenu()},gfx:()=>{setGfx(id);openMenu()},fcap:()=>{SET.fpsCap=+id;applyGfx(true);saveSettings();openMenu()},boost:()=>{SET.boost=SET.boost===false;applyGfx(true);saveSettings();openMenu()},fpsshow:()=>{SET.fpsShow=!SET.fpsShow;saveSettings();openMenu()},lp:()=>{pickLP(id);openMenu()},snd:()=>{if(id==='mute')SET.mute=!SET.mute;else{const[k,v]=id.split('_');SET.vol=SET.vol||{};SET.vol[k]=+v}saveSettings();auInit();auApplyVol();openMenu()},
     inspect:()=>inspectPeer(id),tgt:()=>{const o=peers.get(id);if(o)target=o;closePanel()},ptgt:()=>{const o=peers.get(id);if(o)target=o},
     pinv:()=>invParty(id),paccept:acceptParty,pleave:leaveParty,addfrn:()=>{addFriend(id);openSocial()},
     stab:()=>openSocial(id),addfr:()=>{const v=$('frIn').value;addFriend(v);openSocial()},rmfr:()=>{removeFriend(id);openSocial()},ginvn:()=>inviteGuild(id),
@@ -4644,7 +4645,26 @@ async function openAHFresh(){openAH();await ahSettle(true);openAH()}
 let padActive=false,padIdx=-1;const gp={mx:0,my:0,jump:false,sprint:false,fire:false};
 const PADKEY={'1':'RT','2':'RB','3':'LB','4':'Y','5':'X','6':'R3','7':'\u2191','8':'\u2190','9':'\u2192','0':''};
 let SET={invMove:false,invLookY:false,invLookX:false,sens:1};try{Object.assign(SET,JSON.parse(localStorage.getItem('drakareth-settings'))||{})}catch(e){}
+try{const p0=gfxP();if(SET.shadows===undefined&&!p0.sh)SET.shadows=false;if(SET.bloom===undefined&&!p0.bl)SET.bloom=false;RS=p0.rs;applyGfx(false)}catch(e){}
 function saveSettings(){try{localStorage.setItem('drakareth-settings',JSON.stringify(SET))}catch(e){}}
+// ---- graphics presets, FPS limit (Hz) and FPS Booster (update 27) ----
+const GFXP={pc:{n:'PC',rs:1,vd:1,pm:1500,grass:1,sh:1,bl:1,d:'Full detail: longest view distance, shadows, glow, grass and effects.'},
+  console:{n:'Console',rs:.85,vd:.82,pm:900,grass:1,sh:0,bl:1,d:'Tuned for Xbox and other consoles: slightly lower resolution and view distance, no shadows.'},
+  phone:{n:'Phone',rs:.7,vd:.62,pm:400,grass:0,sh:0,bl:0,d:'Lightest: lower resolution, shorter view distance, no shadows, glow or grass. Saves battery.'}};
+function detectDev(){const ua=navigator.userAgent||'';if(/Xbox|PlayStation|Nintendo/i.test(ua))return'console';if(/Mobi|Android|iPhone|iPad/i.test(ua)||(navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<820))return'phone';return'pc'}
+const gfxKey=()=>SET.gfx&&GFXP[SET.gfx]?SET.gfx:detectDev(),gfxP=()=>GFXP[gfxKey()];
+function applyGfx(doResize){const p=gfxP();GFXV=p.vd;GFXPM=p.pm;GFXG=p.grass;FPSCAP=SET.fpsCap||0;RSMAX=p.rs;if(SET.boost===false){BOOSTL=0;RS=RSMAX}else RS=Math.min(RS,RSMAX);if(doResize)try{resize()}catch(e){}}
+function setGfx(k){SET.gfx=k==='auto'?null:k;const p=gfxP();SET.shadows=!!p.sh;SET.bloom=!!p.bl;RS=p.rs;BOOSTL=0;applyGfx(true);saveSettings()}
+let BST={t:0,n:0,lo:0,hi:0,shown:''};
+function boostTick(now){BST.n++;if(!BST.t)BST.t=now;const el=now-BST.t;if(el<1000)return;FPSNOW=Math.round(BST.n*1000/el);BST.t=now;BST.n=0;
+  if(SET.boost!==false&&started){const tgt=Math.min(SET.fpsCap||60,60)*.9;
+    if(FPSNOW<tgt){BST.hi=0;if(++BST.lo>=2){BST.lo=0;if(RS>.55){RS=Math.max(.5,RS-.1);resize()}else if(BOOSTL<2)BOOSTL++}}
+    else if(FPSNOW>=Math.min(tgt*1.1,(SET.fpsCap||SCRHZ)*.97)){BST.lo=0;if(++BST.hi>=4){BST.hi=0;if(BOOSTL>0)BOOSTL--;else if(RS<RSMAX){RS=Math.min(RSMAX,RS+.05);resize()}}}else{BST.lo=0;BST.hi=0}}
+  const b=$('fpsBox');if(b){b.hidden=!SET.fpsShow;if(SET.fpsShow){const tx=`${FPSNOW} FPS \u00b7 ${GFXP[gfxKey()].n} \u00b7 ${Math.round(RS*100)}% res${SET.boost!==false?' \u00b7 Boost'+(BOOSTL?' +'+BOOSTL:''):''}`;if(tx!==BST.shown){b.textContent=tx;BST.shown=tx}}}}
+function gfxRows(){const k=SET.gfx||'auto',hz=Math.round(SCRHZ/5)*5;return`<div class="setrow"><span>Graphics:</span>${[['auto',`Auto (${GFXP[detectDev()].n})`],['pc','PC'],['console','Console'],['phone','Phone']].map(([v,n])=>`<button class="tog ${k===v?'on':''}" data-act="gfx:${v}">${n}</button>`).join('')}</div><p><small>${esc(gfxP().d)}</small></p>
+  <div class="setrow"><span>FPS limit (Hz):</span>${[[0,`Max (screen ~${hz} Hz)`],[30,'30'],[60,'60'],[90,'90'],[120,'120'],[144,'144']].map(([v,n])=>`<button class="tog ${(SET.fpsCap||0)===v?'on':''}" data-act="fcap:${v}">${n}</button>`).join('')}</div>
+  <div class="setrow"><span>FPS Booster:</span><button class="tog ${SET.boost!==false?'on':''}" data-act="boost:1">${SET.boost!==false?'On':'Off'}</button><span>Show FPS:</span><button class="tog ${SET.fpsShow?'on':''}" data-act="fpsshow:1">${SET.fpsShow?'On':'Off'}</button></div>
+  <p><small>FPS Booster watches your frame rate on any device. When the game slows down it lowers the resolution a little, then shortens view distance and effects; when things run smoothly again it brings the quality back. A limit below your screen's Hz keeps the game steady and saves battery. Right now: ${FPSNOW||'\u2014'} FPS at ${Math.round(RS*100)}% resolution.</small></p>`}
 function toggleSetting(k){if(k==='cam'){toggleView();return}SET[k]=!SET[k];saveSettings()}
 const SLOTA={h:'hearth','1':'main','2':'a1','3':'a2','4':'a3','5':'hpot','6':'mpot','7':'racial','8':'prof1','9':'prof2','0':'food',c1:'c1',c2:'c2',c3:'c3',c4:'c4',c5:'c5',t1:'trink1',t2:'trink2',ib:'iblock'};
 const slotKey=k=>{const a=SLOTA[k];return padActive?padLabel(pbOf(a)):keyLabel(kbOf(a))};
@@ -5269,7 +5289,9 @@ function backToSelect(){if(INST)exitInstance();save();started=false;dead=false;P
 
 // ================= loop =================
 let last=performance.now(),hudT=0,netT=0,chatT=0,fireT=0,slowF=0;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+function frame(now){{const rd=now-(window.__rawL||now);window.__rawL=now;if(rd>2&&rd<100)SCRHZ+=((1000/rd)-SCRHZ)*.02}
+  if(FPSCAP&&now-last<1000/FPSCAP-1.5){requestAnimationFrame(frame);return}
+  const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
   try{try{pollPad(dt)}catch(e){padBlocked=true}
     auTick(dt);if(P&&P.eatT>0){P.eatT-=dt;if(moveAmt>.3)P.eatT=0}
     if(started){if(!panelOpen||panelKind==='Character'){if(!dead&&!LOADING&&!CINE&&!updDash(dt)){if(drag&&!drag.hold&&drag.moved<6&&!locked()&&now-drag.t>220){drag.hold=true;useHeld=true}updatePlayer(dt,t)}}
@@ -5294,7 +5316,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
     collect(t);renderFrame(started&&(fpMode||camNear)&&panelKind!=='Character'&&!P.bear);overlay(t);portraitPass(t);
     if(started){hudT-=dt;if(hudT<=0){hud();hudT=.1}if(net.db&&(window.__ahT=(window.__ahT||5)-dt)<=0){window.__ahT=120;ahSettle(true)}saveTimer-=dt;if(saveTimer<=0){save();saveTimer=20}netT-=dt;if(netT<=0){sayPresence();netT=.12}}
     chatT-=dt;if(chatDirty||chatT<=0){renderChat();chatT=1}
-    if(dt>.045){if(++slowF>40&&RS>.6){RS-=.15;resize();slowF=0}}else slowF=Math.max(0,slowF-1);
+    boostTick(now);
   }catch(err){console.error(err)}
   requestAnimationFrame(frame)}
 
@@ -5580,7 +5602,8 @@ else{buildTextures();initGL();
 
 }
 </script>
-<script>try{const g=document.getElementById("gold"),h=document.getElementById("hud");if(g&&h&&!document.body.classList.contains("touchUI"))h.appendChild(g)}catch(e){}</script><style id="hudStyle">
+<script>try{const g=document.getElementById("gold"),h=document.getElementById("hud");if(g&&h&&!document.body.classList.contains("touchUI"))h.appendChild(g)}catch(e){}</script><style id="hudStyle">#fpsBox{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:30;font:600 12px/1.2 system-ui,sans-serif;color:#d8f0c0;background:rgba(10,12,16,.6);border:1px solid rgba(200,170,90,.4);border-radius:6px;padding:3px 8px;pointer-events:none;letter-spacing:.02em}#fpsBox[hidden]{display:none}
+
 /* ===== action bars: framed square buttons on a bronze rail, no dark panel ===== */
 #bottom{bottom:16px;gap:0;align-items:flex-end}
 #hotbar.box{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}

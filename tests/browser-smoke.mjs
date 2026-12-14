@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import { chromium } from 'playwright';
+
+const baseURL = process.env.DRAKARETH_TEST_URL || 'http://127.0.0.1:4173/';
+const failures = [];
+const browser = await chromium.launch({
+  headless: true,
+  args: [
+    '--no-sandbox',
+    '--enable-webgl',
+    '--enable-unsafe-swiftshader',
+    '--use-gl=angle',
+    '--use-angle=swiftshader',
+    '--disable-dev-shm-usage'
+  ]
+});
+
+try {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 1
+  });
+  await context.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') {
+      await route.continue();
+    } else {
+      await route.abort('blockedbyclient');
+    }
+  });
+
+  const page = await context.newPage();
+  page.on('pageerror', error => failures.push(error.stack || error.message));
+
+  const response = await page.goto(baseURL, {
+    waitUntil: 'domcontentloaded',
+    timeout: 60000
+  });
+  assert.ok(response && response.ok(), 'Drakareth index.html did not return HTTP 200');
+
+  await page.locator('#title').waitFor({ state: 'visible', timeout: 120000 });
+  await page.waitForFunction(() => {
+    const canvas = document.getElementById('view');
+    return canvas && canvas.width > 0 && canvas.height > 0 &&
+      document.getElementById('createView') &&
+      !document.getElementById('loading').hidden;
+  }, { timeout: 120000 }).catch(async () => {
+    const status = await page.locator('#loading').textContent().catch(() => '');
+    throw new Error('World boot did not complete. Loading status: ' + status);
+  });
+
+  const initial = await page.evaluate(() => {
+    const canvas = document.getElementById('view');
+    const gl = canvas && canvas.getContext('webgl2');
+    return {
+      titleVisible: !document.getElementById('title').hidden,
+      createViewVisible: !document.getElementById('createView').hidden,
+      webgl2: !!gl,
+      canvasWidth: canvas ? canvas.width : 0,
+      canvasHeight: canvas ? canvas.height : 0
+    };
+  });
+  assert.equal(initial.titleVisible, true, 'Title/character creation screen did not appear');
+  assert.equal(initial.createViewVisible, true, 'New-player creator did not appear');
+  assert.equal(initial.webgl2, true, 'WebGL2 context did not initialize');
+  assert.ok(initial.canvasWidth >= 640 && initial.canvasHeight >= 360,
+    'WebGL canvas has an unexpectedly small drawing buffer');
+
+  // Exercise a real race/class combination in the game's creator and preview.
+  await page.locator('#facPick input[name="fac"][value="1"]').check();
+  await page.locator('#racePick input[name="race"][value="goblin"]').check();
+  await page.locator('#classPick input[name="cls"][value="mage"]').check();
+  await page.waitForTimeout(1200);
+
+  const selected = await page.evaluate(() => ({
+    raceChecked: document.querySelector('#racePick input[name="race"]:checked')?.value,
+    classChecked: document.querySelector('#classPick input[name="cls"]:checked')?.value,
+    info: document.getElementById('raceInfo')?.innerText || ''
+  }));
+  assert.equal(selected.raceChecked, 'goblin', 'Goblin race selection did not stick');
+  assert.equal(selected.classChecked, 'mage', 'Mage class selection did not stick');
+  assert.match(selected.info, /Goblin/i, 'Goblin racial info was not updated');
+  assert.match(selected.info, /Mage/i, 'Mage class info was not updated');
+
+  // Read back a small spread of pixels to ensure the WebGL drawing buffer is not empty.
+  const pixels = await page.evaluate(() => {
+    const canvas = document.getElementById('view');
+    const gl = canvas.getContext('webgl2');
+    const w = Math.min(canvas.width, 256), h = Math.min(canvas.height, 256);
+    const data = new Uint8Array(w * h * 4);
+    gl.finish();
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    let lit = 0, varied = 0, previous = -1;
+    for (let i = 0; i < data.length; i += 4 * 8) {
+      const v = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+      if (v > 0x080808) lit++;
+      if (v !== previous) varied++;
+      previous = v;
+    }
+    return { sampledPixels: Math.ceil(data.length / 32), lit, varied };
+  });
+  assert.ok(pixels.lit > 20, 'WebGL drawing buffer appears blank');
+  assert.ok(pixels.varied > 10, 'WebGL drawing buffer has too little visual variation');
+
+  await fs.mkdir('artifacts', { recursive: true });
+  await page.locator('#view').screenshot({ path: 'artifacts/goblin-mage-scene.png' });
+  await page.screenshot({ path: 'artifacts/goblin-mage-creator.png', fullPage: true });
+
+  if (failures.length) {
+    throw new Error('Browser page errors:\\n' + failures.join('\\n'));
+  }
+
+  console.log(JSON.stringify({
+    result: 'PASS',
+    initial,
+    selected,
+    pixels,
+    screenshots: [
+      'artifacts/goblin-mage-scene.png',
+      'artifacts/goblin-mage-creator.png'
+    ]
+  }, null, 2));
+} finally {
+  await browser.close();
+}

@@ -409,8 +409,8 @@ const TEXGEN=[
   (x,y,h)=>{const s=Math.sin(x*1.3+tvn(x,y,41,8)*4)*12;return[96+s+h*10,70+s*.7+h*6,42+s*.4]},  //7 log side
   (x,y,h)=>{const d=Math.hypot(x-31.5,y-31.5),r=Math.sin(d*1.4)*10;return d>28?[90,64,38]:[170+r+h*8,130+r,80+r*.6]}, //8 log top
   (x,y,h,h2)=>{const n=tvn(x,y,7,8),d=h2<.25?-44:h2>.86?26:0;return[44+n*26+d*.6,112+n*44+d,36+n*18+d*.4]}, //9 leaves
-  (x,y,h)=>{const r=Math.sin((x+y*.35)*.42+tvn(x,y,22,16)*5)*8;return[224+r+h*8,200+r+h*8,142+r*.6]}, //10 sand
-  (x,y,h)=>{const b=Math.sin(y*.6+tvn(x,y,8,8)*3)*10,v=h*14;return[212+b+v,180+b+v,118+b*.6+v]}, //11 sandstone
+  (x,y,h)=>{const broad=(tvn(x,y,22,12)-.5)*22,grain=(tvn(x,y,23,3)-.5)*9,r=Math.sin((x+y*.35)*.42+tvn(x,y,24,8)*5)*5,v=broad+grain;return[178+v+r+h*7,142+v*.7+r+h*6,86+v*.45+r*.55+h*4]}, //10 sand
+  (x,y,h)=>{const b=Math.sin(y*.6+tvn(x,y,8,8)*3)*9,v=h*10;return[178+b+v,140+b+v*.82,86+b*.5+v*.6]}, //11 sandstone
   (x,y,h)=>{const b=Math.sin(y*.5+tvn(x,y,42,8)*2.5)*14,v=h*14;return[178+b+v,86+b*.6+v*.6,52+b*.3]}, //12 redrock
   (x,y,h)=>{const g=tvn(x,y,9,4);if(g>.66){const e=g>.72?1:.75;return[(236+h*18)*e,(192+h*20)*e,(58+h*20)*e]}return stoneC(x,y,h)}, //13 gold ore
   (x,y,h)=>{const g=tvn(x,y,10,4);if(g>.66){const e=g>.72?1:.7;return[(96+h*50)*e,(214+h*30)*e,236*e]}const s=stoneC(x,y,h);return[s[0]*.8,s[1]*.82,s[2]*.95]}, //14 crystal
@@ -494,7 +494,7 @@ const ZONES0=[
   {n:'Elderwood',lv:'Levels 1\u201310 \u00b7 Covenant lands',tint:[.45,.7,.5],fk:.95},
   {n:'Redrock Badlands',lv:'Levels 1\u201310 \u00b7 Warband lands',tint:[.95,.6,.4],fk:1},
   {n:'Ironroot Peaks',lv:'Levels 22\u201338, drakonids 55\u201360 \u00b7 contested',tint:[.7,.75,.9],fk:.9},
-  {n:'Sunscar Dunes',lv:'Levels 10\u201322 \u00b7 contested',tint:[1,.85,.6],fk:1.05},
+  {n:'Sunscar Dunes',lv:'Levels 10\u201322 \u00b7 contested',tint:[.88,.72,.5],fk:1.02},
   {n:'Hollow Marsh',lv:'Levels 38\u201355 \u00b7 contested',tint:[.45,.6,.45],fk:.65},
   {n:"Vaelgrim's Lair",lv:'Dragon \u00b7 level ??',tint:[.5,.3,.35],fk:.6},
   {n:'Gorge of Banners',lv:'Battleground \u00b7 Capture the Flag',tint:[.6,.7,.8],fk:1},

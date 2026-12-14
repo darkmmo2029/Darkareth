@@ -1526,11 +1526,12 @@ if(typeof window!=='undefined')window.__DRAKARETH_PREVIEW_TEST__=Object.freeze({
   classes:Object.freeze(Object.keys(CLASSES)),
   buildHeroOptions(h){return heroOpts({...h})},
   runRaceMatrix(){
-    const results=[];
+    const results=[],finiteTree=v=>v==null||typeof v==='string'||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v)||Array.isArray(v)&&v.every(finiteTree)||typeof v==='object'&&Object.values(v).every(finiteTree);
     for(const race of Object.keys(RACES))for(const cls of RACES[race].cls){
       const opts=heroOpts({race,cls,k:cls,f:RACES[race].f,g:0,sk:RACES[race].sk[0],wq:2,aq:3,gv:'2233223',gs:'1234567'});
-      const finite=Object.values(opts).every(v=>typeof v!=='number'||Number.isFinite(v));
-      results.push({race,cls,ok:finite&&opts.race===race&&opts.k===cls&&!!opts.gear&&opts.gear.q.length===7&&!!opts.held,held:opts.held||null,armor:opts.body||null,head:opts.hat||null,shoulders:opts.pauld||null});
+      const gear=opts.gear,gearOk=!!gear&&gear.q.length===7&&gear.v.length===7&&gear.q.every(q=>Number.isInteger(q)&&q>=-1&&q<=3)&&gear.v.every(v=>Number.isInteger(v)&&v>=0&&v<=9);
+      const ok=finiteTree(opts)&&opts.race===race&&opts.k===cls&&RACES[race].cls.includes(cls)&&gearOk&&typeof opts.held==='string'&&opts.held.length>0&&typeof opts.body==='string';
+      results.push({race,cls,ok,checks:{finite:finiteTree(opts),raceClass:opts.race===race&&opts.k===cls&&RACES[race].cls.includes(cls),gear:gearOk,weapon:typeof opts.held==='string'&&opts.held.length>0,armor:typeof opts.body==='string'},held:opts.held||null,armor:opts.body||null,head:opts.hat||null,shoulders:opts.pauld||null});
     }
     return {total:results.length,passed:results.filter(x=>x.ok).length,failed:results.filter(x=>!x.ok),results};
   }

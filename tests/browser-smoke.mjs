@@ -21,17 +21,14 @@ try {
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1
   });
-  await context.route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') {
-      await route.continue();
-    } else {
-      await route.abort('blockedbyclient');
-    }
-  });
-
   const page = await context.newPage();
   page.on('pageerror', error => failures.push(error.stack || error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') failures.push('console: ' + message.text());
+  });
+  page.on('requestfailed', request => {
+    failures.push('request failed: ' + request.url() + ' :: ' + request.failure()?.errorText);
+  });
 
   const response = await page.goto(baseURL, {
     waitUntil: 'domcontentloaded',
@@ -39,16 +36,28 @@ try {
   });
   assert.ok(response && response.ok(), 'Drakareth index.html did not return HTTP 200');
 
-  await page.locator('#title').waitFor({ state: 'visible', timeout: 120000 });
+  // Wait for the actual app boot outcome, not merely an element that may stay hidden.
+  await page.waitForFunction(() => {
+    const title = document.getElementById('title');
+    const loading = document.getElementById('loading');
+    return (title && !title.hidden) ||
+      (loading && /needs WebGL2|Something went wrong/i.test(loading.textContent || ''));
+  }, { timeout: 90000 }).catch(async () => {
+    const status = await page.locator('#loading').textContent().catch(() => '');
+    await fs.mkdir('artifacts', { recursive: true });
+    await page.screenshot({ path: 'artifacts/boot-timeout.png', fullPage: true }).catch(() => {});
+    throw new Error('World boot timed out. Loading status: ' + status +
+      '\\nBrowser errors:\\n' + failures.join('\\n'));
+  });
+  const loadingStatus = await page.locator('#loading').textContent().catch(() => '');
+  assert.doesNotMatch(loadingStatus, /needs WebGL2|Something went wrong/i,
+    'Game boot reported an error: ' + loadingStatus);
+  await page.locator('#title').waitFor({ state: 'visible', timeout: 5000 });
   await page.waitForFunction(() => {
     const canvas = document.getElementById('view');
     return canvas && canvas.width > 0 && canvas.height > 0 &&
-      document.getElementById('createView') &&
       document.getElementById('loading').hidden;
-  }, { timeout: 120000 }).catch(async () => {
-    const status = await page.locator('#loading').textContent().catch(() => '');
-    throw new Error('World boot did not complete. Loading status: ' + status);
-  });
+  }, { timeout: 10000 });
 
   const initial = await page.evaluate(() => {
     const canvas = document.getElementById('view');

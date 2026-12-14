@@ -1721,6 +1721,32 @@ function gearLeg(o,s,lw,part){const G=o.gear,lq=G.q[5],fq=G.q[6];
     else if(G.m==='leather'){box(0,-.62,.03,lw+.05,.24,.34,P.p);box(0,-.5,.02,lw+.1,.08,.38,C(fq>=2?FUR:FURD))}
     else{box(0,-.71,.06,lw+.02,.1,.38,P.p);box(0,-.68,.24,.08,.08,.06,P.t,P.te)}}}
 // ---- fitted equipment finishing pass: material-specific layers, seams and hardware ----
+function gearMageHat(o,P,q){
+  // Soft, tapering crown and rolled brim: a recognizable mage silhouette without a box stack.
+  blob(0,.515,0,.78,.085,.72,P.d,.9);
+  blob(0,.548,0,.71,.055,.66,P.p,.94);
+  blob(0,.64,-.012,.49,.19,.49,P.p,.9);
+  blob(0,.77,-.055,.37,.20,.37,P.p,.9);
+  blob(-.025,.90,-.11,.255,.19,.255,P.p,.88);
+  blob(-.075,1.015,-.17,.15,.15,.15,P.p,.84);
+  blob(-.12,1.085,-.215,.09,.09,.09,P.d,.8);
+  // Folded brim edge, leather band and restrained metalwork.
+  blob(0,.59,.03,.54,.035,.52,P.l,.88);
+  blob(0,.625,.245,.43,.045,.035,P.d,.72);
+  blob(0,.63,.27,.32,.022,.018,P.t,.8,P.te*.22);
+  for(const s of[-1,1]){
+    blob(s*.29,.63,.235,.035,.045,.025,P.l,.75);
+    blob(-.075+s*.09,.84,.12,.025,.10,.025,P.l,.72);
+  }
+  if(q>=2){
+    blob(-.075,.93,.135,.07,.10,.028,P.t,.86,P.te*.25);
+    blob(-.075,.93,.155,.035,.055,.016,P.l,.82);
+  }
+  if(q>=4){
+    blob(-.09,1.105,-.17,.055,.055,.05,P.t,.82,P.te*.35);
+    blob(-.09,1.105,-.195,.026,.026,.025,P.l,.8);
+  }
+}
 function gearFinishChest(o,tw){
   const G=o.gear;if(!G||G.q[3]<0)return;
   const q=G.q[3],m=G.m,P=gPal(m,q),front=.215;
@@ -1759,17 +1785,42 @@ function gearFinishChest(o,tw){
     blob(0,.37,front+.067,.075,.065,.022,P.t,.78,P.te*.35);
     for(const y of[.19,.57])for(const s of[-1,1])blob(s*tw*.39,y,front+.02,.025,.025,.018,P.l,.8);
   }else{
+    // Tailored robe front: inset placket, overlapping lapels, hem piping and a fitted waist.
     blob(0,.36,front,tw*.72,.56,.052,P.d,.34);
     blob(0,.36,front+.026,tw*.62,.51,.035,P.p,.48);
     for(const s of[-1,1]){
       blob(s*tw*.275,.36,front+.052,.025,.43,.018,P.t,.72,P.te*.3);
       for(let k=0;k<5;k++)blob(s*tw*.22,.17+k*.09,front+.055,.014,.025,.012,P.l,.7);
+      MS.push().t(s*tw*.23,.52,front+.07).rz(-s*.16);
+      blob(0,0,0,tw*.19,.27,.025,P.l,.58);
+      blob(0,-.012,.018,tw*.155,.235,.018,P.p,.64);
+      MS.pop();
+      // Short split tassets sit below the waist and move independently with each side.
+      MS.push().t(s*tw*.34,-.105,.045).rz(-s*.08);
+      blob(0,-.075,0,tw*.23,.22,.045,P.d,.5);
+      blob(0,-.072,.026,tw*.19,.18,.025,P.p,.58);
+      blob(0,-.17,.045,tw*.16,.025,.018,P.t,.68,P.te*.22);
+      MS.pop();
     }
     blob(0,.63,front+.055,tw*.46,.075,.045,P.d,.55);
     blob(0,.63,front+.08,tw*.34,.035,.025,P.t,.7,P.te*.3);
+    blob(0,.10,front+.045,tw*.78,.055,.04,P.d,.42);
+    blob(0,.085,front+.067,tw*.68,.024,.02,P.t,.62,P.te*.22);
     if(q>=2){
       blob(0,.48,front+.07,.072,.072,.026,P.t,.88,P.te*.45);
       blob(0,.48,front+.09,.034,.034,.014,P.l,.88);
+    }
+    if(o.k==='mage'){
+      // Small arcane clasp and vertical thread-work identify the caster set.
+      blob(0,.57,front+.105,.055,.075,.026,P.t,.84,P.te*.28);
+      blob(0,.57,front+.125,.026,.04,.014,P.l,.82);
+      for(const s of[-1,1])blob(s*tw*.115,.31,front+.045,.012,.19,.012,P.l,.65);
+    }else if(o.k==='warlock'){
+      blob(0,.50,front+.105,.065,.10,.025,P.t,.78,P.te*.22);
+      blob(0,.50,front+.125,.027,.065,.014,P.d,.76);
+    }else if(o.k==='cleric'){
+      blob(0,.52,front+.105,.06,.12,.025,P.t,.8,P.te*.3);
+      blob(0,.52,front+.125,.025,.07,.014,P.l,.8);
     }
   }
 }
@@ -1797,6 +1848,27 @@ function gearFinishShoulders(o,tw){
 function gearFinishHelm(o){
   const G=o.gear;if(!G||G.q[1]<0)return;
   const q=G.q[1],m=G.m,P=gPal(m,q);
+  if(m==='cloth'){
+    if(o.k==='mage'){
+      blob(0,.61,.298,.34,.025,.022,P.l,.78);
+      blob(0,.665,.292,.10,.075,.022,P.d,.78);
+      blob(0,.665,.31,.052,.045,.014,P.t,.84,P.te*.3);
+      for(const s of[-1,1])blob(s*.20,.61,.29,.025,.055,.018,P.t,.72,P.te*.2);
+    }else{
+      // Reinforced hood brow, cheek guards and a stitched cowl edge.
+      blob(0,.45,.292,.39,.075,.045,P.d,.72);
+      blob(0,.455,.315,.30,.032,.022,P.t,.7,P.te*.2);
+      for(const s of[-1,1]){
+        blob(s*.22,.20,.19,.10,.25,.12,P.p,.68);
+        blob(s*.19,.13,.245,.065,.10,.035,P.d,.7);
+      }
+      if(o.k==='warlock'&&q>=2){
+        blob(0,.35,.345,.06,.09,.025,P.t,.82,P.te*.25);
+        blob(0,.35,.365,.028,.05,.014,P.d,.8);
+      }
+    }
+    return;
+  }
   if(m==='plate'){
     blob(0,.49,-.015,.49,.22,.49,P.d,.64);
     blob(0,.51,-.018,.445,.19,.45,P.p,.72);
@@ -1922,7 +1994,7 @@ function gearHelm(o){const G=o.gear,q=G.q[1];if(q<0)return false;const P=gPal(G.
     if(v===1){if(o.hc)hairDraw(o);box(0,.5,0,.56,.12,.56,P.p);box(0,.44,.25,.58,.05,.12,P.t,P.te);if(q>=2){MS.push().t(.24,.58,-.1).rz(-.5);box(0,.14,0,.03,.3,.09,C('#e8e4d8'));MS.pop()}return false}
     box(0,.54,0,.56,.08,.56,P.p);box(0,.28,-.27,.56,.56,.06,P.p);for(const s of[-1,1])box(s*.27,.28,0,.06,.56,.56,P.p);box(0,.52,.27,.58,.06,.04,P.t,P.te);if(v===2)box(0,.1,.262,.5,.16,.02,P.d);return true}
   // cloth
-  if(o.k==='mage'||(v===0&&o.k!=='warlock'&&o.k!=='necro')){box(0,.53,0,.66,.06,.66,P.p);MS.push().t(0,.56,0).rx(-.12);box(0,.13,0,.44,.22,.44,P.p);box(0,.32,-.03,.3,.2,.3,P.p);box(0,.48,-.08,.16,.16,.16,P.p);box(0,.13,0,.46,.05,.46,P.t,P.te);if(q>=3)box(0,.2,.23,.1,.1,.02,P.t,1);MS.pop();return false}
+  if(o.k==='mage'||(v===0&&o.k!=='warlock'&&o.k!=='necro')){gearMageHat(o,P,q);return false}
   if(v===1){if(o.hc)hairDraw(o);box(0,.44,0,.54,.05,.54,P.t,P.te);box(0,.44,.27,.1,.1,.02,P.t,q>=3?1:.3);return false}
   box(0,.54,0,.56,.08,.56,P.p);box(0,.28,-.27,.56,.56,.06,P.p);for(const s of[-1,1])box(s*.27,.28,0,.06,.56,.56,P.p);box(0,.5,.27,.58,.05,.03,P.t,P.te);
   if(o.k==='warlock')for(const s of[-1,1]){MS.push().t(s*.22,.55,-.05).rz(-s*.6).rx(-.3);box(0,.12,0,.07,.24,.07,C('#2a1a22'));box(0,.27,-.03,.05,.12,.05,C('#2a1a22'));MS.pop()}

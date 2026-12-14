@@ -859,7 +859,7 @@ const DUNGEONS={
 
 // ================= WebGL2 renderer =================
 const view=$('view'),ov=$('ov'),octx=ov.getContext('2d');
-const gl=view.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+const gl=view.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
 let VW=1,VH=1,DPR=1,RS=1;var GFXV=1,GFXPM=1500,GFXG=1,BOOSTL=0,FPSCAP=0,RSMAX=1,FPSNOW=0,SCRHZ=60;
 function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
 function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
@@ -1174,7 +1174,7 @@ function setEnvU(p){const u=p.u;gl.uniform3fv(u.uFog,ENV.fog);gl.uniform2fv(u.uF
 // ---------- camera + frame ----------
 const VP=new Float32Array(16),PROJ=new Float32Array(16),VIEW=new Float32Array(16),INVVP=new Float32Array(16),VMP=new Float32Array(16);
 const CAM={eye:[0,0,0],tgt:[0,0,1],fwd:[0,0,1],fov:1.15};
-function resize(){const r=view.getBoundingClientRect();DPR=Math.min(window.devicePixelRatio||1,2);const q=Math.min(DPR,1.35)*RS;
+function resize(){const r=view.getBoundingClientRect();DPR=Math.min(window.devicePixelRatio||1,2);const q=Math.min(DPR,1.5)*RS;
   VW=Math.max(1,Math.round(r.width*q));VH=Math.max(1,Math.round(r.height*q));view.width=VW;view.height=VH;ov.width=Math.round(r.width*DPR);ov.height=Math.round(r.height*DPR)}
 addEventListener('resize',resize);
 function setCamera(eye,tgt){if(SHAKE>.002&&started){const s=SHAKE*.6;eye=[eye[0]+(Math.random()-.5)*s,eye[1]+(Math.random()-.5)*s,eye[2]+(Math.random()-.5)*s];tgt=[tgt[0]+(Math.random()-.5)*s*.4,tgt[1]+(Math.random()-.5)*s*.4,tgt[2]]}CAM.eye=eye;CAM.tgt=tgt;const f=[tgt[0]-eye[0],tgt[1]-eye[1],tgt[2]-eye[2]],l=Math.hypot(...f);CAM.fwd=f.map(v=>v/l);

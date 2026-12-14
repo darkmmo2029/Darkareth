@@ -1,0 +1,62 @@
+name: Drakareth branch browser smoke test
+
+concurrency:
+  group: drakareth-browser-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - aaa-realism-safe-pass
+    paths:
+      - 'index.html'
+      - 'tests/browser-smoke.mjs'
+      - '.github/workflows/drakareth-browser-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium-webgl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright
+        run: npm install --no-save --package-lock=false playwright pngjs
+
+      - name: Install headless Chromium
+        run: npx playwright install chromium
+
+      - name: Serve the branch locally
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/drakareth-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/drakareth-http.log
+          exit 1
+
+      - name: Run browser and WebGL2 checks
+        timeout-minutes: 5
+        run: node tests/browser-smoke.mjs
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drakareth-browser-smoke
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7

@@ -899,15 +899,17 @@ float nl=dot(n,uSun);
  o=vec4(mix(col,uFog,fogF(vD)),uAlpha);}`);
   PB=prog(`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 m0;layout(location=3)in vec4 m1;layout(location=4)in vec4 m2;layout(location=5)in vec4 m3;layout(location=6)in vec4 aC;layout(location=7)in float aE;
-uniform mat4 uVP;uniform vec3 uCam;uniform float uRound;out vec4 vC;out float vD;out vec3 vW;out float vE;
-void main(){mat4 m=mat4(m0,m1,m2,m3);vec3 lp=aP;
- if(uRound>.5){vec3 sc=vec3(length(m0.xyz),length(m1.xyz),length(m2.xyz))+1e-5;float mn=min(sc.x,min(sc.y,sc.z)),mx=max(sc.x,max(sc.y,sc.z));
+uniform mat4 uVP;uniform vec3 uCam;uniform float uRound,uSm;out vec4 vC;out float vD;out vec3 vW;out float vE;out vec3 vNs;
+void main(){mat4 m=mat4(m0,m1,m2,m3);vec3 lp=aP;vNs=vec3(0.,1.,0.);
+ if(uSm>.5){vec3 sc=vec3(length(m0.xyz),length(m1.xyz),length(m2.xyz))+1e-5;float mn=min(sc.x,min(sc.y,sc.z));
+  float R=clamp(aC.a-1.,.02,1.)*.5*mn;vec3 b=vec3(R)/sc,nn=aP*aN;lp=aP*(.5-b)+b*nn;vNs=mat3(m0.xyz/sc.x,m1.xyz/sc.y,m2.xyz/sc.z)*nn;}
+ else if(uRound>.5){vec3 sc=vec3(length(m0.xyz),length(m1.xyz),length(m2.xyz))+1e-5;float mn=min(sc.x,min(sc.y,sc.z)),mx=max(sc.x,max(sc.y,sc.z));
   float f=aC.a>1.005?.293*smoothstep(.15,.85,aC.a-1.):mix(.05,.16,smoothstep(.04,.32,mn))*mix(1.,.6,smoothstep(3.,8.,mx/mn));
   vec3 b=vec3(max(f,.04)*mn)/sc;lp=sign(aP)*(.5-b)+aN*b;}
  vec4 w=m*vec4(lp,1.);vW=w.xyz;vE=aE;vC=vec4(aC.rgb,min(aC.a,1.));vD=distance(w.xyz,uCam);gl_Position=uVP*w;}`,
 `#version 300 es
-precision highp float;precision highp sampler2DShadow;${FOGF}${LITF}uniform vec3 uCam;uniform float uRound;in vec4 vC;in float vD;in vec3 vW;in float vE;out vec4 o;
-void main(){vec3 n=normalize(cross(dFdx(vW),dFdy(vW))),v=normalize(uCam-vW);float nl=dot(n,uSun),sd=shadowAt(vW,n,nl);
+precision highp float;precision highp sampler2DShadow;${FOGF}${LITF}uniform vec3 uCam;uniform float uRound,uSm;in vec4 vC;in float vD;in vec3 vW;in float vE;in vec3 vNs;out vec4 o;
+void main(){vec3 n=uSm>.5?normalize(vNs):normalize(cross(dFdx(vW),dFdy(vW))),v=normalize(uCam-vW);float nl=dot(n,uSun),sd=shadowAt(vW,n,nl);
  float sp=pow(max(dot(reflect(-uSun,n),v),0.),10.)*.14*uRound*sd,rim=pow(1.-max(dot(n,v),0.),3.)*.1*uRound;
  vec3 lit=vC.rgb*(hemiAt(n)+uSunL*max(nl,0.)*sd)+sp*uSunL+rim*uAmb;vec3 col=mix(lit,vC.rgb*uEmis,vE);
  o=vec4(mix(col,uFog,fogF(vD)),vC.a);}`);
@@ -983,6 +985,29 @@ void main(){vec4 w=uInv*vec4(vP,1.,1.);vec3 d=normalize(w.xyz/w.w-uCam);
     const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),gl.STATIC_DRAW);rndN=I.length;
     gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);for(let k=0;k<4;k++){gl.enableVertexAttribArray(2+k);gl.vertexAttribPointer(2+k,4,gl.FLOAT,false,84,k*16);gl.vertexAttribDivisor(2+k,1)}
     gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,4,gl.FLOAT,false,84,64);gl.vertexAttribDivisor(6,1);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,1,gl.FLOAT,false,84,80);gl.vertexAttribDivisor(7,1);gl.bindVertexArray(null)}
+  {const mkSm=K=>{const pv=[],key=new Map(),quads=[];
+    const gv=c=>{const l=Math.hypot(...c),n=c.map(x=>x/l),k=n.map(x=>Math.round(x*1e4)).join(',');if(!key.has(k)){key.set(k,pv.length);pv.push(n)}return key.get(k)};
+    for(let a=0;a<3;a++){const b=(a+1)%3,cc=(a+2)%3,ix=[];for(let i=0;i<=K;i++){ix[i]=[];for(let j=0;j<=K;j++){const c=[0,0,0];c[a]=1;c[b]=i/K;c[cc]=j/K;ix[i][j]=gv(c)}}
+      for(let i=0;i<K;i++)for(let j=0;j<K;j++)quads.push([ix[i][j],ix[i+1][j],ix[i+1][j+1],ix[i][j+1]])}
+    const NP=pv.length,V=[],I=[];
+    for(let o=0;o<8;o++){const sg=[o&1?-1:1,o&2?-1:1,o&4?-1:1];for(const n of pv)V.push(...sg,...n)}
+    const ps=k=>[0,1,2].map(i=>V[k*6+i]*(.35+.15*V[k*6+3+i]));
+    const tri=(a,b,c)=>{const A=ps(a),B=ps(b),C=ps(c),u=B.map((x,i)=>x-A[i]),w=C.map((x,i)=>x-A[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
+      if(n[0]*(A[0]+B[0]+C[0])+n[1]*(A[1]+B[1]+C[1])+n[2]*(A[2]+B[2]+C[2])<0)I.push(a,c,b);else I.push(a,b,c)};
+    const quad=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)};
+    for(let o=0;o<8;o++)for(const q of quads)quad(o*NP+q[0],o*NP+q[1],o*NP+q[2],o*NP+q[3]);
+    for(let i=0;i<3;i++){const j=(i+1)%3,k=(i+2)%3;
+      const arc=[];pv.forEach((n,idx)=>{if(Math.abs(n[i])<1e-6)arc.push(idx)});arc.sort((a,b)=>Math.atan2(pv[a][k],pv[a][j])-Math.atan2(pv[b][k],pv[b][j]));
+      for(let o=0;o<8;o++){if(o&(1<<i))continue;const o2=o|(1<<i);for(let m=0;m<arc.length-1;m++)quad(o*NP+arc[m],o*NP+arc[m+1],o2*NP+arc[m+1],o2*NP+arc[m])}
+      for(const g of[-1,1]){const tip=pv.findIndex(n=>n[i]>.999999),oc=(a,b)=>{const sg=[0,0,0];sg[i]=g;sg[j]=a;sg[k]=b;return(sg[0]<0?1:0)|(sg[1]<0?2:0)|(sg[2]<0?4:0)};
+        quad(oc(-1,-1)*NP+tip,oc(1,-1)*NP+tip,oc(1,1)*NP+tip,oc(-1,1)*NP+tip)}}
+    const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
+    const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);for(let k=0;k<4;k++){gl.enableVertexAttribArray(2+k);gl.vertexAttribPointer(2+k,4,gl.FLOAT,false,84,k*16);gl.vertexAttribDivisor(2+k,1)}
+    gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,4,gl.FLOAT,false,84,64);gl.vertexAttribDivisor(6,1);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,1,gl.FLOAT,false,84,80);gl.vertexAttribDivisor(7,1);gl.bindVertexArray(null);
+    return{vao,n:I.length}};
+    smMesh={hi:mkSm(3),lo:mkSm(2)};smPick()}
   {const FD='#version 300 es\nprecision highp float;void main(){}';PCS=prog(PC.vs,FD);PBS=prog(PB.vs,FD)}initShadow();initPost();initVfx();
   skyVAO=gl.createVertexArray();gl.bindVertexArray(skyVAO);const sb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,sb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,8,0);gl.bindVertexArray(null);
   for(let cz=0;cz<NCZ;cz++)for(let cx=0;cx<NCX;cx++)chunks.push({cx,cz,vao:null,wvao:null,n:0,wn:0,bufs:[],dirty:true})}
@@ -996,15 +1021,17 @@ function markDirty(x,z){const cx=Math.floor(x/CH),cz=Math.floor(z/CH);for(const[
 
 // ---------- instances ----------
 function mkInst(){return{a:new Float32Array(21*4096),n:0}}
-const IO=mkInst(),IA=mkInst(),IV=mkInst(),IF=mkInst();
+const IO=mkInst(),IA=mkInst(),IV=mkInst(),IF=mkInst(),IS=mkInst();
 function pushI(B,m,c,e,al){if((B.n+1)*21>B.a.length){const na=new Float32Array(B.a.length*2);na.set(B.a);B.a=na}const o=B.n*21;B.a.set(m,o);B.a[o+16]=c[0];B.a[o+17]=c[1];B.a[o+18]=c[2];B.a[o+19]=al;B.a[o+20]=e;B.n++}
 let CUR=IO;
-function box(x,y,z,w,h,d,c,e,al){MS.push().t(x,y,z).s(w,h,d);if(al!==undefined&&al<1)pushI(IA,MS.m,c,e||0,al);else pushI(CUR,MS.m,c,e||0,al>1?al:1);MS.pop()}
+function box(x,y,z,w,h,d,c,e,al){MS.push().t(x,y,z).s(w,h,d);if(al!==undefined&&al<1)pushI(IA,MS.m,c,e||0,al);
+  else{const rk=al>1?al-1:RK;if(rk>.02&&CUR===IO&&smVAO&&SMOOTH)pushI(IS,MS.m,c,e||0,1+rk);else pushI(CUR,MS.m,c,e||0,al>1?al:1)}MS.pop()}
 // a smooth blob: roundness 0 (box) to 1 (ball)
 const blob=(x,y,z,w,h,d,c,r,e)=>box(x,y,z,w,h,d,c,e||0,1+clamp(r,0,.99));
-function drawInst(B,vp,cam,flat,noSh){if(!B.n)return;gl.useProgram(PB.p);gl.uniformMatrix4fv(PB.u.uVP,false,vp);gl.uniform3fv(PB.u.uCam,cam);setEnvU(PB);if(noSh)gl.uniform1f(PB.u.uShOn,0);const r=!flat&&rndVAO&&SMOOTH;gl.uniform1f(PB.u.uRound,r?1:0);
-  gl.bindVertexArray(r?rndVAO:cubeVAO);gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,B.a.subarray(0,B.n*21),gl.STREAM_DRAW);gl.drawElementsInstanced(gl.TRIANGLES,r?rndN:36,gl.UNSIGNED_SHORT,0,B.n);gl.bindVertexArray(null)}
-let SMOOTH=true;
+function drawInst(B,vp,cam,flat,noSh,sm){if(!B.n)return;gl.useProgram(PB.p);gl.uniformMatrix4fv(PB.u.uVP,false,vp);gl.uniform3fv(PB.u.uCam,cam);setEnvU(PB);if(noSh)gl.uniform1f(PB.u.uShOn,0);const r=!flat&&rndVAO&&SMOOTH,S=sm&&smVAO&&SMOOTH;gl.uniform1f(PB.u.uRound,(r||S)?1:0);gl.uniform1f(PB.u.uSm,S?1:0);
+  gl.bindVertexArray(S?smVAO:r?rndVAO:cubeVAO);gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,B.a.subarray(0,B.n*21),gl.STREAM_DRAW);gl.drawElementsInstanced(gl.TRIANGLES,S?smN:r?rndN:36,gl.UNSIGNED_SHORT,0,B.n);gl.bindVertexArray(null)}
+let SMOOTH=true,smMesh=null,smVAO=null,smN=0,RK=0,SMQ=1;
+function smPick(){if(!smMesh)return;const m=SMQ?smMesh.hi:smMesh.lo;smVAO=m.vao;smN=m.n}
 // ---------- effects: camera-facing glowing sprites, beams and ground runes (additive, they bloom) ----------
 const VXS=13,VX={a:new Float32Array(VXS*6000),n:0,b:new Float32Array(VXS*3000),m:0};let PV=null,vfxVAO=null,vfxBuf=null;
 // kinds: 0 glow, 1 hot core, 2 ring, 3 star, 4 smoke (alpha), 5 ground rune circle, 6 bubble, 7 vertical beam, 8 ground glow disc
@@ -1043,8 +1070,8 @@ function drawVfx(){if(!PV||!(VX.n||VX.m))return;gl.useProgram(PV.p);gl.uniformMa
   if(VX.n){gl.blendFunc(gl.ONE,gl.ONE);gl.bufferData(gl.ARRAY_BUFFER,VX.a.subarray(0,VX.n*VXS),gl.STREAM_DRAW);gl.drawArraysInstanced(gl.TRIANGLES,0,6,VX.n)}
   gl.bindVertexArray(null);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
 
-function drawInstD(B,flat){if(!B.n)return;gl.useProgram(PBS.p);gl.uniformMatrix4fv(PBS.u.uVP,false,LVP);const r=!flat&&rndVAO&&SMOOTH;gl.uniform1f(PBS.u.uRound,r?1:0);
-  gl.bindVertexArray(r?rndVAO:cubeVAO);gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,B.a.subarray(0,B.n*21),gl.STREAM_DRAW);gl.drawElementsInstanced(gl.TRIANGLES,r?rndN:36,gl.UNSIGNED_SHORT,0,B.n);gl.bindVertexArray(null)}
+function drawInstD(B,flat,sm){if(!B.n)return;gl.useProgram(PBS.p);gl.uniformMatrix4fv(PBS.u.uVP,false,LVP);const r=!flat&&rndVAO&&SMOOTH,S=sm&&smVAO&&SMOOTH;gl.uniform1f(PBS.u.uRound,(r||S)?1:0);gl.uniform1f(PBS.u.uSm,S?1:0);
+  gl.bindVertexArray(S?smVAO:r?rndVAO:cubeVAO);gl.bindBuffer(gl.ARRAY_BUFFER,instBuf);gl.bufferData(gl.ARRAY_BUFFER,B.a.subarray(0,B.n*21),gl.STREAM_DRAW);gl.drawElementsInstanced(gl.TRIANGLES,S?smN:r?rndN:36,gl.UNSIGNED_SHORT,0,B.n);gl.bindVertexArray(null)}
 
 // ---------- sun shadows: one 1024x1024 depth map that follows the player ----------
 const SHS=1024,SH_R=30,LVP=new Float32Array(16),LVw=new Float32Array(16),LPr=new Float32Array(16);let shTex=null,shFB=null,shOK=false,SHON=0;
@@ -1063,7 +1090,7 @@ function shadowPass(){SHON=0;gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEX
   gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);
   gl.useProgram(PCS.p);gl.uniformMatrix4fv(PCS.u.uVP,false,LVP);const rr=SH_R*1.7+10;
   for(const ch of chunks){if(!ch.vao)continue;const mx=ch.cx*CH+CH/2-c[0],mz=ch.cz*CH+CH/2-c[2];if(Math.abs(mx)>rr||Math.abs(mz)>rr)continue;gl.bindVertexArray(ch.vao);gl.drawElements(gl.TRIANGLES,ch.n,gl.UNSIGNED_INT,0)}
-  drawInstD(IO,false);drawInstD(IF,true);
+  drawInstD(IO,false);drawInstD(IS,false,true);drawInstD(IF,true);
   gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindVertexArray(null);gl.bindFramebuffer(gl.FRAMEBUFFER,null);SHON=1}
 
 // ---------- post: HDR scene -> bloom -> ACES filmic tone mapping ----------
@@ -1162,7 +1189,7 @@ function renderFrame(fp){
   const far=ENV.fogR[1]+14,vis=[];
   for(const c of chunks){const mx=c.cx*CH+8-CAM.eye[0],mz=c.cz*CH+8-CAM.eye[2],d=Math.hypot(mx,mz);if(d>far)continue;if(d>24&&(mx*CAM.fwd[0]+mz*CAM.fwd[2])/d<-.45)continue;vis.push(c);if(c.vao){gl.bindVertexArray(c.vao);gl.drawElements(gl.TRIANGLES,c.n,gl.UNSIGNED_INT,0)}}
   // boxes
-  drawInst(IO,VP,CAM.eye);drawInst(IF,VP,CAM.eye,true);
+  drawInst(IO,VP,CAM.eye);drawInst(IS,VP,CAM.eye,false,false,true);drawInst(IF,VP,CAM.eye,true);
   // transparent
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
   gl.useProgram(PC.p);gl.uniform1f(PC.u.uAlpha,.72);for(const c of vis)if(c.wvao){gl.bindVertexArray(c.wvao);gl.drawElements(gl.TRIANGLES,c.wn,gl.UNSIGNED_INT,0)}
@@ -1477,14 +1504,15 @@ function drawDrakeMount(mv,ph,t,mk){const M=MOUNTS[mk],B=C(M?M.body:'#9a2218'),D
   const fl=.25+Math.sin(t*2.2)*.12+(mv>.3?Math.sin(ph*1.5)*.25:0);
   for(const sd of[-1,1]){MS.push().t(sd*.38,1.42,.15).rz(sd*(.35+fl));box(sd*.55,0,0,1.1,.06,.12,D);for(let k=0;k<3;k++){MS.push().t(sd*(.25+k*.4),0,-.05).ry(sd*.1);box(0,0,-.35,.06,.05,.7,D);box(0,-.01,-.35,.38,.03,.7,C(M?M.wing:'#c0402a'));MS.pop()}MS.pop()}
   MS.push().t(0,1.1,-.9).rx(.35+Math.sin(t*2.5)*.08);box(0,0,-.4,.3,.3,.8,B);MS.push().t(0,0,-.75).rx(.25).ry(Math.sin(t*2)*.3);box(0,0,-.35,.2,.2,.7,B);box(0,.14,-.4,.06,.12,.2,D);box(0,0,-.75,.3,.06,.2,D);MS.pop();MS.pop()}
-function drawHero(h){MS.reset().t(h.x,smoothY(h.x,h.z,h.y),h.z).ry(Math.PI/2-h.a);FLASH=h.flash||0;
+function drawHero(h){const _rk=RK;RK=.6;try{return drawHero0(h)}finally{RK=_rk}}
+function drawHero0(h){MS.reset().t(h.x,smoothY(h.x,h.z,h.y),h.z).ry(Math.PI/2-h.a);FLASH=h.flash||0;
   if(h.dead){MS.t(0,.2,0).rx(-Math.PI/2*Math.min(1,h.dead))}
   if(h.bear){drawBear(h);FLASH=0;return}if(h.cat){drawCat(h);FLASH=0;return}
   if(h.spin)MS.ry(h.spin*Math.PI*4);
   const R=RACES[h.race||(h.f?'orc':'human')]||RACES.human;
   if(h.ride){const fy=h.ride===2&&h.fly,mk=h.ride===2&&!MOUNTS[h.mk]?'drake':h.mk,k=mountScale(R,mk,h.f||0);MS.s(k,k,k);const sy=drawMountModel(mk,fy?1:h.move,fy?h.t*5:h.walk,h.t,{f:h.f||0,fly:fy});MS.s(1/k,1/k,1/k);MS.t(0,sy*k,-.1*k)}
-  MS.s(R.sw,R.sh,R.sw);
-  humanoid(heroOpts(h));
+  MS.s(R.sw,R.sh,R.sw);RK=.6;
+  humanoid(heroOpts(h));RK=0;
   if(h.wall||h.stone){MS.reset().t(h.x,h.y+1,h.z);box(0,0,0,1.3,2.1,1.3,col(h.stone?'#a8a8a0':FAC[h.f||0].trim),.6,.18)}
   if(h.meld){MS.reset().t(h.x,h.y+1,h.z);box(0,0,0,1.1,2,1.1,col('#4a3a8a'),.5,.25)}
   if(h.iceb){MS.reset().t(h.x,h.y+1.15,h.z);box(0,0,0,1.6,2.5,1.6,col('#a8ecff'),.55,.38);box(0,1.27,0,1.2,.06,1.2,col('#e8fbff'),.8,.5)}
@@ -1514,7 +1542,8 @@ const NPCLOOK={
   stable1:{race:'orc',skin:'#6f9a4a',hc:'#1e1a16',hr:3,body:'#5a3a22',legs:'#3a2a1c',pauld:'#4a4a52',tabard:'#a3241c',held:'spear'},
   prov1:{race:'orc',skin:'#7aa052',hc:'#3a2a1a',hr:2,body:'#6a4a2a',legs:'#3a2a1c',belt:'#8a6a3a',tabard:'#d8c8a8',bag:1,g:1},
   scout1:{race:'orc',skin:'#7aa052',hc:'#1e1a16',body:'#5a3a22',legs:'#3a2a1c',tabard:'#a3241c',emb:'#e8dcc0',pauld:'#2a2220',held:'spear'}};
-function drawNPC(n,t){MS.reset().t(n.x,smoothY(n.x,n.z,n.y),n.z).ry(Math.PI/2-n.a);const L=NPCLOOK[(n.look||n.k)+n.f];const R=RACES[L.race||(n.f?'orc':'human')];MS.s(R.sw,R.sh,R.sw);humanoid({...L,race:L.race||(n.f?'orc':'human'),t,look:Math.sin(t*.4+n.x)*.4,idleArm:1})}
+function drawNPC(n,t){const _rk=RK;RK=.6;try{return drawNPC0(n,t)}finally{RK=_rk}}
+function drawNPC0(n,t){MS.reset().t(n.x,smoothY(n.x,n.z,n.y),n.z).ry(Math.PI/2-n.a);const L=NPCLOOK[(n.look||n.k)+n.f];const R=RACES[L.race||(n.f?'orc':'human')];MS.s(R.sw,R.sh,R.sw);humanoid({...L,race:L.race||(n.f?'orc':'human'),t,look:Math.sin(t*.4+n.x)*.4,idleArm:1})}
 const MANLOOK={
   bandc:{race:'human',skin:'#d8a882',hc:'#3a2a1a',body:'#6a4a2a',legs:'#4a3a2a',mask:'#8a2a20',hat:'hood',hatc:'#5a2a20',held:'sword',wq:0},
   bandw:{race:'orc',skin:'#7a9a4a',hc:'#1e1a16',hr:3,body:'#8a5e3a',legs:'#4a3020',pauld:'#5a3a22',held:'axe',wq:0},
@@ -1526,7 +1555,8 @@ const MANLOOK={
 // ---------- mobs ----------
 const PAL={wolf:['#7b7d89','#5b5d68','#c4c6cc','#ffd23a'],jackal:['#b08a5a','#8a6a40','#e0c890','#ffd23a'],magma:['#3a2a24','#2a1a14','#ff6a1a','#ffcf3a']};
 function legPair(x,y,z,len,w,c,ph,mv,k){MS.push().t(x,y,z).rx(Math.sin(ph+k*Math.PI)*.7*mv);box(0,-len/2,0,w,len,w,c);MS.pop()}
-function drawMob(m,t){
+function drawMob(m,t){const _rk=RK;RK=.6;try{return drawMob0(m,t)}finally{RK=_rk}}
+function drawMob0(m,t){
   const T=MOBS[m.t],M=T.m,a=m.atkT>0?m.atkT/m.atkDur:0,ap=a>0?Math.sin((1-a)*Math.PI):0,mv=m.moving,ph=m.walk,fz=m.frozen>0;
   MS.reset().t(m.x,m.t==='wyrm'?m.y:smoothY(m.x,m.z,m.y),m.z).ry(Math.PI/2-m.a);FLASH=Math.max(m.flash*5,fz?.35:0);
   if(m.dead)deathPose(m,T);
@@ -2817,7 +2847,8 @@ function updMinions(dt){if(!MINIONS.length)return;
   for(const m of MINIONS)if(m.t<=0||m.inst!==INST)puff(m.x,m.y+.8,m.z,'#c8c0a8',14,1.2,.6);
   MINIONS=MINIONS.filter(m=>m.t>0&&m.inst===INST)}
 const SKEL={race:'undead',skin:'#e8e2cc',hc:'#e8e2cc',hr:4,body:'#d8d2bc',legs:'#c8c2ac',boots:'#a8a28c',held:'sword',wq:0,eyes:'#7affb0',eyesE:1,bare:1};
-function drawMinions(t){for(const m of MINIONS){const up=m.rise,y=smoothY(m.x,m.z,m.y)-up*1.6;const fade=m.t<2?m.t/2:1;
+function drawMinions(t){const _rk=RK;RK=.6;try{return drawMinions0(t)}finally{RK=_rk}}
+function drawMinions0(t){for(const m of MINIONS){const up=m.rise,y=smoothY(m.x,m.z,m.y)-up*1.6;const fade=m.t<2?m.t/2:1;
   if(m.pet==='fairy'){const hc=P&&P.spec==='fire'?'#ff9a4a':P&&P.spec==='frost'?'#aee4ff':'#e0b8ff',fl=Math.sin(t*28+m.seed)*.7,fy=y+1.6+Math.sin(t*2.6+m.seed*5)*.18;MS.reset().t(m.x,fy,m.z).ry(Math.PI/2-m.a);
     blob(0,0,0,.16,.22,.16,C(hc),.95,.3);blob(0,.17,0,.12,.12,.12,C('#ffe8d8'),.95,.15);for(const s2 of[-1,1])for(const up of[1,-1]){MS.push().t(s2*.06,.03*up,0).rz(s2*(.5+fl*up*.4)).ry(s2*.3);box(s2*.17,0,0,.32,.015,up>0?.2:.14,C(hc),.25,.55);MS.pop()}
     vfx(m.x,fy,m.z,.4,col(hc),.12,0);if(Math.random()<.4)parts.push({x:m.x,y:fy,z:m.z,vx:(Math.random()-.5)*.4,vy:-.3,vz:(Math.random()-.5)*.4,life:.8,max:.8,c:col(hc),s:.05,e:1,g:0});continue}
@@ -4317,10 +4348,10 @@ function portraitFB(){if(PFB)return PFB;const tex=gl.createTexture();gl.bindText
   const rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,PFS,PFS);const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   portTmp=document.createElement('canvas');portTmp.width=portTmp.height=PFS;return PFB={f,buf:new Uint8Array(PFS*PFS*4)}}
-function snapPortrait(cv,draw,head,face,dist){const F=portraitFB();IO.n=0;IA.n=0;IV.n=0;CUR=IO;draw();
+function snapPortrait(cv,draw,head,face,dist){const F=portraitFB();IO.n=0;IS.n=0;IA.n=0;IV.n=0;CUR=IO;draw();
   const a=face+.24,eye=[head[0]+Math.cos(a)*dist,head[1]+dist*.08,head[2]+Math.sin(a)*dist];M4.persp(PPR,.62,1,.03,40);M4.look(PVW,eye,head,[0,1,0]);M4.mul(PVP,PPR,PVW);
   gl.bindFramebuffer(gl.FRAMEBUFFER,F.f);gl.viewport(0,0,PFS,PFS);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
-  drawInst(IO,PVP,eye,false,true);gl.readPixels(0,0,PFS,PFS,gl.RGBA,gl.UNSIGNED_BYTE,F.buf);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  drawInst(IO,PVP,eye,false,true);drawInst(IS,PVP,eye,false,true,true);gl.readPixels(0,0,PFS,PFS,gl.RGBA,gl.UNSIGNED_BYTE,F.buf);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   const tg=portTmp.getContext('2d'),im=tg.createImageData(PFS,PFS);for(let y=0;y<PFS;y++)im.data.set(F.buf.subarray((PFS-1-y)*PFS*4,(PFS-y)*PFS*4),y*PFS*4);tg.putImageData(im,0,0);
   const g=cv.getContext('2d');g.clearRect(0,0,PFS,PFS);g.drawImage(portTmp,0,0)}
 function portraitPass(t){if(!started||!P||typeof gl==='undefined'||!gl)return;const now=performance.now();if(now<portT)return;portT=now+220;
@@ -5494,7 +5525,7 @@ function camUpdate(dt,t){camNear=false;
 // ================= scene + overlay =================
 const heroState=()=>({bowD:P.bowT>0?clamp(1-P.bowT/(P.bowT0||.3),0,1):castBar&&castBar.spell&&P.cls==='ranger'?1:0,x:P.x,y:P.y,z:P.z,a:P.a,f:P.f,race:P.race,k:P.cls,g:P.g,sk:skinHex(P),hr:P.hr,bd:P.bd|0,hc:hairHex(P),wq:P.eq.weapon?P.eq.weapon.q:0,wt:P.eq.weapon?P.eq.weapon.wt:'',wd:wdOf(P.eq.weapon),aq:P.eq.chest?P.eq.chest.q:0,gv:gearSig(P.eq),gs:gearVar(P.eq),spec:P.spec,t:performance.now()/1000,walk:walkPh,move:moveAmt,atk:castBar&&castBar.fx?1-((performance.now()/1000*1.6)%1):atkT,gt:castBar&&castBar.fx||'',eat:P.eatT>0,cast:castT>0?castT/.4:0,spin:spinT>0?1-spinT/.7:0,wall:wallT>0,stone:P.buffs.stone>0,iceb:P.buffs.iceblock>0,meld:P.buffs.meld>0,ride:P.riding?(isFlyer(rideKind())?2:1):0,fly:P.flying?1:0,mk:P.riding?rideKind():'',bear:P.bear,cat:P.cat,dead:dead?Math.min(1,deadT*2):0,flash:hurtT>.3?.35:0,flag:P.flag});
 let preview=null;
-function collect(t){IO.n=0;IA.n=0;IV.n=0;IF.n=0;VX.n=0;VX.m=0;CUR=IO;
+function collect(t){IS.n=0;RK=0;IO.n=0;IA.n=0;IV.n=0;IF.n=0;VX.n=0;VX.m=0;CUR=IO;
   const ex=CAM.eye[0],ez=CAM.eye[2],far=ENV.fogR[1]+6;
   drawTotems();for(const m of mobs){if(m.dead&&m.deadT<=0&&!(m.body>0)&&!(m.corpse>0&&!m.skinned))continue;if(Math.hypot(m.x-ex,m.z-ez)>far+(m.t==='wyrm'?30:0))continue;drawMob(m,t)}
   for(const n of allNpcs())if(Math.hypot(n.x-ex,n.z-ez)<far)drawNPC(n,t);

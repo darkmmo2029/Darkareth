@@ -4399,11 +4399,11 @@ function openMenu(){const others=[...peers.values()];
   <h3>Settings</h3><div class="setrow"><button class="tog ${SET.invMove?'on':''}" data-act="ctl:invMove">Invert move up/down</button><button class="tog ${SET.invLookY?'on':''}" data-act="ctl:invLookY">Invert look up/down</button><button class="tog ${SET.invLookX?'on':''}" data-act="ctl:invLookX">Invert look left/right</button></div>
   <div class="setrow"><span>Sound:</span><button class="tog ${SET.mute?'':'on'}" data-act="snd:mute">${SET.mute?'Muted':'On'}</button>${[['m','Master'],['mus','Music'],['sfx','Effects'],['amb','Nature']].map(([k,n])=>`<span class="vol"><small>${n}</small>${[0,.25,.5,.75,1].map(v=>`<button class="tog ${Math.abs((auVol()[k]??0)-v)<.13?'on':''}" data-act="snd:${k}_${v}">${v*100}%</button>`).join('')}</span>`).join('')}</div>
   <div class="setrow"><span>Lighting:</span>${LPOPT.map(([k,n])=>`<button class="tog ${(SET.lp||'auto')===k?'on':''}" data-act="lp:${k}">${n}</button>`).join('')}<button class="tog ${SET.shadows!==false?'on':''}" data-act="lp:sh">Shadows: ${SET.shadows!==false?'On':'Off'}</button><button class="tog ${SET.bloom!==false?'on':''}" data-act="lp:bl">Glow: ${SET.bloom!==false?'On':'Off'}</button></div>
-  ${gfxRows()}<div class="setrow"><span>Look speed:</span>${[[.6,'Slow'],[1,'Normal'],[1.5,'Fast'],[2,'Very fast']].map(([v,n])=>`<button class="tog ${SET.sens===v?'on':''}" data-act="sens:${v}">${n}</button>`).join('')}<button class="tog" data-act="ctl:cam">Camera: ${fpMode?'1st person':'3rd person'}</button></div><div class="setrow"><span>Mouse:</span><button class="tog ${SET.mouseLock2?'':'on'}" data-act="ctl:mouseLock2">${SET.mouseLock2?'Click to lock mouse (FPS style)':'Hold right button to look'}</button></div><div class="row"><button class="btn alt" data-act="binds">Key bindings (keyboard and controller)</button></div><h3>Keyboard and mouse</h3><ul class="keylist"><li>WASD: move \u00b7 Space: jump</li><li>Hold <b>right mouse button</b> and move: look around</li><li>Right-click (no drag): talk, loot, gather</li><li>Wheel or V: zoom / first person</li><li>Left click or 1: attack (clicks also pick a target)</li><li>2, 3, 4: abilities \u00b7 Shift+1 to Shift+4: class abilities</li><li>5 health potion \u00b7 6 mana potion</li><li>7 racial \u00b7 8, 9 professions \u00b7 0 eat</li><li>N: talents</li><li>Tab: target \u00b7 F or right-click: talk, gather, skin, take the flag</li><li>B: character \u00b7 L: quests \u00b7 K: professions</li><li>G: group finder \u00b7 M: map \u00b7 P: PvP</li><li>H: mount \u00b7 Enter: chat \u00b7 Esc: menu</li></ul>`)}
+  ${gfxRows()}${narrRows()}<div class="setrow"><span>Look speed:</span>${[[.6,'Slow'],[1,'Normal'],[1.5,'Fast'],[2,'Very fast']].map(([v,n])=>`<button class="tog ${SET.sens===v?'on':''}" data-act="sens:${v}">${n}</button>`).join('')}<button class="tog" data-act="ctl:cam">Camera: ${fpMode?'1st person':'3rd person'}</button></div><div class="setrow"><span>Mouse:</span><button class="tog ${SET.mouseLock2?'':'on'}" data-act="ctl:mouseLock2">${SET.mouseLock2?'Click to lock mouse (FPS style)':'Hold right button to look'}</button></div><div class="row"><button class="btn alt" data-act="binds">Key bindings (keyboard and controller)</button></div><h3>Keyboard and mouse</h3><ul class="keylist"><li>WASD: move \u00b7 Space: jump</li><li>Hold <b>right mouse button</b> and move: look around</li><li>Right-click (no drag): talk, loot, gather</li><li>Wheel or V: zoom / first person</li><li>Left click or 1: attack (clicks also pick a target)</li><li>2, 3, 4: abilities \u00b7 Shift+1 to Shift+4: class abilities</li><li>5 health potion \u00b7 6 mana potion</li><li>7 racial \u00b7 8, 9 professions \u00b7 0 eat</li><li>N: talents</li><li>Tab: target \u00b7 F or right-click: talk, gather, skin, take the flag</li><li>B: character \u00b7 L: quests \u00b7 K: professions</li><li>G: group finder \u00b7 M: map \u00b7 P: PvP</li><li>H: mount \u00b7 Enter: chat \u00b7 Esc: menu</li></ul>`)}
 function togglePvp(){if(!P||!started)return;if(INST){say('PvP is always on in the battleground.');return}if(P.pvp&&pvpT>0){say('You can\u2019t turn PvP off during a fight.');return}P.pvp=!P.pvp;chat(P.pvp?'PvP is ON. Enemy-faction players with PvP on can fight you, and you them.':'PvP is off.',P.pvp?'pvp':'sys');hud();sayPresence(true)}
 function toggleRide(){if(!rideKind()){say('You need a mount. Visit the Stable Master in your capital (from level 10).');return}if(INST){say('You can\u2019t ride here.');return}if(!P.riding&&combatT>0){say('You can\u2019t mount up in combat.');return}P.riding=!P.riding;if(P.riding)sfx('mount');P.bear=false;if(panelKind==='Character')openBags()}
 function toggleView(){fpMode=!fpMode;if(!fpMode&&camDist<2)camDist=5.5;hud()}
-document.addEventListener('change',e=>{if(e.target.id==='slotSel')profSlot=e.target.value;const ac=e.target.dataset&&e.target.dataset.actChange;if(ac==='shoplv'){shopLv=+e.target.value;openShop()}else if(ac==='pvplv'){pvpLv=+e.target.value;openBM()}else if(ac==='honlv'){honLv=+e.target.value;openHonor()}else if(ac==='raidlv'){raidLv=+e.target.value;openRaidV()}});
+document.addEventListener('change',e=>{if(e.target.id==='slotSel')profSlot=e.target.value;const ac=e.target.dataset&&e.target.dataset.actChange;if(ac==='shoplv'){shopLv=+e.target.value;openShop()}else if(ac==='pvplv'){pvpLv=+e.target.value;openBM()}else if(ac==='honlv'){honLv=+e.target.value;openHonor()}else if(ac==='raidlv'){raidLv=+e.target.value;openRaidV()}else if(ac==='narrv'){SET.narrV=e.target.value;saveSettings();narrSpeak('Ah, there you are. Sit, friend, and I will tell you of Drakareth.')}});
 $('pBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const i=b.dataset.act.indexOf(':'),a=i<0?b.dataset.act:b.dataset.act.slice(0,i),id=i<0?'':b.dataset.act.slice(i+1);
   ({close:closePanel,respawn,
     accept:()=>{if(P.quests.a.length>=6)return;P.quests.a.push({id,p:0});const q=qById(id);chat('Quest accepted: '+q.n,'sys');hudQuest();openQuests()},
@@ -4433,7 +4433,7 @@ $('pBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
     binds:()=>openBinds(),bindk:()=>{bindWait={a:id,t:'k'};openBinds()},bindp:()=>{bindWait={a:id,t:'p'};openBinds()},bindreset:()=>{SET.kb={};SET.pb={};saveSettings();hotSig='';openBinds()},
     pickleg:()=>{const it=legendary(P.cls,+id);it.u=uid();P.leg=true;P.bag.push(it);chat(`You claim [${it.n}]! Equip it from your bags.`,'q5');toast('Legendary!');closePanel();bagSel='g'+(P.bag.length-1);openBags()},
     save:()=>{save();openMenu()},switch:()=>{save();backToSelect()},fs:()=>{try{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}closePanel()},
-    spec:()=>pickSpec(id),tal:()=>{const[r,i]=id.split('|').map(Number);pickTal(r,i)},talreset:()=>{P.tal=[];hotSig='';saveSoon();openTalents()},ctl:()=>{toggleSetting(id);openMenu()},sens:()=>{SET.sens=+id;saveSettings();openMenu()},install:()=>installApp(),exporth:()=>exportHeroes(),gfx:()=>{setGfx(id);openMenu()},fcap:()=>{SET.fpsCap=+id;applyGfx(true);saveSettings();openMenu()},boost:()=>{SET.boost=SET.boost===false;applyGfx(true);saveSettings();openMenu()},fpsshow:()=>{SET.fpsShow=!SET.fpsShow;saveSettings();openMenu()},shake:()=>{SET.shake=SET.shake===false;saveSettings();openMenu()},lp:()=>{pickLP(id);openMenu()},snd:()=>{if(id==='mute')SET.mute=!SET.mute;else{const[k,v]=id.split('_');SET.vol=SET.vol||{};SET.vol[k]=+v}saveSettings();auInit();auApplyVol();openMenu()},
+    spec:()=>pickSpec(id),tal:()=>{const[r,i]=id.split('|').map(Number);pickTal(r,i)},talreset:()=>{P.tal=[];hotSig='';saveSoon();openTalents()},ctl:()=>{toggleSetting(id);openMenu()},sens:()=>{SET.sens=+id;saveSettings();openMenu()},install:()=>installApp(),exporth:()=>exportHeroes(),gfx:()=>{setGfx(id);openMenu()},fcap:()=>{SET.fpsCap=+id;applyGfx(true);saveSettings();openMenu()},boost:()=>{SET.boost=SET.boost===false;applyGfx(true);saveSettings();openMenu()},fpsshow:()=>{SET.fpsShow=!SET.fpsShow;saveSettings();openMenu()},shake:()=>{SET.shake=SET.shake===false;saveSettings();openMenu()},narr:()=>{SET.narr=SET.narr===false;if(SET.narr===false)try{speechSynthesis.cancel()}catch(e){}saveSettings();openMenu()},narrtest:()=>{auInit();narrSpeak('Stay awhile, and listen. The seal beneath the Ironroot Peaks is cracking, and the old wyrm stirs again.')},lp:()=>{pickLP(id);openMenu()},snd:()=>{if(id==='mute')SET.mute=!SET.mute;else{const[k,v]=id.split('_');SET.vol=SET.vol||{};SET.vol[k]=+v}saveSettings();auInit();auApplyVol();openMenu()},
     inspect:()=>inspectPeer(id),tgt:()=>{const o=peers.get(id);if(o)target=o;closePanel()},ptgt:()=>{const o=peers.get(id);if(o)target=o},
     pinv:()=>invParty(id),paccept:acceptParty,pleave:leaveParty,addfrn:()=>{addFriend(id);openSocial()},
     stab:()=>openSocial(id),addfr:()=>{const v=$('frIn').value;addFriend(v);openSocial()},rmfr:()=>{removeFriend(id);openSocial()},ginvn:()=>inviteGuild(id),
@@ -4942,6 +4942,82 @@ const SFX={
   craft:(o,t)=>{tone(o,1300,t,.4,{v:.12,type:'square',lp:5000});tone(o,1950,t,.35,{v:.07});noise(o,t,.05,{type:'highpass',f:4000,v:.25})},
   horn:(o,t)=>{tone(o,mtof(55),t,1,{type:'sawtooth',lp:1200,v:.12,a:.08,vib:5});tone(o,mtof(62),t+.25,1.1,{type:'sawtooth',lp:1200,v:.1,a:.08,vib:5})},
   mount:(o,t)=>{for(let i=0;i<4;i++)tone(o,420,t+i*.12,.06,{f2:300,v:.12,type:'triangle'})}};
+
+// --- richer sound building blocks (update 32): brown noise, crackle, voice-like formants ---
+function auBrown(){if(AU.brown)return AU.brown;const ac=AU.ac,b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}AU.brown=b;return b}
+function brownN(out,t,dur,o={}){const ac=AU.ac,s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();s.buffer=auBrown();s.loop=true;s.playbackRate.value=o.rate||1;
+  f.type=o.type||'lowpass';f.frequency.setValueAtTime(o.f||400,t);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t+(o.glide||dur));f.Q.value=o.q??.7;
+  const v=o.v??.5,a=o.a??.01;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);if(o.hold)g.gain.setValueAtTime(v,t+a+o.hold);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*1.5);s.stop(t+dur+.05)}
+function crackle(out,t,dur,o={}){const n=o.n||12;for(let i=0;i<n;i++){const tt=t+Math.random()*dur;noise(out,tt,.012+Math.random()*.02,{type:'bandpass',f:(o.f||2500)*(.6+Math.random()*.9),q:o.q||2,v:(o.v||.25)*(.4+Math.random()*.6),a:.001})}}
+const VOW={a:[730,1090,2440],o:[570,840,2410],u:[440,1020,2240],e:[530,1840,2480],ah:[800,1150,2800]};
+function formant(out,t,dur,f0,vw,o={}){const ac=AU.ac,F=VOW[vw]||VOW.a,g=ac.createGain(),v=o.v??.25,a=o.a??.05;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setValueAtTime(v,t+Math.max(a,dur*(o.sus??.5)));g.gain.exponentialRampToValueAtTime(.0008,t+dur);g.connect(out);
+  const srcs=[];for(const det of(o.chorus?[-9,0,8]:[0])){const os=ac.createOscillator();os.type='sawtooth';os.frequency.setValueAtTime(f0,t);if(o.f2)os.frequency.exponentialRampToValueAtTime(o.f2,t+dur);os.detune.value=det;
+    if(o.vib){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=o.vib;lg.gain.value=f0*.015;l.connect(lg);lg.connect(os.frequency);l.start(t);l.stop(t+dur+.05)}srcs.push(os)}
+  const mix=ac.createGain();mix.gain.value=1/srcs.length;for(const os of srcs){os.connect(mix);os.start(t);os.stop(t+dur+.05)}
+  F.forEach((fq,i)=>{const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq*(o.fs||1);bp.Q.value=i?12:8;const bg=ac.createGain();bg.gain.value=[1,.55,.25][i];mix.connect(bp);bp.connect(bg);bg.connect(g)});
+  if(o.breath)noise(g,t,dur,{type:'bandpass',f:F[1],q:3,v:o.breath,a})}
+function thump(out,t,f,v,dur){tone(out,f,t,dur||.25,{f2:f*.45,v,type:'sine',a:.002})}
+Object.assign(SFX,{
+  // weapons and bodies
+  swing:(o,t)=>{noise(o,t,.2,{type:'bandpass',f:500,f2:2200,q:1.6,v:.28,a:.04});brownN(o,t,.18,{type:'bandpass',f:300,f2:900,v:.15,a:.03})},
+  hit:(o,t)=>{thump(o,t,120,.55,.18);brownN(o,t,.12,{f:900,v:.5,a:.002});noise(o,t,.05,{type:'bandpass',f:1800,q:1,v:.22,a:.001})},
+  heavy:(o,t)=>{thump(o,t,85,.75,.35);brownN(o,t,.3,{f:700,f2:200,v:.7,a:.002});noise(o,t,.07,{type:'bandpass',f:2600,q:1,v:.25,a:.001});crackle(o,t+.02,.12,{n:5,f:1500,v:.2})},
+  hurt:(o,t)=>{formant(o,t,.22,150,'u',{f2:110,v:.22,a:.01,sus:.2,breath:.08});thump(o,t,100,.35,.15)},
+  bite:(o,t)=>{noise(o,t,.06,{type:'bandpass',f:1100,q:2,v:.4,a:.002});thump(o,t,160,.35,.12);formant(o,t,.18,120,'a',{f2:90,v:.16,a:.01,sus:.2})},
+  claw:(o,t)=>{noise(o,t,.12,{type:'bandpass',f:2200,f2:3800,q:2,v:.32,a:.005});noise(o,t+.04,.1,{type:'bandpass',f:2000,f2:3500,q:2,v:.25,a:.005});thump(o,t,140,.3,.1)},
+  growl:(o,t)=>{formant(o,t,.6,72,'o',{f2:58,v:.3,a:.08,vib:23,breath:.12});brownN(o,t,.55,{f:300,v:.25,a:.08})},
+  stomp:(o,t)=>{thump(o,t,60,.9,.6);brownN(o,t,.7,{f:350,f2:90,v:.9,a:.003});crackle(o,t+.03,.25,{n:8,f:900,v:.25})},
+  mobDie:(o,t)=>{formant(o,t,.5,140,'o',{f2:70,v:.2,a:.02,sus:.15,breath:.1});brownN(o,t+.1,.4,{f:400,v:.35,a:.01})},
+  arrow:(o,t)=>{tone(o,180,t,.16,{f2:120,v:.32,type:'triangle',a:.001});noise(o,t,.03,{type:'bandpass',f:3000,q:2,v:.2,a:.001});noise(o,t+.03,.25,{type:'bandpass',f:2400,f2:900,q:3,v:.14,a:.02})},
+  arrowHit:(o,t)=>{noise(o,t,.04,{type:'bandpass',f:900,q:3,v:.45,a:.001});thump(o,t,220,.3,.09)},
+  // fire: roar, crackle, boom
+  fire:(o,t)=>{brownN(o,t,.7,{type:'bandpass',f:250,f2:1100,q:.8,v:1.1,a:.05});noise(o,t,.6,{type:'bandpass',f:900,f2:2600,q:.7,v:.14,a:.08});crackle(o,t+.05,.6,{n:14,f:2800,v:.22})},
+  fireHit:(o,t)=>{thump(o,t,70,.85,.5);brownN(o,t,1.1,{f:900,f2:120,v:.9,a:.004});noise(o,t,.25,{type:'lowpass',f:3000,f2:400,v:.3,a:.002});crackle(o,t+.08,.8,{n:18,f:2200,v:.2})},
+  // frost: hiss, glassy cracks, shatter
+  frost:(o,t)=>{noise(o,t,.55,{type:'highpass',f:3500,v:.2,a:.06});noise(o,t,.5,{type:'bandpass',f:6500,f2:3500,q:4,v:.08,a:.05});crackle(o,t+.1,.4,{n:8,f:5200,q:6,v:.22});tone(o,1600,t,.4,{f2:1200,v:.025})},
+  frostHit:(o,t)=>{noise(o,t,.08,{type:'highpass',f:2500,v:.45,a:.001});crackle(o,t,.35,{n:22,f:5500,q:5,v:.28});thump(o,t,150,.3,.12)},
+  // arcane: shimmering whoosh and pop
+  arcane:(o,t)=>{noise(o,t,.5,{type:'bandpass',f:1200,f2:5200,q:4,v:.5,a:.06});noise(o,t+.05,.45,{type:'bandpass',f:4800,f2:1500,q:5,v:.28,a:.06});tone(o,mtof(64),t,.5,{v:.1,vib:9,type:'triangle'})},
+  arcaneHit:(o,t)=>{noise(o,t,.18,{type:'bandpass',f:4000,f2:900,q:5,v:.35,a:.002});thump(o,t,200,.3,.15);tone(o,mtof(76),t,.25,{f2:mtof(64),v:.05})},
+  // shadow: dark swell, deep hit
+  shadow:(o,t)=>{brownN(o,t,.7,{type:'bandpass',f:180,f2:520,q:1.5,v:.6,a:.25});formant(o,t,.7,62,'o',{v:.3,a:.25,chorus:1});noise(o,t+.2,.5,{type:'bandpass',f:700,f2:300,q:3,v:.12,a:.2})},
+  shadowHit:(o,t)=>{thump(o,t,60,.7,.5);brownN(o,t,.7,{f:500,f2:120,v:.6,a:.003});noise(o,t,.4,{type:'bandpass',f:600,q:2,v:.18,a:.01})},
+  // nature: wind and wood
+  nature:(o,t)=>{noise(o,t,.6,{type:'bandpass',f:600,f2:1800,q:1.2,v:.5,a:.12});crackle(o,t+.1,.4,{n:6,f:700,q:3,v:.18});tone(o,mtof(55),t,.5,{v:.05,type:'triangle'})},
+  natureHit:(o,t)=>{noise(o,t,.3,{type:'bandpass',f:1100,q:1.5,v:.3,a:.005});crackle(o,t,.25,{n:8,f:900,q:3,v:.22});thump(o,t,130,.3,.15)},
+  // lightning: crack + thunder
+  lightning:(o,t)=>{noise(o,t,.05,{type:'highpass',f:1500,v:.7,a:.001});crackle(o,t,.3,{n:16,f:4000,q:1,v:.35});brownN(o,t+.06,1.4,{f:300,f2:80,v:.8,a:.05})},
+  earth:(o,t)=>{thump(o,t,55,.8,.6);brownN(o,t,.9,{f:400,f2:80,v:.85,a:.01});crackle(o,t+.05,.5,{n:12,f:800,q:2,v:.25})},
+  chaos:(o,t)=>{brownN(o,t,.6,{type:'bandpass',f:300,f2:1400,q:2,v:.55,a:.05});crackle(o,t,.5,{n:14,f:1600,v:.25});formant(o,t,.5,90,'a',{f2:180,v:.1,a:.05})},
+  star:(o,t)=>{noise(o,t,.5,{type:'bandpass',f:2500,f2:7000,q:3,v:.18,a:.05});thump(o,t+.35,90,.5,.4);brownN(o,t+.35,.6,{f:700,f2:150,v:.5,a:.003})},
+  moon:(o,t)=>{formant(o,t,1.2,mtof(57),'o',{v:.22,a:.3,chorus:1,vib:4});noise(o,t,.8,{type:'highpass',f:6000,v:.07,a:.2})},
+  // holy and heals: a soft choir instead of bells
+  holy:(o,t)=>{[57,64,69].forEach((m,i)=>formant(o,t+i*.03,1.2,mtof(m),'ah',{v:.2,a:.18,chorus:1,vib:5,sus:.55}));noise(o,t,.8,{type:'highpass',f:7000,v:.05,a:.3})},
+  holyHit:(o,t)=>{thump(o,t,140,.35,.2);formant(o,t,.6,mtof(69),'ah',{v:.18,a:.02,chorus:1});noise(o,t,.25,{type:'bandpass',f:5000,q:2,v:.12,a:.002})},
+  heal:(o,t)=>{[60,64,67,72].forEach((m,i)=>formant(o,t+i*.04,1.1,mtof(m),'ah',{v:.15,a:.25,chorus:1,vib:5,sus:.5}));noise(o,t+.2,.7,{type:'highpass',f:6500,v:.04,a:.3})},
+  hot:(o,t)=>{formant(o,t,.9,mtof(67),'o',{v:.16,a:.3,chorus:1,vib:5});noise(o,t,.7,{type:'bandpass',f:3000,q:2,v:.05,a:.3})},
+  shield:(o,t)=>{brownN(o,t,.6,{type:'bandpass',f:400,f2:1200,q:2,v:.35,a:.08});formant(o,t,.8,mtof(64),'ah',{v:.14,a:.2,chorus:1})},
+  buff:(o,t)=>{formant(o,t,.7,mtof(60),'ah',{f2:mtof(67),v:.18,a:.12,chorus:1});noise(o,t,.5,{type:'highpass',f:5000,v:.05,a:.2})},
+  shout:(o,t)=>{formant(o,t,.7,130,'a',{f2:115,v:.4,a:.04,sus:.6,breath:.15,vib:6});formant(o,t,.7,98,'a',{f2:88,v:.25,a:.04,sus:.6,fs:.9});brownN(o,t,.5,{f:400,v:.25,a:.05})},
+  charge:(o,t)=>{brownN(o,t,.5,{type:'bandpass',f:300,f2:1500,q:1,v:.5,a:.2});for(let i=0;i<4;i++)thump(o,t+i*.09,90,.35,.1)},
+  blink:(o,t)=>{noise(o,t,.3,{type:'bandpass',f:5000,f2:600,q:3,v:.3,a:.1});thump(o,t+.25,180,.25,.12)},
+  totem:(o,t)=>{thump(o,t,110,.5,.25);noise(o,t,.08,{type:'lowpass',f:900,v:.4,a:.002});formant(o,t+.1,.6,mtof(55),'o',{v:.06,a:.1})},
+  bear:(o,t)=>{formant(o,t,.9,70,'a',{f2:55,v:.4,a:.1,vib:18,breath:.2});brownN(o,t,.8,{f:350,v:.35,a:.1})},
+  cc:(o,t)=>{noise(o,t,.8,{type:'bandpass',f:900,f2:400,q:4,v:.18,a:.1});formant(o,t,.8,mtof(52),'u',{v:.08,a:.15,vib:7})},
+  mount:(o,t)=>{for(let i=0;i<4;i++){const tt=t+i*.11+(i%2)*.03;noise(o,tt,.05,{type:'bandpass',f:320,q:2,v:.45,a:.001});thump(o,tt,95,.35,.08)}formant(o,t+.45,.35,180,'e',{f2:140,v:.06,a:.02,breath:.06})},
+  fairy:(o,t)=>{noise(o,t,.25,{type:'bandpass',f:6000,f2:3500,q:6,v:.12,a:.04});tone(o,1900,t,.18,{f2:2600,v:.06})}});
+// ---- narrator: slow, deep, old storyteller using the best natural voice the browser has ----
+const NARR_PREF=[/(Ryan|Thomas|George|Oliver|Alfie|Elliot).*Natural.*(United Kingdom|UK)/i,/Natural.*(United Kingdom|UK).*(Male)?/i,/(Davis|Roger|Christopher|Guy|Eric|Andrew|Brian|Steffan|Tony|Jason).*Natural/i,/Google UK English Male/i,/Microsoft (George|Ryan|Thomas)/i,/Daniel|Arthur|Oliver/i,/Microsoft (David|Mark|Guy)/i,/male/i];
+function narrVoices(){try{return speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){return[]}}
+function narrVoice(){const vs=narrVoices();if(SET.narrV){const v=vs.find(x=>x.name===SET.narrV);if(v)return v}for(const re of NARR_PREF){const v=vs.find(x=>re.test(x.name));if(v)return v}return vs[0]||null}
+try{speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+function narrSpeak(txt,onEnd){try{if(!window.speechSynthesis||SET.mute||SET.narr===false){onEnd&&onEnd();return}speechSynthesis.cancel();
+  const v=narrVoice(),nat=v&&/Natural|Online/i.test(v.name),parts=String(txt).match(/[^.!?…]+[.!?…]*/g)||[txt];let i=0;
+  const next=()=>{if(i>=parts.length){onEnd&&onEnd();return}const u=new SpeechSynthesisUtterance(parts[i++].trim());if(v)u.voice=v;u.rate=nat?.84:.8;u.pitch=nat?.78:.68;u.volume=Math.min(1,(auVol().m||.8)*1.15);u.onend=()=>setTimeout(next,320);u.onerror=()=>{onEnd&&onEnd()};speechSynthesis.speak(u)};next();
+  if(AU.on)try{const o=auOut(AU.amb,null,.4);if(o){brownN(o,AU.ac.currentTime,Math.min(14,txt.length*.07+2),{f:160,v:.08,a:1.5,hold:Math.min(10,txt.length*.05)})}}catch(e){}}catch(e){onEnd&&onEnd()}}
+function narrRows(){const vs=narrVoices(),cur=narrVoice();return`<div class="setrow"><span>Narrator:</span><button class="tog ${SET.narr!==false?'on':''}" data-act="narr:1">${SET.narr!==false?'On':'Off'}</button>${vs.length?`<select data-act-change="narrv" aria-label="Narrator voice">${vs.map(v=>`<option value="${esc(v.name)}" ${cur&&cur.name===v.name?'selected':''}>${esc(v.name.replace(/^Microsoft /,'').replace(/ - English.*/,''))}${/Natural|Online/.test(v.name)?' ★':''}</option>`).join('')}</select>`:''}<button class="tog" data-act="narrtest:1">Test voice</button></div><p><small>Voices marked ★ sound the most natural. Edge has the best ones (try Ryan or Thomas for an old storyteller).</small></p>`}
+
 // play a sound; pos = world position (or null for "on me"); rate limited so big fights stay clean
 function sfx(name,pos,vol){if(!AU.on||!SFX[name])return;const ac=AU.ac,t=ac.currentTime,k=name;if(AU.last[k]&&t-AU.last[k]<.045)return;AU.last[k]=t;
   if(t-AU.t0>.1){AU.t0=t;AU.n=0}if(++AU.n>14)return;const o=auOut(AU.sfx,pos,['death','levelup','holy','heal','moon','star','fireHit','shout','horn','quest'].includes(name)?.25:.08);if(!o)return;if(vol)o.gain.value*=vol;SFX[name](o,t+.005)}
@@ -5374,11 +5450,10 @@ function startCine(){if(window.__T&&!window.__T.cine)return;const L=CINELORE[P.f
   document.body.classList.add('cine');$('cineTitle').textContent=L[0];$('cineTitle').classList.remove('show');$('cineSub').textContent='';$('cineBox').hidden=false}
 $('cineSkip').onclick=()=>endCine();addEventListener('keydown',e=>{if(CINE&&(e.key==='Escape'||e.key===' '||e.key==='Enter')){endCine();e.preventDefault();e.stopPropagation()}},true);
 function endCine(){if(!CINE)return;CINE=null;document.body.classList.remove('cine');$('cineBox').hidden=true;try{speechSynthesis.cancel()}catch(e){}camY=P.y}
-function cineSpeak(txt){try{if(!window.speechSynthesis||SET.mute)return;const u=new SpeechSynthesisUtterance(txt),vs=speechSynthesis.getVoices(),pick=vs.find(v=>/en-GB/i.test(v.lang)&&/male|daniel|george|arthur/i.test(v.name))||vs.find(v=>/^en/i.test(v.lang)&&/male|daniel|david|george|guy/i.test(v.name))||vs.find(v=>/^en/i.test(v.lang));
-  if(pick)u.voice=pick;u.rate=.9;u.pitch=.82;u.volume=Math.min(1,(auVol().m||.8)*1.1);u.onend=()=>{if(CINE)CINE.spoke=1};speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function cineSpeak(txt){narrSpeak(txt,()=>{if(CINE)CINE.spoke=1})}
 function cineUpdate(dt,t){const C=CINE;C.t+=dt;try{for(const g of navigator.getGamepads?navigator.getGamepads():[])if(g&&C.t>1&&(g.buttons[0]&&g.buttons[0].pressed||g.buttons[9]&&g.buttons[9].pressed)){endCine();return}}catch(e){}if(C.t<0){camUpdate(dt,t);return}
   if(C.t>.6&&!C.shown){C.shown=1;$('cineTitle').classList.add('show')}
-  C.lt+=dt;if(C.i<0||C.lt>=C.ld&&(C.spoke||C.lt>C.ld+5||!window.speechSynthesis||SET.mute)){C.i++;if(C.i>=C.lines.length){endCine();return}const s=C.lines[C.i];C.lt=0;C.spoke=0;C.ld=Math.max(4.5,s.split(' ').length*.42);$('cineSub').textContent=s;$('cineSub').classList.remove('in');void $('cineSub').offsetWidth;$('cineSub').classList.add('in');if(C.i===1)$('cineTitle').classList.remove('show');cineSpeak(s)}
+  C.lt+=dt;if(C.i<0||C.lt>=C.ld&&(C.spoke||C.lt>C.ld+14||!window.speechSynthesis||SET.mute||SET.narr===false)){C.i++;if(C.i>=C.lines.length){endCine();return}const s=C.lines[C.i];C.lt=0;C.spoke=0;C.ld=Math.max(4.5,s.split(' ').length*(SET.narr===false||SET.mute?.42:.3));$('cineSub').textContent=s;$('cineSub').classList.remove('in');void $('cineSub').offsetWidth;$('cineSub').classList.add('in');if(C.i===1)$('cineTitle').classList.remove('show');cineSpeak(s)}
   const total=C.lines.length*6.2,u=clamp(C.t/total,0,1),c=CAPS[C.f],cx=c.x+.5,cz=c.z+.5,gy=c.g;
   if(u<.78){const k=u/.78,e=k*k*(3-2*k),R=lerp(62,24,e),H=lerp(42,13,e),a=C.a0+k*2.4;setCamera([cx+Math.cos(a)*R,gy+H,cz+Math.sin(a)*R],[cx,gy+3+lerp(-6,0,e),cz])}
   else{const k=(u-.78)/.22,e=k*k*(3-2*k),a=C.a0+2.4,from=[cx+Math.cos(a)*24,gy+13,cz+Math.sin(a)*24],fx=Math.cos(P.a),fz=Math.sin(P.a),to=[P.x-fx*5,P.y+2.6,P.z-fz*5],mid=[P.x-fx*4,P.y+16,P.z-fz*4],q=(i)=>(1-e)*(1-e)*from[i]+2*(1-e)*e*mid[i]+e*e*to[i];

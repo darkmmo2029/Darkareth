@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 
 const baseURL = process.env.DRAKARETH_TEST_URL || 'http://127.0.0.1:4173/';
 const failures = [];
+console.log('[Drakareth smoke] launching Chromium for', baseURL);
 const browser = await chromium.launch({
   headless: true,
   args: [
@@ -30,6 +31,7 @@ try {
     timeout: 60000
   });
   assert.ok(response && response.ok(), 'Drakareth index.html did not return HTTP 200');
+  console.log('[Drakareth smoke] page returned HTTP', response.status());
 
   // Wait for the actual app boot outcome, not merely an element that may stay hidden.
   await page.waitForFunction(() => {
@@ -44,6 +46,7 @@ try {
     throw new Error('World boot timed out. Loading status: ' + status +
       '\\nBrowser errors:\\n' + failures.join('\\n'));
   });
+  console.log('[Drakareth smoke] app boot reached creator screen');
   const loadingStatus = await page.locator('#loading').textContent().catch(() => '');
   assert.doesNotMatch(loadingStatus, /needs WebGL2|Something went wrong/i,
     'Game boot reported an error: ' + loadingStatus);
@@ -91,6 +94,7 @@ try {
   assert.equal(selected.classChecked, 'mage', 'Mage class selection did not stick');
   assert.match(selected.info, /Goblin/i, 'Goblin racial info was not updated');
   assert.match(selected.info, /Mage/i, 'Mage class info was not updated');
+  console.log('[Drakareth smoke] race/class selection passed:', selected.raceChecked, selected.classChecked);
 
   // The test-only context flag preserves the WebGL drawing buffer, so read the
   // actual canvas pixels without asking Playwright to screenshot a live render loop.
@@ -120,6 +124,7 @@ try {
   assert.ok(pixels.screenshotBytes > 5000, 'Canvas screenshot is unexpectedly small');
   assert.ok(pixels.lit > 20, 'Presented canvas appears blank');
   assert.ok(pixels.varied > 10, 'Presented canvas has too little visual variation');
+  console.log('[Drakareth smoke] creator canvas pixel check passed:', pixels);
 
   await fs.mkdir('artifacts', { recursive: true });
   await fs.writeFile('artifacts/goblin-mage-preview.png', canvasBuffer);
@@ -131,6 +136,7 @@ try {
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   });
   await page.locator('#hud').waitFor({ state: 'visible', timeout: 30000 });
+  console.log('[Drakareth smoke] entered world and HUD is visible');
   await page.waitForFunction(() => {
     const title = document.getElementById('title');
     const hud = document.getElementById('hud');

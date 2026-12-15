@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drakareth — Hero GLB Preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0f17;color:#eef1f6;font:15px system-ui,sans-serif}
+header{padding:18px 22px;border-bottom:1px solid #283044}h1{font:700 22px Georgia;margin:0 0 6px;color:#f2c35a}
+p{margin:0;color:#aab4c6}main{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:calc(100vh - 80px)}
+#stage{height:calc(100vh - 80px);min-height:420px;background:radial-gradient(ellipse at center,#293144,#101521 70%);position:relative}
+aside{padding:20px;border-left:1px solid #283044}label{display:block;margin:14px 0 6px;color:#c8d0df}select,input,button{width:100%;padding:10px;background:#171e2c;color:#eef1f6;border:1px solid #38435a;border-radius:7px}
+button{margin-top:10px;background:#775b22;border-color:#a8873c;cursor:pointer;font-weight:700}
+#status{margin-top:14px;padding:12px;background:#151b27;border-radius:7px;color:#f0cf85;white-space:pre-wrap}
+@media(max-width:700px){main{grid-template-columns:1fr}#stage{height:60vh}aside{border-left:0}}
+</style>
+</head>
+<body>
+<header><h1>Drakareth — 3D Hero Asset Preview</h1><p>Isolated model test. This page does not change the live game renderer.</p></header>
+<main><div id="stage"></div><aside>
+<label for="url">GLB model URL or local path</label><input id="url" value="../heroes/hero-01/character.glb">
+<button id="load">Load / reload model</button>
+<label for="anim">Animation</label><select id="anim"><option value="">Default pose</option><option>Idle</option><option>Walk</option><option>Run</option><option>Attack</option></select>
+<div id="status">No model loaded yet. Add a real .glb file, then load it here.</div>
+<p style="margin-top:16px;font-size:12px">Requires network access to Three.js modules. Drag to orbit; scroll to zoom. Check scale, materials, silhouette, rig and animation before integrating.</p>
+</aside></main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/controls/OrbitControls.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/loaders/GLTFLoader.js';
+const stage=document.querySelector('#stage'),status=document.querySelector('#status');
+const scene=new THREE.Scene();scene.background=new THREE.Color('#111725');
+const camera=new THREE.PerspectiveCamera(40,stage.clientWidth/stage.clientHeight,.1,100);camera.position.set(2.7,2.2,4.5);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;stage.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xcbdcff,0x302015,2));const key=new THREE.DirectionalLight(0xffe0b0,3);key.position.set(3,5,4);scene.add(key);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(2.5,64),new THREE.MeshStandardMaterial({color:0x252b38,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;scene.add(floor);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1,0);controls.update();
+let current=null,mixer=null,clips=[];const loader=new GLTFLoader();
+async function load(){const url=document.querySelector('#url').value.trim();if(!url)return;status.textContent='Loading '+url+' …';if(current)scene.remove(current);mixer=null;clips=[];try{const gltf=await loader.loadAsync(url);current=gltf.scene;scene.add(current);clips=gltf.animations||[];const box=new THREE.Box3().setFromObject(current),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());current.position.sub(center);current.position.y+=size.y/2;const max=Math.max(size.x,size.y,size.z);if(max>0)current.scale.setScalar(2/max);mixer=clips.length?new THREE.AnimationMixer(current):null;status.textContent='Loaded successfully\nAnimations: '+clips.map(c=>c.name).join(', ')+'\nOriginal dimensions: '+size.toArray().map(v=>v.toFixed(2)).join(' × ')+'\nCheck proportions, materials, rig and feet placement.';play();}catch(e){status.textContent='Load failed: '+e.message+'\nA model file is not present yet, or the path/server is unavailable.';console.error(e)}}
+function play(){if(!mixer)return;const wanted=document.querySelector('#anim').value.toLowerCase();const clip=clips.find(c=>c.name.toLowerCase().includes(wanted))||clips[0];mixer.stopAllAction();if(clip)mixer.clipAction(clip).play()}
+document.querySelector('#load').addEventListener('click',load);document.querySelector('#anim').addEventListener('change',play);
+new ResizeObserver(()=>{camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight)}).observe(stage);
+renderer.setAnimationLoop((t)=>{if(mixer)mixer.update(.016);controls.update();renderer.render(scene,camera)});
+</script></body></html>

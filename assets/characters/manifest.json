@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "project": "Drakareth",
+  "assetFormat": "glb",
+  "status": "placeholder-manifest-no-models-yet",
+  "defaultFallback": "existing-game-character-renderer",
+  "heroes": [
+    {
+      "id": "hero-01",
+      "displayName": "Hero 1",
+      "modelUrl": "/assets/characters/heroes/hero-01/character.glb",
+      "status": "model-not-created",
+      "rig": "shared-humanoid",
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "cast",
+        "hit",
+        "death"
+      ]
+    },
+    {
+      "id": "hero-02",
+      "displayName": "Hero 2",
+      "modelUrl": "/assets/characters/heroes/hero-02/character.glb",
+      "status": "model-not-created",
+      "rig": "shared-humanoid",
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "cast",
+        "hit",
+        "death"
+      ]
+    },
+    {
+      "id": "hero-03",
+      "displayName": "Hero 3",
+      "modelUrl": "/assets/characters/heroes/hero-03/character.glb",
+      "status": "model-not-created",
+      "rig": "shared-humanoid",
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "cast",
+        "hit",
+        "death"
+      ]
+    },
+    {
+      "id": "hero-04",
+      "displayName": "Hero 4",
+      "modelUrl": "/assets/characters/heroes/hero-04/character.glb",
+      "status": "model-not-created",
+      "rig": "shared-humanoid",
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "cast",
+        "hit",
+        "death"
+      ]
+    },
+    {
+      "id": "hero-05",
+      "displayName": "Hero 5",
+      "modelUrl": "/assets/characters/heroes/hero-05/character.glb",
+      "status": "model-not-created",
+      "rig": "shared-humanoid",
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "cast",
+        "hit",
+        "death"
+      ]
+    },
+    {
+      "id": "hero-06",
+      "displayName": "Hero 6",
+      "modelUrl": "/assets/characters/heroes/hero-06/character.glb",
+      "status": "model-not-created",
+      "rig": "shared-humanoid",
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "cast",
+        "hit",
+        "death"
+      ]
+    },
+    {
+      "id": "hero-07",
+      "displayName": "Hero 7",
+      "modelUrl": "/assets/characters/heroes/hero-07/character.glb",
+      "status": "model-not-created",
+      "rig": "shared-humanoid",
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "cast",
+        "hit",
+        "death"
+      ]
+    },
+    {
+      "id": "hero-08",
+      "displayName": "Hero 8",
+      "modelUrl": "/assets/characters/heroes/hero-08/character.glb",
+      "status": "model-not-created",
+      "rig": "shared-humanoid",
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "cast",
+        "hit",
+        "death"
+      ]
+    },
+    {
+      "id": "hero-09",
+      "displayName": "Hero 9",
+      "modelUrl": "/assets/characters/heroes/hero-09/character.glb",
+      "status": "model-not-created",
+      "rig": "shared-humanoid",
+      "animations": [
+        "idle",
+        "walk",
+        "run",
+        "attack",
+        "cast",
+        "hit",
+        "death"
+      ]
+    }
+  ]
+}

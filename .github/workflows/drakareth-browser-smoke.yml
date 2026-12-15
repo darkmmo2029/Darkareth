@@ -7,7 +7,7 @@ concurrency:
 on:
   push:
     branches:
-      - classic-fantasy-model-pass
+      - natural-character-pass
     paths:
       - 'index.html'
       - 'tests/browser-smoke.mjs'

@@ -1426,22 +1426,54 @@ function goblinHead(o,sk,skD){const fem=o.g===1;
 function humanoid(o){LEGL=o.ride?1:1.12;MS.push();if(o.g===1&&o.race!=='ogre')MS.s(.95,.97,.95);if(!o.ride)MS.t(0,.78*(LEGL-1),0);humanoid0(o);MS.pop()}
 function humanoid0(o){
   const t=o.t||0,wk=o.walk||0,mv=o.move||0;if(!o.ride&&!o.dead)MS.t(0,Math.abs(Math.cos(wk))*LOOK.bob*mv,0);const race=o.race||'human',orc=race==='orc'||race==='ogre',ogre=race==='ogre',und=race==='undead',fem=o.g===1,sk=C(o.skin),skD=C(mixHex(o.skin||'#c8a080','#000000',.18)),wor=race==='worgaen',gob=race==='goblin',hk=race==='hornkin',mus=(ogre?1.25:hk?1.3:orc||wor?1.18:race==='dwarf'?1.1:gob?.9:und?.78:race==='nelf'||race==='emberelf'?.92:1)*(fem&&!ogre?.9:1),tw=(race==='ogre'?.66:hk?.7:orc?.62:wor?.6:.54)*(fem?.88:1)*(und?.92:LOOK.chest),sw=Math.sin(wk)*.75*mv,lw=und?.2:.26;
-  for(const s of[-1,1]){MS.push().t(s*(fem?.15:.14),.78,0);if(o.ride)MS.rx(-1.35).rz(s*.4);else MS.rx(s*sw);MS.s(1,LEGL,1);ellipsoid(0,-.19,0,lw*1.12*mus,.44,.32*mus,C(o.legs));ellipsoid(0,-.4,.03,lw*.8,.12,.2,C(o.legs));MS.push().t(0,-.42,0).rx(Math.max(0,-s*sw)*.6);ellipsoid(0,-.12,-.02,lw*(fem?.8:.92)*mus,.36,(fem?.24:.27)*mus,C(o.legs));MS.pop();if(o.gear){gearLeg(o,s,lw,1);gearFinishLeg(o,s,lw,1)};MS.push().t(0,-.77,.02).s(LOOK.foot,LOOK.foot*.9,LOOK.foot).t(0,.77,-.02);if(o.gear){gearLeg(o,s,lw,2);gearFinishLeg(o,s,lw,2);if(o.gear.q[6]<0)box(0,-.72,.04,.28,.1,.34,C('#3a2a1c'))}else{if(o.bootsTall){box(0,-.62,.02,lw+.04,.3,.32,C(o.boots));if(o.bootTrim)box(0,-.48,.02,lw+.06,.05,.34,C(o.bootTrim),.2)}box(0,-.72,.04,.28,.1,.34,C(o.boots||'#3a2a1c'))}MS.pop();MS.pop()}
+  for(const s of[-1,1]){
+    MS.push().t(s*(fem?.15:.14),.78,0);
+    if(o.ride)MS.rx(-1.35).rz(s*.4);else MS.rx(s*sw);
+    MS.s(1,LEGL,1);
+    const legC=C(o.legs),thigh=lw*(fem?.94:1.06)*mus,calf=lw*(fem?.76:.86)*mus;
+    // Hip, thigh and calf volumes overlap like one continuous limb instead of stacked toy capsules.
+    ellipsoid(0,-.10,0,thigh*1.18,.25,.30*mus,legC);
+    ellipsoid(0,-.285,.015,thigh,.34,.285*mus,legC);
+    ellipsoid(0,-.445,.045,thigh*.69,.145,.205*mus,legC);
+    MS.push().t(0,-.43,.015).rx(Math.max(0,-s*sw)*.6);
+    ellipsoid(0,-.17,-.025,calf*.78,.29,.225*mus,legC);
+    ellipsoid(0,-.365,-.005,calf*.67,.20,.19*mus,legC);
+    ellipsoid(0,-.49,.025,calf*.57,.10,.16*mus,legC);
+    MS.pop();
+    if(o.gear){gearLeg(o,s,lw,1);gearFinishLeg(o,s,lw,1)}
+    MS.push().t(0,-.77,.02).s(LOOK.foot,LOOK.foot*.9,LOOK.foot).t(0,.77,-.02);
+    if(o.gear){gearLeg(o,s,lw,2);gearFinishLeg(o,s,lw,2);if(o.gear.q[6]<0)ellipsoid(0,-.72,.04,.15,.055,.18,C('#3a2a1c'))}
+    else{
+      const boot=C(o.boots||'#3a2a1c');
+      if(o.bootsTall){ellipsoid(0,-.62,.015,lw*.72,.22,.23,boot);if(o.bootTrim)ellipsoid(0,-.49,.025,lw*.76,.045,.235,C(o.bootTrim))}
+      ellipsoid(0,-.72,.075,.15,.105,.24,boot);
+      ellipsoid(0,-.75,.22,.155,.075,.16,boot);
+    }
+    MS.pop();MS.pop()
+  }
   if(o.robe&&!o.ride)blob(0,.5,0,.64,.6,.44,C(o.body),.72);
   MS.push().t(0,.78,0).rx((o.lean||0)+(o.ride?0:LOOK.lean*mv)+(wor&&!o.ride?.14:gob&&!o.ride?.08:0)).ry(o.ride?0:Math.sin(wk)*LOOK.sway*mv).s(1,1+Math.sin(t*2.2)*LOOK.breathe*(1-mv),1);
-  {const B=C(o.body),bare=!!o.bare;if(fem){ellipsoid(0,.07,0,tw*1.1,.27,.33,B);ellipsoid(0,.25,0,tw*.64,.28,.26,B);ellipsoid(0,.48,.01,tw*.94,.38,.3,B)}else{ellipsoid(0,.07,0,tw*.92,.24,.31,B);ellipsoid(0,.24,0,tw*.82,.3,.29,B);ellipsoid(0,.48,.01,tw*1.02,.42,.35*mus,B)}
-   if(!fem&&mus>=1)for(const q of[-1,1])ellipsoid(q*tw*.22,.52,.12*mus,tw*.44,.22,.14,bare?sk:B);if(fem&&!und)for(const q of[-1,1])ellipsoid(q*tw*.19,.47,.13,tw*.35,.2,.17,B);
-   ellipsoid(0,.67,-.03,tw*(fem?.62:.72),.14,.26,B);ellipsoid(0,.74,0,(fem?.16:.2)*mus,.14,(fem?.17:.2)*mus,sk);if(ogre)blob(0,.22,.12,tw*1.02,.46,.42,bare?sk:B,.95);
-   // Unarmored upper-body anatomy: soft deltoid transitions and chest definition.
-   // Kept out from beneath chest/shoulder gear and robes to prevent clipping.
+  {const B=C(o.body),bare=!!o.bare,hip=tw*(fem?1.02:.94),chest=tw*(fem?.94:1.04);
+   // Continuous torso silhouette: broad pelvis, tucked waist, full ribcage and sloped trapezius.
+   ellipsoid(0,.045,-.005,hip,.19,.30*mus,B);
+   ellipsoid(0,.16,.005,tw*(fem?.78:.78),.19,.265*mus,B);
+   ellipsoid(0,.315,-.012,tw*(fem?.76:.84),.25,.255*mus,B);
+   ellipsoid(0,.505,-.018,chest,.29,.315*mus,B);
+   ellipsoid(0,.655,-.035,tw*.69,.17,.255*mus,B);
+   // Pectoral planes, latissimus and shoulder transitions are shaped as anatomy, not armor blocks.
+   for(const side of[-1,1]){
+     ellipsoid(side*tw*.24,.52,.185,tw*(fem?.29:.30),.16,.105,B);
+     ellipsoid(side*tw*.39,.43,-.075,tw*.24,.21,.18*mus,B);
+     ellipsoid(side*tw*.53,.655,0,.205*mus,.19*mus,.22*mus,B);
+     if(!fem&&mus>=1)ellipsoid(side*tw*.21,.34,.215,tw*.205,.12,.06,B);
+     if(fem&&!und)ellipsoid(side*tw*.21,.47,.205,tw*.28,.17,.07,B);
+   }
+   ellipsoid(0,.705,-.025,tw*.245,.18,.22,sk);
+   if(ogre)ellipsoid(0,.20,.08,tw*.88,.30,.29,bare?sk:B);
    if(!o.robe&&(!o.gear||o.gear.q[3]<0)&&(!o.gear||o.gear.q[2]<0)&&!o.pauld){
      const hi=C(mixHex(o.body||'#6a5a4a','#ffffff',.035));
-     for(const side of[-1,1]){
-       ellipsoid(side*(tw/2+.035),.62,0,.18*mus,.19*mus,.23*mus,B);
-       if(fem)ellipsoid(side*tw*.22,.47,.17,tw*.25,.12,.06,hi);
-       else ellipsoid(side*tw*.235,.5,.17,tw*.29,.145,.065,hi);
-     }
-   }}
+     for(const side of[-1,1])ellipsoid(side*tw*.31,.54,.242,tw*.20,.105,.035,hi);
+   }}}
   if(o.gear){gearChest(o,tw);gearFinishChest(o,tw);if(ORN())ornWaist(o,tw)}
   if(o.tabard){const tz=o.gear&&o.gear.q[3]>=0?(o.gear.m==='plate'?.195:.2):.165;box(0,.3,tz,tw*.56,.6,.02,C(o.tabard));if(o.emb)box(0,.42,tz+.015,.14,.14,.02,C(o.emb),.3)}
   box(0,.06,0,tw+.03,.08,.34,C(o.belt||'#4a3020'),o.beltE||0);if(o.loin){box(0,-.12,.17,tw*.62,.34,.04,C('#6a5034'));box(0,-.1,-.17,tw*.6,.3,.04,C('#5a4430'));box(0,.07,0,tw+.06,.03,.36,C('#a08060'))}
@@ -1496,7 +1528,26 @@ function humanoid0(o){
     if(s===1&&o.atk>0)rx=swingRx(o.atk);if(o.twoH&&s===-1)rx=o.atk>0?swingRx(o.atk):-.55;if(o.twoH)rz=-s*.32;if(s===1&&o.eat)rx=-2.15+Math.sin((o.t||0)*7)*.22;if(o.cast>0)rx=-1.45;if(s===-1&&o.block)rx=-1.25;if(o.spin)rz=s*1.45,rx=-.2;if(o.idleArm&&s===1&&!o.atk)rx=-.35;
     if(o.held==='bow'){const D=o.bowD!==undefined?o.bowD:(o.cast>0?1:0),aim=D>0||o.atk>0||o.cast>0;if(aim){if(s===1){rx=-1.52;rz=-.1}else{rx=-1.3-.25*D;rz=.5+.55*D}}o._bD=D}
     if(s===1)o._arx=rx;
-    MS.rx(rx).rz(rz);{const A=o.bare?sk:C(o.arm||o.body),m2=(und?.75:mus)*(fem?.84:1);ellipsoid(0,-.17,0,.24*m2,.4,.25*m2,A);ellipsoid(0,-.44,.01,.2*m2,.36,.21*m2,o.bare?sk:A)}MS.push().t(0,-.52,0).s(LOOK.hand,LOOK.hand,LOOK.hand).t(0,.52,0);if(!(o.gear&&gearArm(o,s,sk))){if(o.gloves){box(0,-.6,0,.24,.18,.26,C(o.gloves));if(o.gloveTrim)box(0,-.5,0,.26,.04,.28,C(o.gloveTrim),.25)}else{ellipsoid(0,-.64,0,(fem?.15:.17)*mus,.17,(fem?.16:.19)*mus,sk);blob(.07,-.6,.07,.06,.1,.06,sk,.8);if(wor)for(let k=0;k<3;k++)box(-.05+k*.05,-.76,.05,.025,.09,.025,C('#efe6cc'))}}MS.pop();
+    MS.rx(rx).rz(rz);
+    {const A=o.bare?sk:C(o.arm||o.body),m2=(und?.75:mus)*(fem?.84:1);
+      // Shoulder cap flows into biceps, elbow and a tapered forearm.
+      ellipsoid(0,-.075,0,.205*m2,.205,.215*m2,A);
+      ellipsoid(0,-.245,.005,.195*m2,.285,.205*m2,A);
+      ellipsoid(0,-.435,.012,.145*m2,.16,.165*m2,A);
+      ellipsoid(0,-.565,.018,.145*m2,.235,.155*m2,A);
+      ellipsoid(0,-.70,.025,.12*m2,.095,.13*m2,A);
+    }
+    MS.push().t(0,-.61,.015).s(LOOK.hand,LOOK.hand,LOOK.hand).t(0,.61,-.015);
+    if(!(o.gear&&gearArm(o,s,sk))){
+      if(o.gloves){ellipsoid(0,-.64,.025,.155,.14,.16,C(o.gloves));if(o.gloveTrim)ellipsoid(0,-.54,.025,.16,.035,.165,C(o.gloveTrim))}
+      else{
+        ellipsoid(0,-.67,.035,(fem?.115:.13)*mus,.12,.115,sk);
+        for(let f=0;f<4;f++){const fx=(f-1.5)*.052;MS.push().t(fx,-.735,.075).rz((f-1.5)*.10);ellipsoid(0,-.035,0,.024,.085,.026,sk);MS.pop()}
+        MS.push().t(.105,-.65,.045).rz(-.65);ellipsoid(0,-.035,0,.027,.08,.03,sk);MS.pop();
+        if(wor)for(let k=0;k<3;k++){MS.push().t(-.07+k*.07,-.75,.06).rz(-.08);ellipsoid(0,-.035,0,.014,.07,.016,C('#efe6cc'));MS.pop()}
+      }
+    }
+    MS.pop();
     if(s===1&&o.held){MS.push().t(0,-.62,0).s(1.12,1.12,1.12);held(o.held,o.wq||0,o);MS.pop()}
     // Short weapon-impact flare during attack animations.
     if(s===1&&o.atk>0){const ac=o.k==='mage'||o.k==='cleric'?'#8fe8ff':o.k==='warlock'||o.k==='necro'||o.k==='reaper'?'#c77aff':'#ffd36a',phase=(o.t||0)*9,fade=Math.min(1,o.atk*2.5);MS.push().t(0,-.58,.2);for(let z=0;z<4;z++){const a=phase+z*1.571;box(Math.cos(a)*(.18+o.atk*.12),Math.sin(a)*(.18+o.atk*.12),.04,.035,.08,.035,C(ac),.65,fade)}blob(0,0,.06,.08,.08,.08,C(ac),.35,fade);MS.pop()}

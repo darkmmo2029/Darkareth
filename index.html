@@ -1515,7 +1515,7 @@ function humanoid0(o){
    if(!o.robe&&(!o.gear||o.gear.q[3]<0)&&(!o.gear||o.gear.q[2]<0)&&!o.pauld){
      const hi=C(mixHex(o.body||'#6a5a4a','#ffffff',.035));
      for(const side of[-1,1])ellipsoid(side*tw*.31,.54,.242,tw*.20,.105,.035,hi);
-   }}}
+   }}
   if(o.gear){gearChest(o,tw);gearFinishChest(o,tw);if(ORN())ornWaist(o,tw)}
   if(o.tabard){const tz=o.gear&&o.gear.q[3]>=0?(o.gear.m==='plate'?.195:.2):.165;box(0,.3,tz,tw*.56,.6,.02,C(o.tabard));if(o.emb)box(0,.42,tz+.015,.14,.14,.02,C(o.emb),.3)}
   box(0,.06,0,tw+.03,.08,.34,C(o.belt||'#4a3020'),o.beltE||0);if(o.loin){box(0,-.12,.17,tw*.62,.34,.04,C('#6a5034'));box(0,-.1,-.17,tw*.6,.3,.04,C('#5a4430'));box(0,.07,0,tw+.06,.03,.36,C('#a08060'))}

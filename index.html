@@ -1537,7 +1537,19 @@ function humanoid0(o){
   if(o.wings)for(const s of[-1,1]){MS.push().t(s*.15,.55,-.18).ry(s*.6).rz(s*(.3+Math.sin(t*3)*.1));box(s*.35,.1,0,.7,.5,.04,C(o.wings));MS.pop()}
   if(o.flag!==undefined&&o.flag>=0){box(0,.6,-.26,.06,1.9,.06,C('#5a3a22'));MS.push().t(0,1.28,-.28).ry(Math.PI/2+Math.sin(t*4)*.15);box(.3,0,0,.6,.55,.03,C(FAC[o.flag].main),.25);box(.3,0,.02,.2,.2,.01,C(FAC[o.flag].trim),.5);MS.pop()}
   MS.push().t(0,.72,0).ry(o.look||0).rx(o.nod||0);if(!ogre)MS.s(HEADS,HEADS,HEADS);if(gob)MS.t(0,.02,.03).s(1.22,1.22,1.22);
-  if(wor)wolfHead(o,sk,skD);else if(gob)goblinHead(o,sk,skD);else if(hk)hornHead(o,sk,skD);else if(ogre){blob(0,.3,0,.44,.44,.44,sk,.9);blob(0,.12,.06,.5,.26,.44,sk,.85);blob(0,.4,.18,.44,.1,.14,skD,.8);blob(0,.27,.23,.12,.12,.09,sk,.8);for(const q of[-1,1]){blob(q*.24,.32,-.02,.09,.16,.06,sk,.6);MS.push().t(q*.12,.17,.24).rz(q*.15);box(0,.06,0,.06,.16,.05,C('#efe6cc'));MS.pop()}}
+  if(wor)wolfHead(o,sk,skD);else if(gob)goblinHead(o,sk,skD);else if(hk)hornHead(o,sk,skD);else if(ogre){
+    ellipsoid(0,.31,-.02,.46,.47,.43,sk);
+    ellipsoid(0,.12,.12,.48,.26,.35,sk);
+    ellipsoid(0,.36,.205,.39,.10,.095,skD);
+    ellipsoid(0,.22,.285,.15,.14,.11,sk);
+    ellipsoid(0,.135,.385,.17,.08,.055,C(mixHex(o.skin||'#6a6a54','#000000',.35)));
+    for(const side of[-1,1]){
+      ellipsoid(side*.28,.29,.015,.10,.17,.085,sk);
+      MS.push().t(side*.12,.15,.31).rz(side*.12);
+      ellipsoid(0,.045,0,.035,.115,.027,C('#efe6cc'));
+      MS.pop();
+    }
+  }
   else{
     const jaw=und?C(mixHex(o.skin||'#c8a080','#000000',.2)):sk;
     ellipsoid(0,.30,0,.395,.48,.405,sk);
@@ -1564,9 +1576,15 @@ function humanoid0(o){
   if(race==='emberelf')for(const side of[-1,1]){MS.push().t(side*.30,.32,-.04).rz(-side*1.18).rx(.2);ellipsoid(0,.20,0,.052,.43,.075,sk);ellipsoid(0,.34,.01,.035,.23,.05,sk);MS.pop()}
 
   if(race==='lumari'){for(const s of[-1,1]){MS.push().t(s*.2,.5,-.08).rx(-.9).rz(-s*.25);box(0,.1,0,.08,.22,.08,C('#3a3048'));box(0,.24,-.04,.06,.14,.06,C('#3a3048'));MS.pop()}if(!fem)for(const s of[-1,1])box(s*.12,-.06,.22,.06,.22,.06,sk)}
-  if(o.horns)for(const s of[-1,1]){MS.push().t(s*.2,.5,-.05).rz(-s*.5).rx(-.4);box(0,.12,0,.08,.26,.08,C(o.horns));box(0,.28,-.04,.05,.14,.05,C(o.horns));MS.pop()}
+  if(o.horns)for(const side of[-1,1]){
+    MS.push().t(side*.2,.5,-.05).rz(-side*.5).rx(-.4);
+    ellipsoid(0,.11,0,.065,.18,.065,C(o.horns));
+    MS.push().t(side*.025,.16,0).rz(side*.22);
+    ellipsoid(0,.09,0,.042,.15,.042,C(o.horns));
+    MS.pop();MS.pop();
+  }
   if(!fem&&!ogre&&!und)beardDraw(o,sk);
-  if(race==='dwarf'&&fem&&o.hr!==4)for(const s of[-1,1])box(s*.24,-.02,.08,.08,.42,.08,C(o.hc));
+  if(race==='dwarf'&&fem&&o.hr!==4)for(const side of[-1,1]){MS.push().t(side*.24,-.02,.08).rz(-side*.12);ellipsoid(0,-.08,0,.055,.26,.06,C(o.hc));MS.pop()}
   const hat=o.gear&&o.gear.q[1]>=0?'gear':o.hat;
   if(hat==='gear'){gearHelm(o);gearFinishHelm(o)}
   else if(!hat||hat==='none'){if(o.hc)hairDraw(o)}

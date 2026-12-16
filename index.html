@@ -4268,7 +4268,9 @@ const SLOTS=['weapon','head','shoulders','chest','hands','legs','feet'];
 const SLOTN={weapon:'Weapon',head:'Head',shoulders:'Shoulders',chest:'Chest',hands:'Hands',legs:'Legs',feet:'Feet'};
 const SLOTW={weapon:1,head:.85,shoulders:.75,chest:1,hands:.65,legs:.9,feet:.65};
 // ---- jewelry and trinkets (from level 15) ----
-const ACC=['neck','ring1','ring2','trink1','trink2'],ACCREQ=15;
+// Inventory types differ from the five named equipment positions.
+const ACC_KIND={neck:'neck',ring1:'ring',ring2:'ring',trink1:'trinket',trink2:'trinket'};
+const ACC=Object.keys(ACC_KIND),ACCREQ=15;
 Object.assign(SLOTN,{neck:'Neck',ring:'Ring',ring1:'Ring',ring2:'Ring',trinket:'Trinket',trink1:'Trinket',trink2:'Trinket'});Object.assign(SLOTW,{neck:.55,ring:.5,trinket:.4});
 const MELEE=['warrior','reaper','shaman','druid'],CASTER=['mage','warlock','cleric','shaman','druid','necro'],MANA=['mage','warlock','cleric','shaman','druid','necro'],PETC=['ranger','warlock','necro','reaper','mage'];
 const TRINKETS={
@@ -4339,15 +4341,25 @@ const PVPTITLE=['Recruit','Recruit','Soldier','Gladiator','Gladiator','Veteran',
 function pvpItem(slot,cl,lv){lv=lv||15;const bi=Math.max(0,BRACKETS.indexOf(lv)),q=lv<10?1:lv<30?2:lv<50?3:4;const it=makeItem(lv,slot,q,cl,mulberry(500+SLOTS.indexOf(slot)+lv*31));
   it.n=PVPTITLE[bi]+"'s "+(slot==='weapon'?WEPN[CLASSES[cl].wep][bi%4]:MAT[CLASSES[cl].mat].n[slot]);it.pvp=Math.round((slot==='weapon'?4:2)+lv/10*(slot==='weapon'?1.2:.6));
   it.tok=Math.round((slot==='weapon'?8:slot==='chest'||slot==='legs'?6:4)*(1+lv/15));it.sell=Math.round(5+lv);it.req=lv;return it}
+// Generate and reload powers from the same definitions. Never trust serialized ability data.
+function accessoryEffect(it,T,M){
+  const sc=1+.25*Math.max(0,it.q-2);
+  if(M){it.fx={[M[0]]:+(M[1]*sc).toFixed(3)};it.fxd='Equip: '+M[2].replace(/\d+/,v=>Math.round(+v*sc*10)/10);return}
+  if(T.fx){it.fx={};for(const k in T.fx)it.fx[k]=+(T.fx[k]*sc).toFixed(3);it.fxd='Equip: '+T.d.replace(/(\d+(\.\d+)?)%/,(m0,a)=>Math.round(+a*sc*10)/10+'%')}else{it.use={...T.use};if(it.use.v){it.use.v=+(it.use.v*sc).toFixed(2);it.fxd=T.d.replace(/(\d+)%/,()=>Math.round(it.use.v*100)+'%')}else it.fxd=T.d}
+}
 function makeAcc(il,kind,q,cl,R,tk){R=R||Math.random;il=Math.max(ACCREQ,il);const C=CLASSES[cl],budget=(4+il*1.15)*SLOTW[kind]*RAR[q].m,keys=Object.keys(C.sw),prim=keys[Math.floor(R()*keys.length)],st={};
   st[prim]=Math.max(1,Math.round(budget*.6*(.85+R()*.3)));st.sta=Math.max(1,Math.round(budget*.4*(.85+R()*.3)));
-  const it={u:uid(),s:kind,q,il,st,c:cl,acc:1,v:Math.floor(R()*6)},sc=1+.25*Math.max(0,q-2);
+  const it={u:uid(),s:kind,q,il,st,c:cl,acc:1,v:Math.floor(R()*6)};
   if(kind==='trinket'){const ok=Object.keys(TRINKETS).filter(k=>!TRINKETS[k].cls||TRINKETS[k].cls.includes(cl));tk=tk&&TRINKETS[tk]?tk:ok[Math.floor(R()*ok.length)];const T=TRINKETS[tk];it.tk=tk;it.n=(q>=4?'Ancient ':q>=3?'Empowered ':'')+T.n;
-    if(T.fx){it.fx={};for(const k in T.fx)it.fx[k]=+(T.fx[k]*sc).toFixed(3);it.fxd='Equip: '+T.d.replace(/(\d+(\.\d+)?)%/,(m0,a)=>Math.round(+a*sc*10)/10+'%')}else{it.use={...T.use};if(it.use.v){it.use.v=+(it.use.v*sc).toFixed(2);it.fxd=T.d.replace(/(\d+)%/,()=>Math.round(it.use.v*100)+'%')}else it.fxd=T.d}}
-  else{it.n=`${ADJ[q][Math.floor(R()*ADJ[q].length)]} ${(kind==='neck'?NECKN:RINGN)[Math.floor(R()*6)]} ${SUF[prim]}`;if(q>=2){const M=MINORFX[Math.floor(R()*MINORFX.length)];it.fx={[M[0]]:+(M[1]*sc).toFixed(3)};it.fxd='Equip: '+M[2].replace(/\d+/,v=>Math.round(+v*sc*10)/10)}}
+    accessoryEffect(it,T)}
+  else{it.n=`${ADJ[q][Math.floor(R()*ADJ[q].length)]} ${(kind==='neck'?NECKN:RINGN)[Math.floor(R()*6)]} ${SUF[prim]}`;if(q>=2)accessoryEffect(it,null,MINORFX[Math.floor(R()*MINORFX.length)])}
   it.sell=Math.round((il*2+5)*(1+q)*1.2);return it}
 function accShop(lv,cl){const R=mulberry(7100+lv*31+cl.length*7),L=[];const q=lv<30?2:3;for(const k of['neck','ring','ring'])L.push(makeAcc(lv,k,q,cl,R));
-  const ok=Object.keys(TRINKETS).filter(k=>!TRINKETS[k].cls||TRINKETS[k].cls.includes(cl));for(let i=0;i<5;i++)L.push(makeAcc(lv,'trinket',q,cl,R,ok[(Math.floor(lv/5)*3+i*7)%ok.length]));
+  const ok=Object.keys(TRINKETS).filter(k=>!TRINKETS[k].cls||TRINKETS[k].cls.includes(cl));// Keep both active and passive choices in every level bracket.
+  for(const active of [true,false]){
+    const pool=ok.filter(k=>!!TRINKETS[k].use===active);
+    for(let i=0;i<Math.min(3,pool.length);i++)L.push(makeAcc(lv,'trinket',q,cl,R,pool[(Math.floor(lv/5)*3+i)%pool.length]))
+  }
   for(const it of L){it.price=Math.round(it.il*(it.s==='trinket'?16:12)+60);it.req=Math.max(ACCREQ,lv);it.minL=ACCREQ}return L}
 function rollAcc(m,T){if(m.lvl<ACCREQ||P.lvl<ACCREQ-2)return null;const ch=T.boss||T.wboss?.6:T.dboss?.22:T.rare?.3:.025;if(Math.random()>ch)return null;
   const kind=Math.random()<.45?'trinket':Math.random()<.5?'ring':'neck',q=T.boss||T.wboss?4:T.dboss||T.rare?(Math.random()<.3?4:3):dropRarity(m.lvl)>=3?3:2;return makeAcc(m.lvl,kind,q,P.cls)}
@@ -5112,7 +5124,7 @@ function rollGear(L,force,qOverride,own){if(!force&&Math.random()>(INST&&INST.ki
 function equip(it){if(it.c!==P.cls){say(`Only ${CLASSES[it.c].n}s can use that.`);return}if(it.acc&&P.lvl<ACCREQ){say(`Rings, necks and trinkets can be worn from level ${ACCREQ}.`);return}const i=P.bag.indexOf(it);if(i<0)return;
   let sl=it.s;if(it.acc){if(it.s==='neck')sl='neck';else{const a=it.s==='ring'?'ring1':'trink1',b=it.s==='ring'?'ring2':'trink2';if(it.tk&&[a,b].some(x=>P.eq[x]&&P.eq[x].tk===it.tk))sl=P.eq[a]&&P.eq[a].tk===it.tk?a:b;else sl=!P.eq[a]?a:!P.eq[b]?b:a}}
   const old=P.eq[sl];P.bag.splice(i,1);if(old)P.bag.push(old);P.eq[sl]=it;const fr=P.hp/maxHp();recalc();P.hp=Math.round(maxHp()*fr);chat(`You equip [${it.n}].`,'q'+it.q);hotSig='';saveSoon()}
-function unequip(slot){const it=P.eq[slot];if(!it)return;if(bagUsed()>=bagMax()){say('Your bags are full.');return}P.eq[slot]=null;P.bag.push(it);recalc();P.hp=Math.min(P.hp,maxHp());saveSoon()}
+function unequip(slot){const it=P.eq[slot];if(!it)return;if(bagUsed()>=bagMax()){say('Your bags are full.');return}P.eq[slot]=null;hotSig='';P.bag.push(it);recalc();P.hp=Math.min(P.hp,maxHp());saveSoon()}
 
 // ================= particles / text =================
 function puff(x,y,z,c,n,sp,life,opt={}){for(let i=0;i<n;i++){const a=Math.random()*6.283,u=Math.random()*2-1,r=Math.sqrt(1-u*u)*sp*(.4+Math.random()*.6);parts.push({x,y,z,vx:Math.cos(a)*r,vy:u*sp*.6+(opt.up||0),vz:Math.sin(a)*r,life:life*(.6+Math.random()*.6),max:life,c:col(c),s:opt.s||.12,e:opt.e===undefined?1:opt.e,g:opt.g===undefined?-4:opt.g})}}
@@ -7221,7 +7233,7 @@ function hotSlots(){const c=cls(),a=abList(),pr=Object.keys(P.profs).filter(k=>!
   pr.forEach((p,i)=>L.push({k:''+(8+i),ic:'prof_'+p,cd:'pf'+i,dur:PROFS[p].act.cd,lab:`${PROFS[p].act.n}: ${PROFS[p].act.d}`}));
   const food=bestFood();if(food)L.push({k:'0',ic:food,cd:'food',dur:20,n:P.inv[food]||0,lab:ITEMS[food].n+': '+(ITEMS[food].d||'')});return L}
 const SLOTACT={h:()=>useHearth(),c1:()=>useClass(0),c2:()=>useClass(1),c3:()=>useClass(2),c4:()=>useClass(3),c5:()=>useClass(4),t1:()=>useTrinket(1),t2:()=>useTrinket(2),ib:()=>useIceBlock(),u:()=>useUlt(),'1':()=>useMain(),'2':()=>useAbility(0),'3':()=>useAbility(1),'4':()=>useAbility(2),'5':()=>drink('hpot'),'6':()=>drink('mpot'),'7':useRacial,'8':()=>profAbility(0),'9':()=>profAbility(1),'0':()=>{const f=bestFood();if(f)eat(f);else say('You have no food. Learn Cooking and cook some at a fire.')}};
-function buildHotbar(){const s=hotSlots(),sig=s.map(x=>x.ic+(x.locked?'L':'')).join()+P.cls+(padActive?'p':'k');if(sig===hotSig)return;hotSig=sig;
+function buildHotbar(){const s=hotSlots(),sig=s.map(x=>(x.ic?.u||x.ic)+(x.locked?'L':'')).join()+P.cls+(padActive?'p':'k');if(sig===hotSig)return;hotSig=sig;
   $('hotbar').innerHTML=`<svg class="capL" viewBox="0 0 78 86" aria-hidden="true"><defs><linearGradient id="cgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8c8a0"/><stop offset=".45" stop-color="#8a7a5a"/><stop offset="1" stop-color="#3a3020"/></linearGradient><linearGradient id="cgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8c46a"/><stop offset="1" stop-color="#6a4a1a"/></linearGradient></defs><path d="M70 84 L70 40 Q58 22 40 18 Q50 6 44 2 Q34 10 26 8 Q30 16 22 20 Q10 18 4 10 Q2 26 12 34 Q4 38 2 50 Q12 46 20 50 Q14 58 16 70 Q24 62 32 64 L34 84 Z" fill="url(#cgG)" stroke="#1a140a" stroke-width="2"/><path d="M40 18 Q32 30 34 44 M22 20 Q26 34 34 44 M20 50 Q28 48 34 44" stroke="#4a3e2a" stroke-width="2" fill="none"/><circle cx="46" cy="30" r="3" fill="#ffd86a" stroke="#000"/><path d="M34 84 L34 62 L72 62 L72 84 Z" fill="url(#cgB)" stroke="#1a1208" stroke-width="2"/><path d="M40 70 h26 M40 77 h26" stroke="#3a2a10" stroke-width="1.5"/></svg><svg class="capR" viewBox="0 0 78 86" aria-hidden="true"><defs><linearGradient id="cgG2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8c8a0"/><stop offset=".45" stop-color="#8a7a5a"/><stop offset="1" stop-color="#3a3020"/></linearGradient><linearGradient id="cgB2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8c46a"/><stop offset="1" stop-color="#6a4a1a"/></linearGradient></defs><path d="M70 84 L70 40 Q58 22 40 18 Q50 6 44 2 Q34 10 26 8 Q30 16 22 20 Q10 18 4 10 Q2 26 12 34 Q4 38 2 50 Q12 46 20 50 Q14 58 16 70 Q24 62 32 64 L34 84 Z" fill="url(#cgG2)" stroke="#1a140a" stroke-width="2"/><path d="M40 18 Q32 30 34 44 M22 20 Q26 34 34 44 M20 50 Q28 48 34 44" stroke="#4a3e2a" stroke-width="2" fill="none"/><circle cx="46" cy="30" r="3" fill="#ffd86a" stroke="#000"/><path d="M34 84 L34 62 L72 62 L72 84 Z" fill="url(#cgB2)" stroke="#1a1208" stroke-width="2"/><path d="M40 70 h26 M40 77 h26" stroke="#3a2a10" stroke-width="1.5"/></svg>`+(()=>{const cell=x=>`<div class="slot" data-k="${x.k}" title="${esc(x.lab)}" role="button" aria-label="${esc(x.lab)}"><img src="${iconOf(x.ic)}" alt=""><kbd>${slotKey(x.k)}</kbd><em></em><div class="cd"></div><span class="cdt"></span></div>`,top=s.filter(x=>/^c/.test(x.k)),main=s.filter(x=>!/^c/.test(x.k));return(top.length?`<div class="hrow top">${top.map(cell).join('')}</div>`:'')+`<div class="hrow main">${main.map(cell).join('')}</div>`})()}
 $('hotbar').addEventListener('pointerdown',e=>{const el=e.target.closest('.slot');if(!el)return;e.preventDefault();e.stopPropagation();SLOTACT[el.dataset.k]()});
 function nearNpc(){let best=null,bd=3;for(const n of allNpcs()){const d=Math.hypot(n.x-P.x,n.z-P.z);if(d<bd&&Math.abs(n.y-P.y)<2.5){bd=d;best=n}}return best}
@@ -7388,7 +7400,7 @@ function openShop(){const K=talkNpc&&['shop','wep','arm'].includes(talkNpc.k)?ta
     h+='<h3>Supplies</h3>'+sup.map(([id,n,pr])=>`<div class="item"><img src="${iconOf(id)}" alt=""><div><b>${n} \u00d7 ${ITEMS[id].n}</b><small>${esc(ITEMS[id].d)}</small></div><div class="acts"><span class="price">${pr}g</span><button class="btn" data-act="buys:${id}" ${P.gold<pr?'disabled':''}>Buy</button></div></div>`).join('');
     h+=`<p><small>Mounts are sold by the Stable Master, and food and bigger bags by the Provisioner. Both stand by the south gate.</small></p>`;
     if(K==='shop'&&talkNpc&&talkNpc.k==='shop'&&talkNpc.f===P.f){h+='<h3>Flight training</h3>'+(P.flight?'<p><small><b>Flight License learned.</b> Your hero may fly on eligible mounts from level '+FLY_LV+'.</small></p>':`<div class="item"><img src="${iconOf('flymount')}" alt=""><div><b>Flight License</b><small>Unlocks flying mounts at level ${FLY_LV}. Permanently learned by this hero.</small></div><div class="acts"><span class="price">${FLIGHT_LICENSE_PRICE.toLocaleString()}g</span><button class="btn" data-act="buyflight" ${P.gold<FLIGHT_LICENSE_PRICE?'disabled':''}>${P.gold<FLIGHT_LICENSE_PRICE?'Need more gold':'Buy license'}</button></div></div>`)}
-    if(K==='shop'){VG=VG.concat(accShop(Math.max(ACCREQ,shopLv),P.cls))}h+=`<h3>${K==='wep'?'Weapons':K==='arm'?'Armor':'Gear, rings, necks and trinkets'} for every level</h3>${K==='shop'?'<p><small>Rings, necks and trinkets can be worn from level 15.</small></p>':''}`+lvPicker('shoplv',shopLv)+VG.map((it,i)=>`<div class="item"><img class="r${it.q}" src="${iconOf(it)}" alt=""><div>${itemHTML(it,true)}</div><div class="acts"><span class="price">${it.price}g</span><button class="btn" data-act="buyg:${i}" ${P.gold<it.price||P.lvl<it.req?'disabled':''}>${P.lvl<it.req?'Level '+it.req:'Buy'}</button></div></div>`).join('')}
+    if(K==='shop'){VG=accShop(Math.max(ACCREQ,shopLv),P.cls).concat(VG)}h+=`<h3>${K==='wep'?'Weapons':K==='arm'?'Armor':'Gear, rings, necks and trinkets'} for every level</h3>${K==='shop'?'<p><small>Rings, necks and trinkets can be worn from level 15.</small></p>':''}`+lvPicker('shoplv',shopLv)+VG.map((it,i)=>`${K==='shop'?(i===0?'<h3>Necklaces and rings</h3>':it.tk&&!VG[i-1].tk?'<h3>Trinkets</h3>':!it.acc&&VG[i-1].acc?'<h3>Weapons and armor</h3>':''):''}<div class="item"><img class="r${it.q}" src="${iconOf(it)}" alt=""><div>${itemHTML(it,true)}</div><div class="acts"><span class="price">${it.price}g</span><button class="btn" data-act="buyg:${i}" ${P.gold<it.price||P.lvl<it.req?'disabled':''}>${P.lvl<it.req?'Level '+it.req:'Buy'}</button></div></div>`).join('')}
   else{const ids=Object.keys(P.inv).filter(k=>ITEMS[k]&&ITEMS[k].sell&&P.inv[k]>0);if(!ids.length&&!P.bag.length)h+='<p>Nothing to sell yet. Monsters drop loot, and professions gather materials.</p>';
     h+=P.bag.map((it,i)=>`<div class="item"><img class="r${it.q}" src="${iconOf(it)}" alt=""><div>${itemHTML(it)}</div><div class="acts"><button class="btn" data-act="sellg:${i}">Sell \u00b7 ${it.sell}g</button></div></div>`).join('');
     for(const id of ids){const it=ITEMS[id],n=P.inv[id];h+=`<div class="item"><img src="${iconOf(id)}" alt=""><div><b class="${it.leg?'q5':''}">${esc(it.n)} \u00d7 ${n}</b><small>${it.sell}g each</small></div><div class="acts"><button class="btn alt" data-act="sell:${id}">Sell 1</button><button class="btn" data-act="sellall:${id}">All \u00b7 ${n*it.sell}g</button></div></div>`}}
@@ -8436,16 +8448,35 @@ function migrateOld(o){if(!o||typeof o.name!=='string'||!CLASSES[o.cls])return n
   const eq={weapon:makeItem(L,'weapon',rarityFor(L),o.cls),head:null,shoulders:null,chest:makeItem(L,'chest',rarityFor(L),o.cls),hands:null,legs:L>=5?makeItem(L,'legs',rarityFor(L),o.cls):null,feet:null};
   const nm=String(o.name).replace(/[^A-Za-z\u00c0-\u00ff]/g,'').slice(0,16);return{v:4,t:Date.now(),id:uid(),name:nm.length>=3?fixName(nm):'Wanderer',f,race,cls:o.cls,g:0,sk:1,hr:0,hc:1,lvl:L,xp:0,gold:num(o.gold,0,1e8,0)|0,tokens:0,honor:num(o.honor,0,1e6,0)|0,kills:num(o.kills,0,1e8,0)|0,inv:{hpot:num(o.inv&&o.inv.hpot,0,99,3)|0},bag:[],eq,mount:!!(o.mount||o.horse),quests:{a:[],d:[]},profs:{},made:o.made||Date.now(),leg:false,pvp:false}}
 const num=(v,a,b,d)=>Number.isFinite(+v)?clamp(+v,a,b):d;
-function validItem(it,cl){if(!it||typeof it!=='object'||typeof it.n!=='string'||!SLOTS.includes(it.s)||!RAR[it.q|0]||!CLASSES[it.c]||!it.st||typeof it.st!=='object')return null;
+function validItem(it,cl){if(!it||typeof it!=='object'||typeof it.n!=='string'||!(SLOTS.includes(it.s)||['neck','ring','trinket'].includes(it.s))||!RAR[it.q|0]||!CLASSES[it.c]||!it.st||typeof it.st!=='object')return null;
   const o={u:typeof it.u==='string'?it.u:uid(),s:it.s,q:it.q|0,il:num(it.il,1,70,1)|0,c:it.c,n:it.n.slice(0,60),st:{},sell:num(it.sell,0,1e5,1)|0};for(const k of['sta','str','agi','int'])if(it.st[k])o.st[k]=num(it.st[k],0,3000,0)|0;
+  if(cl&&o.c!==cl)return null;
+  if(!SLOTS.includes(o.s)){
+    o.acc=1;o.v=num(it.v,0,5,0)|0;
+    if(o.s==='trinket'){
+      const T=typeof it.tk==='string'&&Object.hasOwn(TRINKETS,it.tk)&&TRINKETS[it.tk];
+      if(!T||(T.cls&&!T.cls.includes(o.c)))return null;
+      o.tk=it.tk;accessoryEffect(o,T)
+    }else if(o.q>=2){
+      const M=MINORFX.find(([k])=>it.fx&&Object.hasOwn(it.fx,k));
+      if(M)accessoryEffect(o,null,M)
+    }
+    return o
+  }
+  if(it.pve)o.pve=num(it.pve,0,20,0)|0;
+  if(SETLV.some(l=>it.set==='pvp'+l||it.set==='pve'+l)&&typeof it.setn==='string'){
+    o.set=it.set;o.setn=it.setn.slice(0,80);o.req=Number(it.set.slice(3))
+  }
   if(it.dmg){o.dmg=num(it.dmg,0,2000,1)|0;o.wt=CLASSES[o.c].wep;
     if(o.c==='rogue'&&it.wt!=='dagger')o.n=o.n.replace(/\b(Blade|Longsword|Broadsword|Saber)\b/g,word=>WEPN.dagger[WEPN.sword.indexOf(word)])
-  }if(it.arm)o.arm=num(it.arm,0,5000,0)|0;if(it.pvp)o.pvp=num(it.pvp,0,20,0)|0;if(['dmg','hp','crit'].includes(it.leg)){o.leg=it.leg;o.legd=LEGFX.find(x=>x.k===it.leg).d}if(cl&&o.c!==cl)return null;return o}
+  }if(it.arm)o.arm=num(it.arm,0,5000,0)|0;if(it.pvp)o.pvp=num(it.pvp,0,20,0)|0;if(['dmg','hp','crit'].includes(it.leg)){o.leg=it.leg;o.legd=LEGFX.find(x=>x.k===it.leg).d}return o}
 function loadHero(h){newHero({id:h.id,name:String(h.name).slice(0,16)||'Hero',f:h.f,race:h.race,cls:h.cls,...appearance(h),g:h.g,sk:num(h.sk,0,9,0)|0,hr:num(h.hr,0,HAIRS.length-1,0)|0,bd:h.bd===undefined?(h.race==='dwarf'&&!h.g?3:0):num(h.bd,0,6,0)|0,hc:num(h.hc,0,7,0)|0});
   Object.assign(P,{lvl:num(h.lvl,1,MAXL,1)|0,xp:num(h.xp,0,1e8,0),gold:num(h.gold,0,1e9,0)|0,tokens:num(h.tokens,0,1e6,0)|0,honor:num(h.honor,0,1e7,0)|0,kills:num(h.kills,0,1e8,0)|0,mount:!!h.mount,flight:!!h.flight,drake:!!h.drake,wyrmT:num(h.wyrmT,0,Date.now()+1e6,0),raidT:num(h.raidT,0,Date.now()+1e6,0),dunLog:Array.isArray(h.dunLog)?h.dunLog.filter(t=>Number.isFinite(t)).slice(-5):[],mounts:Array.isArray(h.mounts)?h.mounts.filter(k=>typeof k==='string'&&MOUNTS[k]):[],mk:typeof h.mk==='string'&&MOUNTS[h.mk]?h.mk:'',bagX:num(h.bagX,0,18,0)|0,leg:!!h.leg,pvp:!!h.pvp,made:h.made||Date.now()});
   P.inv={};if(h.inv&&typeof h.inv==='object')for(const k in h.inv)if(ITEMS[k])P.inv[k]=num(h.inv[k],0,99999,0)|0;
   P.bag=Array.isArray(h.bag)?h.bag.map(it=>validItem(it)).filter(Boolean).slice(0,BAGMAX+30):[];
-  if(h.eq&&typeof h.eq==='object')for(const s of SLOTS){const it=validItem(h.eq[s],P.cls);P.eq[s]=it&&it.s===s?it:(s==='weapon'||s==='chest'?P.eq[s]:null)}
+  if(h.eq&&typeof h.eq==='object')for(const s of SLOTS.concat(ACC)){
+    const it=validItem(h.eq[s],P.cls);
+    P.eq[s]=it&&it.s===(ACC_KIND[s]||s)?it:(s==='weapon'||s==='chest'?P.eq[s]:null)}
   const allQ=questsFor(P.f).map(q=>q.id);if(HOMES[P.race])allQ.push(HOMES[P.race].id);
   if(h.quests&&typeof h.quests==='object'){P.quests={a:(Array.isArray(h.quests.a)?h.quests.a:[]).filter(a=>a&&allQ.includes(a.id)).map(a=>({id:a.id,p:num(a.p,0,99,0)|0})).slice(0,6),d:(Array.isArray(h.quests.d)?h.quests.d:[]).filter(id=>allQ.includes(id))}}
   P.spec=typeof h.spec==='string'&&SPECS[P.cls]&&SPECS[P.cls].some(x=>x.k===h.spec)?h.spec:null;P.raidL={};if(h.raidL&&typeof h.raidL==='object')for(const k of Object.keys(DUNGEONS).filter(k=>DUNGEONS[k].rift))if(typeof h.raidL[k]==='number')P.raidL[k]=h.raidL[k];

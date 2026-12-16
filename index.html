@@ -1340,7 +1340,72 @@ float shadowAt(vec3 w,vec3 n,float nl){if(uShOn<.01||nl<=0.)return 1.;vec4 p=uLV
 vec3 hemiAt(vec3 n){return mix(uGnd,uAmb,.5+.5*n.y);}`;
 let PC,PB,PS,PCS,PBS,texArr,cubeVAO,cubeIB,instBuf,skyVAO,rndVAO,rndN=0;
 const chunks=[];
+// Indexed two-segment ribbons. One instance per rooted tuft, two distance bands.
+const meadow={bands:[0,1].map(()=>({data:new Float32Array(8192*8),n:0}))};
+function initMeadow(){
+  meadow.shader=prog(`#version 300 es
+layout(location=0)in vec4 blade;
+layout(location=1)in vec4 root;
+layout(location=2)in vec4 wind;
+uniform mat4 uVP;uniform vec3 uCam;
+out vec3 world;out vec3 pigment;out float tip;out float gust;
+void main(){
+ float a=blade.x+wind.x;
+ vec2 dir=vec2(cos(a),sin(a));
+ tip=blade.y;gust=wind.y;
+ float h=root.w*(.52+.53*blade.z);
+ float lean=.19+.63*gust;
+ vec2 offset=dir*(blade.w*.37+tip*tip*h*.32);
+ offset+=vec2(.93,.36)*h*lean*tip*(.31+.69*tip);
+ vec3 view=uCam-root.xyz;
+ vec2 side=normalize(vec2(view.z,-view.x)+vec2(.0001));
+ offset+=side*(float((gl_VertexID%5)%2)*2.-1.)*(1.-tip*tip)*(.018+.013*wind.w);
+ world=root.xyz+vec3(offset.x,h*tip*(1.-.37*lean*lean),offset.y);
+ float gold=smoothstep(.55,.88,blade.z*.66+wind.z*.34);
+ pigment=mix(vec3(.10,.31,.105),vec3(.36,.54,.145),blade.z*.69+wind.z*.31);
+ pigment=mix(pigment,vec3(.98,.72,.26),gold*smoothstep(.49,.93,tip));
+ gl_Position=uVP*vec4(world,1.);
+}`,`#version 300 es
+precision highp float;precision highp sampler2DShadow;
+${FOGF}${LITF}
+uniform vec3 uCam;in vec3 world;in vec3 pigment;in float tip;in float gust;out vec4 o;
+void main(){
+ vec3 eye=uCam-world;
+ float sd=shadowAt(world,vec3(0.,1.,0.),max(.12,uSun.y));
+ float scatter=pow(max(0.,dot(-normalize(eye),uSun)),4.);
+ vec3 c=pigment*(uAmb*.88+uSunL*sd*(.46+.54*gust))*(.38+.81*tip);
+ c+=vec3(1.,.81,.32)*uSunL*sd*tip*tip*(.09+.21*gust+.66*scatter);
+ o=vec4(mix(c,uFog,fogF(length(eye))),1.);
+}`);
+  const v=[],idx=[];
+  for(let j=0;j<28;j++){
+    const k=j*5;
+    for(const t of [0,0,.57,.57,1])v.push(j*2.39996,t,hash2(j,3,92),Math.sqrt(hash2(j,2,91)));
+    idx.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4)
+  }
+  gl.bindVertexArray(meadow.vao=gl.createVertexArray());
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,meadow.buf=gl.createBuffer());
+  for(let i=1;i<=2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,(i-1)*16);gl.vertexAttribDivisor(i,1)}
+  gl.bindVertexArray(null)
+}
+function renderMeadow(){
+  if(!meadow.bands.some(b=>b.n))return;
+  const p=meadow.shader;gl.useProgram(p.p);setEnvU(p);
+  gl.uniformMatrix4fv(p.u.uVP,false,VP);gl.uniform3fv(p.u.uCam,CAM.eye);
+  gl.disable(gl.CULL_FACE);gl.bindVertexArray(meadow.vao);gl.bindBuffer(gl.ARRAY_BUFFER,meadow.buf);
+  for(let i=0;i<2;i++){
+    const b=meadow.bands[i];if(!b.n)continue;
+    gl.bufferData(gl.ARRAY_BUFFER,b.data.subarray(0,b.n*8),gl.STREAM_DRAW);
+    gl.drawElementsInstanced(gl.TRIANGLES,9*(i?7:28),gl.UNSIGNED_SHORT,0,b.n);
+    b.n=0
+  }
+  gl.bindVertexArray(null);gl.enable(gl.CULL_FACE)
+}
 function initGL(){
+  initMeadow();
   PC=prog(`#version 300 es
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aT;layout(location=2)in vec2 aL;layout(location=3)in vec3 aN;
 uniform mat4 uVP;uniform vec3 uCam;out vec3 vT;out vec2 vL;out float vD;out vec3 vW;out vec3 vN;
@@ -1710,8 +1775,19 @@ void main(){vec4 w=uInv*vec4(vP,1.,1.);vec3 d=normalize(w.xyz/w.w-uCam);
  if(uCloud>.5&&d.y>-.02){vec2 cd=d.xz/max(length(d.xz),1e-4);
    float hf=.03+.10*pow(fbm(cd*2.2+11.,5),1.6)+.035*fbm(cd*9.+3.,3),hn=.012+.07*pow(fbm(cd*3.6+27.,5),1.8);
    vec3 fc=mix(uHor,mix(uTop,uHor,.5)*.9,.38),nc=mix(uHor,uTop*.55+uHor*.25,.55);
+   float ridge=abs(fbm(cd*6.1+21.,4)-.48);
+   hf+=.115*ridge+.035*(1.-smoothstep(.0,.28,ridge));
    if(d.y<hf)c=mix(uHor,fc,.35+.65*smoothstep(0.,hf,d.y));
-   if(d.y<hn)c=mix(uHor,nc,.45+.55*smoothstep(0.,hn,d.y));}
+   if(d.y<hn)c=mix(uHor,nc,.45+.55*smoothstep(0.,hn,d.y));
+   // Angular shafts and warm atmospheric scattering around the low sun.
+   float low=(1.-smoothstep(.17,.55,uSunDir.y))*smoothstep(-.05,.09,uSunDir.y);
+   if(low>.0&&s>.38){
+     vec3 delta=d-uSunDir;
+     float angle=atan(dot(delta,vec3(cd.y,0.,-cd.x)),delta.y+.00001);
+     float rays=.48+.24*sin(angle*11.+uTime*.052)+.16*sin(angle*37.-uTime*.035)+.12*sin(angle*19.);
+     c+=uSunCol*low*pow(s,5.)*(.19+.28*rays*rays)*smoothstep(-.02,.12,d.y);
+   }
+ }
  o=vec4(c,1.);}`);
   // texture array
   texArr=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D_ARRAY,texArr);
@@ -1828,6 +1904,11 @@ void main(){float r=length(vQ),a;
  else if(vK<6.5)a=(smoothstep(.55,1.,r)*.85+.06)*step(r,1.)*(1.-smoothstep(.95,1.,r)*.0);
  else if(vK<7.5)a=(exp(-vQ.x*vQ.x*2.2)*.6+exp(-vQ.x*vQ.x*14.)*.9+exp(-vQ.x*vQ.x*60.)*.8)*smoothstep(-1.,-.75,vQ.y)*smoothstep(1.,.35,vQ.y)*(.85+.15*sin(vQ.y*20.-uTime*14.));
  else if(vK<8.5)a=smoothstep(1.,0.,r)*smoothstep(1.,.6,r)*.9;
+ else if(vK>9.5){
+   vec2 p=vQ-vec2(.0,.09);float an=atan(p.y,p.x);
+   float silk=pow(.5+.5*cos(an*21.),5.)*smoothstep(.0,.26,p.y)*(1.-smoothstep(.52,.85,length(p)));
+   a=silk+exp(-length(p)*11.)+step(-.8,p.y)*step(p.y,0.)*exp(-abs(p.x-.4*p.y)*34.);
+ }
  else a=exp(-pow((r-.86)*10.,2.))*1.3+exp(-pow((r-.86)*3.,2.))*.25;
  float f=fogF(vD);
  if(vK>3.5&&vK<4.5)o=vec4(mix(vC.rgb,uFog,f),clamp(a*vC.a,0.,1.));else o=vec4(vC.rgb*max(a,0.)*vC.a*uEmis*(1.-f),1.);}`);
@@ -1959,7 +2040,7 @@ function renderFrame(fp){
   const far=ENV.fogR[1]+14,vis=[];
   for(const c of chunks){const mx=c.cx*CH+8-CAM.eye[0],mz=c.cz*CH+8-CAM.eye[2],d=Math.hypot(mx,mz);if(d>far)continue;if(d>24&&(mx*CAM.fwd[0]+mz*CAM.fwd[2])/d<-.45)continue;vis.push(c);if(c.vao){gl.bindVertexArray(c.vao);gl.drawElements(gl.TRIANGLES,c.n,gl.UNSIGNED_INT,0)}}
   // boxes
-  drawInst(IO,VP,CAM.eye);drawInst(IS,VP,CAM.eye,false,false,true);drawInst(IF,VP,CAM.eye,true);
+  drawInst(IO,VP,CAM.eye);drawInst(IS,VP,CAM.eye,false,false,true);drawInst(IF,VP,CAM.eye,true);renderMeadow();
   // transparent
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);
   gl.useProgram(PC.p);gl.uniform1f(PC.u.uAlpha,.72);for(const c of vis)if(c.wvao){gl.bindVertexArray(c.wvao);gl.drawElements(gl.TRIANGLES,c.wn,gl.UNSIGNED_INT,0)}
@@ -6417,7 +6498,7 @@ const LIFE={cells:new Map(),bugs:[],birds:[],smokeT:0,wxT:0};
 const FLOWC=['#e8455a','#f2c84a','#b86ae8','#f4f0e8','#ff8ac8','#5a9aff'];
 function lifeCell(cx,cz){const k=cx*1000+cz;let L=LIFE.cells.get(k);if(L)return L;L=[];
   for(let z=cz*8;z<cz*8+8;z++)for(let x=cx*8;x<cx*8+8;x++){if(x<1||z<1||x>=X-1||z>=Z-1)continue;const h=surfAt(x,z);if(h<0)continue;const id=vox[VI(x,h,z)],zn=zoneAt(x,z),r=hash2(x,z,77);
-    if(id===1||id===22){if(r<.82){const n=1+(hash2(x,z,78)*2.6|0);for(let i=0;i<n;i++){const px=x+hash2(x+i,z,79),pz=z+hash2(x,z+i,80);L.push({x:px,z:pz,y:smoothY(px,pz,h+1)-.04,k:hash2(x,z+i,81)<(zn===2?.126+.24*Math.max(0,Math.sin(x*.27)*Math.cos(z*.33)):.052)?1:0,c:hash2(x+i,z,82),r:hash2(x,z,83)*6.28,s:.64+hash2(x+i,z+i,84)*.6,m:id===22})}}}
+    if((id===1||id===22)&&!roadMap[z*X+x]){if(r<.98){const n=2+(hash2(x,z,78)*2|0);for(let i=0;i<n;i++){const px=x+hash2(x,z,179+i),pz=z+hash2(x,z,189+i);L.push({x:px,z:pz,y:smoothY(px,pz,h+1)-.04,k:hash2(x,z+i,81)<(zn===2?.126+.24*Math.max(0,Math.sin(x*.27)*Math.cos(z*.33)):.052)?1:0,c:hash2(x+i,z,82),r:hash2(x,z,193+i)*6.28,s:.64+hash2(x+i,z+i,84)*.6,m:id===22})}}}
     if((id===3||id===9||id===11||id===10||id===18||id===1)&&r<.09&&!roadMap[z*X+x]){
       const px=x+.5,pz=z+.5;
       L.push({x:px,z:pz,y:smoothY(px,pz,h+1),r:hash2(x,z,89)*6.28,k:3,s:.115+hash2(x,z,46)*.26})
@@ -6449,7 +6530,8 @@ function updLife(dt,t){if(!lifeOn()){LIFE.bugs.length=0;return}const day=!isNigh
 function drawLife(t){if(!lifeOn())return;const was=CUR;CUR=IF;const near=BOOSTL>1?12:RS<.8||BOOSTL?16:27,ccx=Math.floor(CAM.eye[0]/8),ccz=Math.floor(CAM.eye[2]/8),cr=Math.ceil(near/8);
   const fx=CAM.fwd[0],fz=CAM.fwd[2],wind=Math.sin(t*.7)*.05;
   for(let dz=-cr;dz<=cr;dz++)for(let dx=-cr;dx<=cr;dx++){const L=lifeCell(ccx+dx,ccz+dz);for(const g of L){const ex=g.x-CAM.eye[0],ez=g.z-CAM.eye[2],d2=ex*ex+ez*ez;if(d2>near*near||(ex*fx+ez*fz<-2&&d2>9))continue;
-      const sw=Math.sin(t*1.9+g.x*.7+g.z*.5)*.13+wind,s=g.s*clamp(1.15-Math.sqrt(d2)/near,.2,1);
+      const wave=.5+.32*Math.sin(g.x*.93+g.z*.36-t*2.73+Math.sin(g.z*.71))+.18*Math.sin(g.x*.41+g.z*.29-t*1.27);
+      const sw=wave*.34+wind,s=g.s*(1-lstep(near*.56,near,Math.sqrt(d2)));
       if(g.k===3){
         if(d2<123&&!BOOSTL){
           MS.reset().t(g.x,g.y,g.z).ry(g.r);
@@ -6459,15 +6541,15 @@ function drawLife(t){if(!lifeOn())return;const was=CUR;CUR=IF;const near=BOOSTL>
         continue
       }
       if(g.k===2){MS.reset().t(g.x,g.y,g.z).ry(g.r);box(0,.25*s,0,.12,.5*s,.12,col('#6a8a3a'));box(.13,.32*s,0,.18,.08,.08,col('#6a8a3a'));continue}
-      const gc=g.m?(g.c<.5?'#6c8b48':'#819b55'):g.c<.33?'#408041':g.c<.66?'#6b9d3f':'#9cba50';
-      MS.reset().t(g.x,g.y,g.z).ry(g.r).rz(sw);
-      const count=d2<70&&!BOOSTL?6:d2<220?3:2;
-      for(let j=0;j<count;j++){
-        const v=(j*2.399+g.r),h=(.29+.17*Math.sin(j*1.74+g.r))*s;
-        MS.push().t(Math.cos(v)*.116,h*.45,Math.sin(v)*.116).ry(v).rz(sw-.34*Math.cos(v)).s(.059,h,.014);
-        pushI(IF,MS.m,col(gc),0,8.31);MS.pop()
+      const far=d2>144||BOOSTL||RS<.8,band=meadow.bands[far?1:0],a=band.data;
+      if(band.n<a.length/8){
+        const i=band.n++*8;
+        a[i]=g.x;a[i+1]=g.y-.055;a[i+2]=g.z;a[i+3]=s*(g.m?.49:.72);
+        a[i+4]=g.r;a[i+5]=wave;a[i+6]=g.m?.08:g.c;a[i+7]=far?1:0
       }
-      if(g.k===1&&d2<85&&!BOOSTL){fieldFlower(col(FLOWC[(g.c*FLOWC.length)|0]),s);continue}
+      if(g.k!==1)continue;
+      MS.reset().t(g.x,g.y,g.z).ry(2.77).rz(sw).ry(g.r);
+            if(g.k===1&&d2<85&&!BOOSTL){fieldFlower(col(FLOWC[(g.c*FLOWC.length)|0]),s*1.39);continue}
 
 
 
@@ -6480,6 +6562,14 @@ function drawLife(t){if(!lifeOn())return;const was=CUR;CUR=IF;const near=BOOSTL>
           for(let j=0;j<5;j++){MS.ry(1.25664);ellipsoid(.052*s,.5*s,0,.103*s,.044*s,.066*s,bloom,.13)}
           ellipsoid(0,.522*s,0,.068*s,.054*s,.068*s,col('#ffcb4d'),.28)
         }else blob(0,.5*s,0,.145*s,.082*s,.145*s,bloom,.85,.12)}}}
+  // Windborne seeds only spawn over nearby meadow cells.
+  if(!BOOSTL&&!isNight())for(let i=0;i<32;i++){
+    const phase=(t*.16+i*.618034)%1,x=CAM.eye[0]+((hash2(i,2,77)*32+phase*9-CAM.eye[0]%32+48)%32)-16,
+      z=CAM.eye[2]+((hash2(i,7,81)*32+phase*3-CAM.eye[2]%32+48)%32)-16;
+    if(x<1||z<1||x>=X-1||z>=Z-1)continue;
+    const h=surfAt(x|0,z|0);if(h<0||vox[VI(x|0,h,z|0)]!==1)continue;
+    vfx(x,h+1.85+hash2(i,1,9)*1.5+.31*Math.sin(t+i),z,.066,C('#fff1bd'),Math.sin(phase*Math.PI)*(1-lstep(10,16,Math.hypot(x-CAM.eye[0],z-CAM.eye[2]))),10)
+  }
   for(const b of LIFE.bugs){const f=Math.sin(t*22+b.ph)*.9;MS.reset().t(b.x,b.y,b.z).ry(Math.PI/2-b.a);box(0,0,0,.03,.03,.12,col('#2a2a2a'));for(const s of[-1,1]){MS.push().rz(s*f);box(s*.08,0,0,.14,.01,.12,col(b.c),.2);MS.pop()}}
   if(LIFE.birds.length&&LIFE.fc)for(const b of LIFE.birds){const a=t*.22+b.o*.5,r=16+b.o*1.6,x=LIFE.fc[0]+Math.cos(a)*r,z=LIFE.fc[1]+Math.sin(a)*r,y=P.y+22+Math.sin(t*.5+b.o)*1.5,fl=Math.sin(t*9+b.ph)*.6;
     MS.reset().t(x,y,z).ry(-a);box(0,0,0,.12,.1,.3,col('#2a2622'));for(const s of[-1,1]){MS.push().rz(s*fl);box(s*.28,0,0,.5,.03,.16,col('#3a3430'));MS.pop()}}

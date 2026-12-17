@@ -5,12 +5,19 @@
   "description": "Drakareth: a blocky browser MMORPG with its own multiplayer server",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "build:art": "esbuild three-exports.mjs --bundle --minify --format=esm --outfile=three-runtime.mjs --legal-comments=none --supported:template-literal=false"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
     "ws": "^8.17.1"
+  },
+  "devDependencies": {
+    "three": "0.170.0",
+    "esbuild": "0.28.2",
+    "playwright": "^1.49.0",
+    "pngjs": "^7.0.0"
   }
 }

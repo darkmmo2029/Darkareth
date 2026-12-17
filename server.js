@@ -68,6 +68,29 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  // Public art only. Keep save data, code outside the allowlist and arbitrary paths private.
+  if (req.method === 'GET' && (url === '/fantasy.mjs' || url === '/three-runtime.mjs' ||
+      /^\/models\/[A-Za-z0-9_-]+\.(glb|gltf|bin|png|webp|jpg)$/.test(url))) {
+    const file = path.join(__dirname, url.slice(1));
+    const types = {'.mjs':'text/javascript', '.glb':'model/gltf-binary', '.gltf':'model/gltf+json',
+      '.bin':'application/octet-stream', '.png':'image/png', '.webp':'image/webp', '.jpg':'image/jpeg'};
+    fs.stat(file, (err, st) => {
+      if (err || !st.isFile()) { res.writeHead(404); res.end('Art file missing'); return; }
+      const tag = 'W/"' + st.size + '-' + Math.round(st.mtimeMs) + '"';
+      res.setHeader('ETag', tag);
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+      res.setHeader('Vary', 'Accept-Encoding');
+      if (req.headers['if-none-match'] === tag) { res.writeHead(304); res.end(); return; }
+      res.setHeader('Content-Type', types[path.extname(file)]);
+      const stream = fs.createReadStream(file);
+      stream.on('error', () => res.destroy());
+      if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+        res.setHeader('Content-Encoding', 'gzip');
+        stream.pipe(require('zlib').createGzip({level: 4})).pipe(res);
+      } else stream.pipe(res);
+    });
+    return;
+  }
   // app files: icon, app info and the small app helper
   const STATIC = { '/desert-rift.webp': 'image/webp', '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'text/javascript', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png', '/apple-touch-icon.png': 'image/png', '/favicon.ico': 'image/png' };
   if (req.method === 'GET' && STATIC[url]) {

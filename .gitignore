@@ -1,0 +1,4 @@
+node_modules/
+artifacts/
+data.json
+data.json.tmp

@@ -69,7 +69,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   // app files: icon, app info and the small app helper
-  const STATIC = { '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'text/javascript', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png', '/apple-touch-icon.png': 'image/png', '/favicon.ico': 'image/png' };
+  const STATIC = { '/desert-rift.webp': 'image/webp', '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'text/javascript', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png', '/apple-touch-icon.png': 'image/png', '/favicon.ico': 'image/png' };
   if (req.method === 'GET' && STATIC[url]) {
     const file = path.join(__dirname, url === '/favicon.ico' ? 'icon-192.png' : url.slice(1));
     fs.readFile(file, (err, buf) => {

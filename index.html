@@ -3651,7 +3651,7 @@ function heroOpts(h){const f=FAC[h.f||0],k=h.k||'warrior',K=CLASSES[k]||CLASSES.
   if(lineages&&race==='undead'){
     o.skin=mixHex(o.skin,['#c3c2ac','#7e92af','#ebe3c9','#b8a282'][o.trait],o.trait===2?.95:.55)
   }
-  if(lineages&&race==='hornkin')o.skin=mixHex(o.skin,'#677d9b',.64);
+  if(lineages&&race==='hornkin'&&(!art||PORTF))o.skin=mixHex(o.skin,'#677d9b',.64);
   if(lineages&&race==='orc')o.skin=mixHex(o.skin,'#769c32',.26);
   if(race==='ogre'&&!o.ember&&!(o.gear&&o.gear.q[3]>=1)&&!o.robe){o.bare=1;o.body=o.skin;o.arm=o.skin;o.loin=1;if(o.gear){o.gear={...o.gear,q:o.gear.q.slice()};o.gear.q[3]=-1}}
   return o}
@@ -3685,13 +3685,13 @@ function drawDrakeMount(mv,ph,t,mk){const M=MOUNTS[mk],B=C(M?M.body:'#9a2218'),D
 // 3. Bind equipped items to the animated model without changing their stats or IDs.
 const rigWeapons={sword:'Blade',greatsword:'Blade',runeblade:'Blade',dagger:'Knife',axe:'Axe',
   greataxe:'Axe',mace:'Hammer',staff:'Staff',dark:'Staff',wood:'Staff',bonestaff:'Staff',firestaff:'Staff'};
-function attachEquipment(J,o,pose){
+function attachEquipment(J,o,pose,fitted=false){
   const at=(joint,fn)=>{
     MS.push();MS.m.set(joint.matrixWorld.elements);
     try{fn()}finally{MS.pop()}
   };
   if(o.held){
-    const carry=()=>{
+    const carry=(offhand=false)=>{
       const q=clamp(o.wq|0,0,5);
       const weapon=rigWeapons[o.held];
       if(weapon){
@@ -3699,24 +3699,26 @@ function attachEquipment(J,o,pose){
         const tone=o.eyes||o.spellColor||(o.held==='runeblade'?'#7ad8ff':o.held==='firestaff'?'#ff5a1a':staff?ORBQ[q]:RAR[q].c);
         MS.push();
         try{
-          if(staff)MS.rz(-.215).t(0,.04,.025);
-          else MS.rz(-.52).rx(.83);
-          MS.s(1+.048*v,(big?1.34:1)*(staff?1:.91+.021*q),1);
+          if(staff)MS.rz(-.215).t(0,fitted?.008:.04,.025);
+          else MS.rz(offhand?.52:-.52).rx(.83);
+          const width=!fitted?1:weapon==='Axe'||weapon==='Hammer'?.66:.81;
+          if(fitted)MS.s(width*(1+.035*v),(big?1.28:1)*(staff?.81:.82+.016*q),width);
+          else MS.s(1+.048*v,(big?1.34:1)*(staff?1:.91+.021*q),1);
           if(importedActor({species:weapon,t:o.t,alloy:METALQ[q],wq:q,spellColor:tone,cast:o.cast},1))return
         }finally{MS.pop()}
       }
       held(o.held,q,o.gear?o:{...o,hero:false})
     };
     at(J.HandR,carry);
-    if(o.held==='dagger')at(J.HandL,carry)
+    if(o.held==='dagger')at(J.HandL,()=>carry(true))
   }
-  if(o.shield)at(J.HandL,()=>{
+  if(o.shield&&!fitted)at(J.HandL,()=>{
     MS.t(-.105,.079,.006).ry(-1.25);
     contour(0,-.063,0,.51,.586,.105,1.18,C('#bc9454'));
     contour(0,-.052,.023,.461,.554,.104,1.19,C(o.shield));
     ellipsoid(0,0,.091,.107,.137,.08,C('#e8cb88'))
   });
-  if(o.gear&&o.gear.q[1]>=0)at(J.Head,()=>{
+  if(!fitted&&o.gear&&o.gear.q[1]>=0)at(J.Head,()=>{
     MS.t(0,-.17,0).s(.86,.86,.86);gearHelm(o);gearFinishHelm(o)
   });
   if(pose.aim>.01&&!o.ride&&!o.eat&&!o.spin)at(J.HandL,()=>{
@@ -8980,6 +8982,16 @@ function camUpdate(dt,t){camNear=false;
 // ================= scene + overlay =================
 const heroState=()=>({variant:animSeq&1,strafe:P.stepAngle||0,air:P.jumpPose||0,charging:!!(castBar?.spell||P.chan),bowD:P.bowT>0?clamp(1-P.bowT/(P.bowT0||.3),0,1):castBar&&castBar.spell&&P.cls==='ranger'?1:0,x:P.x,y:P.y,foot:playerFootY(),z:P.z,a:P.a,f:P.f,race:P.race,k:P.cls,g:P.g,...appearance(P),sk:skinHex(P),hr:P.hr,bd:P.bd|0,hc:hairHex(P),wq:P.eq.weapon?P.eq.weapon.q:0,wt:P.eq.weapon?P.eq.weapon.wt:'',wd:wdOf(P.eq.weapon),aq:P.eq.chest?P.eq.chest.q:0,gv:gearSig(P.eq),gs:gearVar(P.eq),spec:P.spec,t:performance.now()/1000,walk:walkPh,move:moveAmt,atk:castBar&&castBar.fx?1-((performance.now()/1000*1.6)%1):atkT,gt:castBar&&castBar.fx||'',eat:P.eatT>0,charge:castBar?.spell?clamp(castBar.t/castBar.dur,0,1):P.chan ? .93 : 0,spellColor:castBar?.col||P.chan?.c||(castT>0?P.lastHue:null),cast:(castBar?.spell||P.chan)?1:castT>0?castT/.4:0,spin:spinT>0?1-spinT/.7:0,wall:wallT>0,stone:P.buffs.stone>0,iceb:P.buffs.iceblock>0,meld:P.buffs.meld>0,ride:P.riding?(isFlyer(rideKind())?2:1):0,fly:P.flying?1:0,mk:P.riding?rideKind():'',bear:P.bear,cat:P.cat,dead:dead?Math.min(1,deadT*1.12):0,flash:hurtT>.3?.35:0,flag:P.flag});
 let preview=null;
+// Keep the selected model, including horns and equipment, in the open part of
+// the scene. Off-axis projection avoids stretching a face at the screen edge.
+function frameHeroPreview(h,t){
+  const {x,y,z}=h,s=bodyOf(h).scale;
+  const foot=smoothY(x,z,y);
+  const aspect=VW/VH,dist=Math.max(2.26,2.05/aspect)*s;
+  setCamera([x+.12*s*Math.sin(t*.15),foot+1.26*s,z+dist],[x,foot+.98*s,z]);
+  PROJ[8]=-Math.min(.46,.43*aspect);
+  M4.mul(VP,PROJ,VIEW);M4.inv(INVVP,VP)
+}
 function riftSparks(g,realm,t){
   for(let i=0;i<32;i++){
     const a=t*.61+i*2.4,r=1.4+2.52*((i*.618+t*.091)%1),u=r*Math.cos(a),v=Math.sin(a*3)*.67;
@@ -9193,7 +9205,7 @@ function frame(now){{const rd=now-(window.__rawL||now);window.__rawL=now;if(rd>2
     else if(INST&&INST.kind==='dun'){ENV.top=[.05,.02,.02];ENV.hor=[.18,.06,.03];ENV.fog=[.14,.05,.03];ENV.light=.62;ENV.tint=[1,.75,.6];ENV.night=0;ENV.fogR=[14,46];ENV.lightDir=[.3,.9,.2];ENV.sun=[.3,-.9,.2];ENV.sunCol=[0,0,0]}
     else if(INST&&INST.kind==='realm'){dayT=150;computeEnv();ENV.top=[.2,.05,.2];ENV.hor=[.62,.24,.26];ENV.fog=[.5,.2,.24];ENV.tint=[1,.82,.85];ENV.sunCol=[1,.55,.45];ENV.fogR=[34,100]}
     else if(INST){dayT=150;computeEnv()}else computeEnv();lightEnv();
-    if(started){if(CINE)cineUpdate(dt,t);else camUpdate(dt,t)}else{const h=creating?cr:roster.heroes.find(x=>x.id===selId)||{f:0},c=CAPS[h.f||0],q=[c.x+.5,c.g+1,c.z+5.5];setCamera([q[0]-1.2+Math.sin(t*.15)*.3,q[1]+1.7,q[2]+4.6],[q[0]-1.75,q[1]+1.15,q[2]])}
+    if(started){if(CINE)cineUpdate(dt,t);else camUpdate(dt,t)}else if(preview)frameHeroPreview(preview,t);else{const h=creating?cr:roster.heroes.find(x=>x.id===selId)||{f:0},c=CAPS[h.f||0],q=[c.x+.5,c.g+1,c.z+5.5];setCamera([q[0]-1.2+Math.sin(t*.15)*.3,q[1]+1.7,q[2]+4.6],[q[0]-1.75,q[1]+1.15,q[2]])}
     collect(t);renderFrame(started&&(fpMode||camNear)&&panelKind!=='Character'&&!P.bear);overlay(t);portraitPass(t);
     if(started){hudT-=dt;if(hudT<=0){hud();hudT=.1}if(net.db&&(window.__ahT=(window.__ahT||5)-dt)<=0){window.__ahT=120;ahSettle(true)}saveTimer-=dt;if(saveTimer<=0){save();saveTimer=20}netT-=dt;if(netT<=0){sayPresence();netT=.12}}
     chatT-=dt;if(chatDirty||chatT<=0){renderChat();chatT=1}

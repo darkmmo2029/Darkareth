@@ -30,7 +30,7 @@ export function finishModel(root) {
       for(const map of [material.map,material.emissiveMap]){
         if(map&&map.colorSpace!==THREE.SRGBColorSpace){map.colorSpace=THREE.SRGBColorSpace;map.needsUpdate=true}
       }
-      const plate=metal.test(tag)&&!soft.test(tag);
+      const plate=(metal.test(tag)||tag==='Helm')&&!soft.test(tag);
       material.roughness=plate?.28:.85;
       material.metalness=plate?.8:.05;
       if(/eye|iris/i.test(tag)&&!/socket|brow/i.test(tag)){
@@ -80,7 +80,98 @@ function puppet(asset,scene){
   if(asset.animations.length){
     mixer=new THREE.AnimationMixer(root);clips=asset.animations.map(clip=>[clip.name.toLowerCase(),mixer.clipAction(clip)])
   }
-  return {pivot,root,joints,mats,mixer,clips}
+  const layers=[];
+  if(mats.some(m=>m.name==='Tunic')){
+    root.traverse(obj=>{if(obj.isSkinnedMesh)layers.push(obj)})
+  }
+  return {pivot,root,joints,mats,mixer,clips,layers,steel:new THREE.Color('#8496ae'),dye:new THREE.Color()}
+}
+// 3C. Each piece was bound in its own race's rest pose. Selection is local to the
+// pooled actor, including actors of the same race wearing different clothes.
+const haircuts=[
+  ['Crop','Locks'],['Crop','Long','Part','Sidelocks'],['Crop','Pony','Part'],
+  ['Crest'],[],['Crop','Curl','Locks'],['Crop','Part','Braid','Long'],['Crop'],
+  ['Crop','Knot'],['Crop','Spiky','Locks'],['Crop','Twin','Part'],['Crop','Bob','Part'],
+  ['Crop','Long','Curl','Sidelocks'],['Crop','Part','Sidelocks']
+];
+const beards=[[],['Stubble'],['Stubble','Goatee','Whiskers'],['Stubble','Whiskers','Beard'],
+  ['Goatee'],['Whiskers'],['Stubble','Whiskers','Beard','Plaits']];
+const heroColors={warrior:'#344969',mage:'#544184',necro:'#343148',warlock:'#632144',
+  reaper:'#342c4f',cleric:'#eee1bb',shaman:'#227073',rogue:'#402c47',ranger:'#2c5947',druid:'#42614c'};
+const heroDyes=[null,'#247765','#973348','#587fa9','#784992','#27334b'];
+const heroIris=[null,'#ffd15b','#67ecff','#c692ff','#75ffad','#ff604c'];
+const haircutNames=new Set(haircuts.flat()),beardNames=new Set(beards.flat());
+function dress(model,o){
+  const {joints:J,mats}=model;
+  const mat=o.gear?.m,q=o.gear?.q,heavy=!!q&&(mat==='plate'||mat==='mail');
+  const beast=o.race==='hornkin'||o.race==='worgaen';
+  const shroud=!!o.robe,faulds=!o.ride&&!shroud&&heavy&&q[5]>=0;
+  const tabard=!o.ride&&!shroud&&(heavy||o.bare||o.k==='druid');
+  const plate=heavy&&q[3]>=0&&!o.bare,robe=!!o.robe&&!o.ride;
+  const guard=heavy&&q[2]>=0,helm=heavy&&q[1]>=0,hood=!heavy&&q?.[1]>=0;
+  const shade=heroDyes[o.dye]||(o.k==='warrior'&&o.gear?.f?'#7d2c30':heroColors[o.k])||o.body||'#4e5061';
+  const hair=o.hc||'#483332',trim=o.paTrim||'#fbe1b6';
+  const iris=heroIris[o.iris]||o.eyes||eyes[o.race]||'#58838b';
+  const style=haircuts[o.hr]||haircuts[0],beard=beards[o.g?0:o.bd]||beards[0];
+  const cloak=!o.ride&&!beast&&o.race!=='lumari'&&!o.bare;
+  const show={
+    Fur:!guard&&!shroud&&(beast||o.bare||o.race==='dwarf'||o.race==='orc'),
+    ShieldTrim:!!o.shield,ShieldCloth:!!o.shield,Tassets:faulds,TassetTrim:faulds,
+    Tabard:tabard,TabardTrim:tabard,Helm:helm,HelmTrim:helm,Hood:hood,Diadem:!helm&&(o.adorn>=2||hood),Drops:!!o.adorn,
+    Straps:!plate&&!o.robe,Facing:!!o.robe,ChestPlate:plate,ChestTrim:plate,CrestStone:plate,
+    Mantle:!guard&&!o.bare,MantleTrim:!guard&&!o.bare,ShoulderPlate:guard,ShoulderTrim:guard,
+    Kilt:!robe&&!o.ride,KiltTrim:!robe&&!o.ride,Legs:!robe,Greaves:!robe&&heavy&&q[6]>=0,
+    ShinTrim:!robe&&heavy&&q[6]>=0,MantleCloth:cloak,CloakTrim:cloak
+  };
+  const gold=q?.[3]>=3?o.belt:trim;
+  for(const m of mats){
+    const name=m.name;
+    if(haircutNames.has(name)){
+      m.visible=(!beast||['Knot','Braid','Pony','Twin','Crest'].includes(name))&&style.includes(name)&&(!(helm||hood)||['Long','Sidelocks','Braid','Pony'].includes(name));
+      m.color.set(hair)
+    }else if(beardNames.has(name)){
+      m.visible=beard.includes(name);m.color.set(hair)
+    }else if(name.startsWith('Robe_')){
+      m.visible=robe;
+      m.color.set(name==='Robe_Boot'?'#ffffff':name==='Robe_Trim'?'#ffeecd':name==='Robe_Sash'?'#342341':shade)
+    }else m.visible=show[name]??true;
+    if(!m.visible)continue;
+    switch(name){
+      case 'Mane':case 'Fur':
+        m.color.set(beast?o.skin||'#6a4a32':'#ac9176').multiplyScalar(name==='Mane'?.67:1.65);
+        if(name==='Mane')m.color.lerp(model.dye.set(hair),.18);
+        break;
+      case 'ShieldCloth':m.color.set(o.shield).lerp(model.dye.set(shade),.67);break;
+      case 'Tabard':m.color.set(heroDyes[o.dye]||o.tabard||shade).lerp(model.dye.set(shade),.63);break;
+      case 'Tassets':m.color.set(o.legs||'#9397a0');break;
+      case 'Brow':m.color.set(beast?o.skin||hair:hair).multiplyScalar(.5);break;
+      case 'Iris':
+        m.color.set(iris);m.emissive.set(iris);m.emissiveIntensity=o.iris||o.eyes||eyes[o.race]?1.4:.08;break;
+      case 'Tunic':m.color.set(o.bare?o.skin:shade);break;
+      case 'Sleeve':m.color.set(o.robe?shade:o.skin||'#af8775');break;
+      case 'Hood':case 'Kilt':case 'Cloth':case 'MantleCloth':
+        m.color.set(shade);break;
+      case 'Mantle':m.color.set(o.robe?shade:heavy?'#5b4841':'#69472f');break;
+      case 'Bracer':m.color.set(o.gloves||'#684331');break;
+      case 'ChestPlate':case 'ShoulderPlate':case 'Helm':case 'Greaves':{
+        const slot=name==='Helm'?1:name==='ShoulderPlate'?2:name==='Greaves'?6:3;
+        const armor=slot===1?o.metal:slot===2?o.pauld:slot===6?o.boots:o.body;
+        m.color.set(armor||'#9397a0').lerp(model.steel,.43);
+        if(o.dye)m.color.lerp(model.dye.set(shade),.63);
+        break
+      }
+      case 'ChestTrim':m.color.set(gold||'#ffe0a2');break;
+      case 'HelmTrim':m.color.set(o.plume||o.hatTrim||'#ffe5c3');break;
+      case 'ShoulderTrim':m.color.set(trim);break;
+      case 'CrestStone':m.color.set(o.paTrim||iris);break
+    }
+  }
+  const narrow=o.g?.91:1;
+  J.Spine.scale.set(narrow,1,o.g?.95:1);
+  J.Head.scale.set(([1,.94,1.07,1.02][o.trait]||1)/narrow,1,1);
+  J.Skirt.scale.set(1,1,1+.24*sat(o.move));
+  // Hidden clothing must not reappear when the shadow pass overrides materials.
+  for(const mesh of model.layers)mesh.visible=mesh.material.visible
 }
 function tint(model,o){
   const {mats}=model;
@@ -101,7 +192,7 @@ function tint(model,o){
     if(m.name==='Gold_Trim')m.color.set(o.paTrim||'#ffe4bf');
     if(m.name==='Eyes'){m.color.set(iris);m.emissive.set(iris);m.emissiveIntensity=1.4}
     if(m.name==='Rune'){m.color.set(accent);m.emissive.set(accent);m.emissiveIntensity=o.weak?2.3:.52+.16*(o.wq||0)+sat(o.cast)}
-    if(m.emissive&&!/Eyes|Rune/.test(m.name)){
+    if(m.emissive&&!/Eyes|Iris|Rune/.test(m.name)){
       m.emissive.setRGB(.55,.2,.09).multiplyScalar(sat(o.flash));
       if(o.frozen)m.emissive.setRGB(.09,.24,.39);
       if(o.ghost)m.emissive.setRGB(.028,.185,.298)
@@ -121,7 +212,8 @@ function playClip(model,o){
 function humanoidPose(model,o,tools){
   const J=model.joints,t=o.t||0,w=o.walk||0,m=sat(o.move);
   const p=tools.motionPose(o,t,w,m);
-  const beast=o.race==='worgaen',hunch=beast?.28:o.race==='undead'?.17:o.race==='orc'||o.race==='hornkin'?.125:0;
+  const beast=o.race==='worgaen',hunch=beast?.28:o.race==='undead'?.17:
+    o.race==='orc'||o.race==='hornkin'?.125:o.race==='goblin'?.12:0;
   const breath=.017*Math.sin(t*2.56+o.seed);
   const idle=!p.wind&&!p.aim&&!m;
   J.Pelvis.position.y=.82-p.drop+(o.ride?-.11:0);
@@ -136,7 +228,8 @@ function humanoidPose(model,o,tools){
     const a=tools.armPose(o,p,s,t,0,0);
     const l=tools.stepPose(w,s,p.walk,p.drop,p.air,(1-m)*Math.max(p.aim,p.power));
     // Retarget the original foot path to the measured thigh and shin lengths.
-    const z=-.42*Math.sin(l.hip)-.29*Math.sin(l.hip+l.knee);
+    const skirted=model.layers.length&&o.robe&&!o.ride;
+    const z=(-.42*Math.sin(l.hip)-.29*Math.sin(l.hip+l.knee))*(skirted?.43:1);
     const down=.42*Math.cos(l.hip)+.29*Math.cos(l.hip+l.knee)-.015;
     const flex=beast?.21:0;
     const bend=Math.acos(Math.min(1,Math.max(-1,(down*down+z*z-.33*.33-.365*.365)/(2*.33*.365))));
@@ -151,7 +244,7 @@ function humanoidPose(model,o,tools){
     J['Wing'+k].rotation.set(-.16*m,s*(.27+.14*Math.sin(t*2.43)+p.aim*.53+p.power*.23),s*(.042*Math.cos(t*2.43)+p.aim*.27))
   }
   model.pivot.updateMatrixWorld(true);
-  tools.attach(J,o,p)
+  tools.attach(J,o,p,!!model.layers.length)
 }
 // Vaelgrim shares the original head transform with fire projectiles and breath damage.
 function dragonPose(model,o){
@@ -279,6 +372,7 @@ export function createArt(gl,tools){
     root.scale.set(o.g?.92:1,1,o.g?.96:1);
     if(J.WingL)for(const side of ['L','R'])J['Wing'+side].scale.setScalar(o.lookKey==='felwarden'?.001:1);
     tint(model,o);
+    if(model.layers.length)dress(model,o);
     if(model.mixer)playClip(model,o);
     else if(J.Crown)dragonPose(model,o);
     else if(J.Pelvis)humanoidPose(model,o,tools);

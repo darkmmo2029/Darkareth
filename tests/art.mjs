@@ -95,6 +95,14 @@ try{
       }
       return {types:[...kinds],count:Object.keys(MOBS).length}
     };
+    for(const race of keys){
+      const h={race,x:10,y:11,z:10},s=bodyOf(h).scale;
+      frameHeroPreview(h,0);
+      for(const y of [0,1.9,2.12]){
+        const pt=project(10,11+y*s,10);
+        check(pt&&pt.x>ov.width*.52&&pt.x<ov.width&&pt.y>0&&pt.y<ov.height,'framing '+race)
+      }
+    }
     const r=batch(['human','nelf','hornkin']);
     check(art.sun.shadow.mapSize.x===2048&&art.sun.shadow.bias===-.0005&&art.bloom.enabled,'shadow/bloom');
     const hero=art.pool.get('Human').list[0],point=project(...hero.joints.Head.matrixWorld.elements.slice(12,15));
@@ -109,6 +117,14 @@ try{
     check(Math.abs(hero.joints.ElbowL.rotation.x-idleArm)>.02,'casting pose');
     single({move:1,walk:1.66});
     check(Math.abs(hero.joints.KneeL.rotation.x-idleKnee)>.02,'walking pose');
+    const wearing=name=>hero.layers.some(mesh=>mesh.material.name===name&&mesh.visible&&mesh.material.visible);
+    single({k:'warrior',gv:'3333333',hr:0,bd:3});
+    check(wearing('Helm')&&wearing('ChestPlate')&&wearing('ShieldCloth')&&!wearing('Robe_Cloth'),'plate loadout');
+    single({k:'mage',gv:'1--0---',hr:1,g:1,move:1,walk:2});
+    check(wearing('Robe_Cloth')&&wearing('Long')&&!wearing('Legs')&&!wearing('Beard')&&
+      !wearing('Helm')&&!wearing('ShieldCloth')&&!wearing('ChestPlate'),'caster layers after a plate wearer');
+    single({k:'rogue',gv:'1--0---',hr:4,bd:0,g:0});
+    check(wearing('Legs')&&wearing('Straps')&&!wearing('Long')&&!wearing('Crop')&&!wearing('Robe_Cloth'),'reset pooled outfit');
     for(const shape of ['bear','cat'])single({[shape]:true,move:.8,walk:2});
     for(const mk of Object.keys(MOUNTS))single({mk,ride:1,move:.8,walk:2});
     for(const race of keys){
@@ -116,7 +132,11 @@ try{
       for(const k of Object.keys(CLASSES))for(const g of [0,1]){
         art.begin();clearTailoring();IO.n=IS.n=IA.n=IF.n=0;VX.n=VX.m=0;
         drawHero({...state,k,g,move:.9,walk:1.4,cast:.9,gv:'3333333'});
-        check(!MS.sp,'hero stack');check(Array.from(art.pool.values()).some(group=>group.used),'GLB '+race)
+        check(!MS.sp,'hero stack');check(Array.from(art.pool.values()).some(group=>group.used),'GLB '+race);
+        const rig=Array.from(art.pool.values()).find(group=>group.used&&group.list[0].layers.length)?.list[0];
+        check(rig&&rig.collider&&!rig.collider.visible,'fitted hero '+race+' '+k);
+        for(const mesh of rig.layers)check(mesh.visible===mesh.material.visible,'shadow '+mesh.name);
+        for(const joint of Object.values(rig.joints))check(joint.matrixWorld.elements.every(Number.isFinite),'joints '+race+' '+k)
       }
     }
     return [keys,r]

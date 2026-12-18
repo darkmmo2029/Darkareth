@@ -29,6 +29,7 @@ try{
       check(m.geometry.getAttribute('normal').array.every(Number.isFinite),name+' normals');
     });
     resize();dayT=110;computeEnv();lightEnv();SET.shadows=true;SET.bloom=true;
+    genWorld();
     for(const ch of chunks)ch.dirty=false;
     newHero({race:'human',f:0,cls:'warrior',name:'Test',g:0,sk:0,hc:1,hr:1});
     started=true;Object.assign(P,{x:10,y:11,z:10,lvl:60});recalc();P.hp=maxHp();
@@ -139,6 +140,87 @@ try{
         for(const joint of Object.values(rig.joints))check(joint.matrixWorld.elements.every(Number.isFinite),'joints '+race+' '+k)
       }
     }
+    // Exercise the real character factory and render both variants of a race
+    // together. Reuse the first pool slot with the opposite gender afterward.
+    const initialPlayer=P,initialCamY=camY;
+    const {races:filesByRace}=await import('./fantasy.mjs');
+    const spawned=[],inspected=new Set();
+    const part=(actor,name)=>actor.layers.find(mesh=>mesh.material.name===name);
+    const extent=(actor,name,axis)=>{
+      const box=part(actor,name).geometry.boundingBox;
+      return box.max[axis]-box.min[axis]
+    };
+    const checkGeometry=(mesh,label)=>{
+      const geo=mesh.geometry;
+      if(inspected.has(geo))return;
+      inspected.add(geo);
+      const {position,normal,skinIndex,skinWeight,uv}=geo.attributes;
+      for(const attr of [position,normal,skinIndex,skinWeight]){
+        check(attr.count===position.count&&attr.array.every(Number.isFinite),label+' attributes')
+      }
+      check(geo.index.count%3===0&&geo.index.array.every(i=>i<position.count),label+' indices');
+      check(skinIndex.array.every(i=>i<mesh.skeleton.bones.length),label+' influences');
+      for(let i=0;i<position.count;i++){
+        const sum=skinWeight.getX(i)+skinWeight.getY(i)+skinWeight.getZ(i)+skinWeight.getW(i);
+        check(Math.abs(sum-1)<.001,label+' weights')
+      }
+      if(mesh.material.map){
+        check(mesh.material.map.isCanvasTexture&&uv?.count===position.count&&uv.array.every(Number.isFinite),label+' paint')
+      }
+    };
+    for(const race of keys){
+      const id=filesByRace[race],states=[],height=bodyOf({race}).scale;
+      for(const g of [0,1]){
+        newHero({race,g,f:RACES[race].f,cls:RACES[race].cls[0],name:'Sculpt',sk:0,hc:1,hr:6,bd:0});
+        check(P.g===g&&P.race===race&&[P.x,P.y,P.z,P.hp].every(Number.isFinite)&&P.hp>0,'spawn '+race+' '+g);
+        check(P.y===HOMES[race].g+1&&P.x===HOMES[race].x+.5&&P.z===HOMES[race].z+3.5,'hometown '+race);
+        const state=heroState();
+        check(state.g===g&&state.race===race,'state '+race);
+        states.push({...state,x:10+(g-.5)*1.58*height,y:11,foot:11,z:10,t:1.1,a:Math.PI/2,
+          move:0,walk:0,atk:0,cast:0,ride:0})
+      }
+      setCamera([10,11+1.18*height,10+2.59*height],[10,11+height,10]);
+      art.begin();clearTailoring();IO.n=IS.n=IF.n=IV.n=IA.n=VX.n=VX.m=0;CUR=IO;
+      states.forEach(state=>drawHero(state));
+      renderFrame(false);
+      check(!MS.sp&&gl.getError()===0&&art.pool.get(id)?.used===2,'pair '+race);
+      const [male,female]=art.pool.get(id).list;
+      const pivots={};
+      art.assets.get(id).scene.traverse(n=>{if(n.isBone)pivots[n.name]=n});
+      for(const [g,actor] of [male,female].entries()){
+        check(actor.fitting?.variant===g&&actor.pivot.visible&&actor.collider&&!actor.collider.visible,race+' variant '+g);
+        check(actor.fitting.badge.parent&&actor.fitting.badge.visible,race+' badge');
+        check(Object.keys(actor.joints).length===Object.keys(pivots).length,race+' joint count');
+        for(const [name,joint] of Object.entries(actor.joints)){
+          const orig=pivots[name];
+          check(orig&&joint.position.distanceTo(orig.position)<1e-6&&joint.parent.name===orig.parent.name,race+' pivot '+name);
+          check(joint.matrixWorld.elements.every(Number.isFinite),race+' pose '+name)
+        }
+        for(const mesh of [...actor.layers,actor.fitting.badge])checkGeometry(mesh,race+' '+mesh.name);
+        for(const name of ['ChestPlate','Bracer','Robe_Cloth']){
+          check(part(actor,name).material.map?.isCanvasTexture,race+' texture '+name)
+        }
+        spawned.push(race+(g?'/female':'/male'))
+      }
+      check(part(male,'Skin').skeleton!==part(female,'Skin').skeleton,race+' independent poses');
+      check(part(male,'Skin').material!==part(female,'Skin').material,race+' independent costumes');
+      for(const name of ['Skin','Brow','Locks','Tunic','ChestPlate','Sleeve','Bracer','Legs','Tassets']){
+        const a=part(male,name).geometry.attributes.position.array,b=part(female,name).geometry.attributes.position.array;
+        check(a.length!==b.length||a.some((v,i)=>Math.abs(v-b[i])>.0001),race+' vertex sculpt '+name)
+      }
+      check(extent(female,'Bracer','z')<extent(male,'Bracer','z')&&
+        extent(female,'ShoulderPlate','x')<extent(male,'ShoulderPlate','x')&&
+        extent(female,'Tassets','x')>extent(male,'Tassets','x'),race+' profile');
+      const left=part(male,'ChestPlate').geometry,right=part(female,'ChestPlate').geometry;
+      single(states[1]);
+      check(part(male,'ChestPlate').geometry===right,race+' reuse female');
+      single(states[0]);
+      check(part(male,'ChestPlate').geometry===left,race+' reuse male');
+      check(male.fitting.catalog.badges.size===Object.keys(CLASSES).length,race+' class insignia')
+    }
+    P=initialPlayer;camY=initialCamY;recalc();
+    console.log('Spawned and rendered',spawned.length,'heroes across',keys.length,'races');
+    console.log(spawned.join(' '));
     return [keys,r]
   }
   const client=html.replace(/<link [^>]*>/g,'').replace(/  setTimeout\(\(\)=>\{try\{genWorld\(\);buildMap\(\);spawnMobs.*?\},40\);/,()=> 'window.runArt='+exercise.toString()+';');

@@ -15,6 +15,12 @@ try{
   async function exercise(files){
     const check=(b,msg)=>{if(!b)throw Error(msg)};
     await artReady;check(art,'No renderer');
+    // Use the shipped browser bundle for the test, including the exact
+    // geometry and texture constructors consumed by the generator.
+    const runtime=await import('./three-runtime.mjs');
+    for(const entry of ['BufferGeometry','BufferAttribute','CanvasTexture','GLTFLoader','Color']){
+      check(typeof runtime[entry]==='function','missing renderer export '+entry)
+    }
     const {finishModel}=await import('./fantasy.mjs');
     const testMat={name:'Armor',map:{},normalMap:{},aoMap:{}},copy={...testMat};
     let normals=false;
@@ -252,7 +258,25 @@ try{
       check(part(male,'ChestPlate').geometry===right,race+' reuse female');
       single(states[0]);
       check(part(male,'ChestPlate').geometry===left,race+' reuse male');
-      check(male.fitting.catalog.badges.size===Object.keys(CLASSES).length,race+' class insignia')
+      check(male.fitting.catalog.badges.size===Object.keys(CLASSES).length,race+' class insignia');
+      for(const g of [0,1]){
+        const state=states[g];
+        single({...state,k:'warrior',g,hr:1,gv:'-------',move:1,walk:2.21});
+        const fitted=male.fitting.catalog.variants[g].h;
+        check(fitted.groom&&fitted.tailored,race+' hair and outfit');
+        if(fitted.animal)check(fitted.mane,race+' mane');
+        else if(!fitted.orc&&!fitted.gob&&(race!=='undead'||g)){
+          check(fitted.portrait&&part(male,'Skin').geometry.attributes.position.count>4500,race+' face')
+        }
+        check(part(male,'Tunic').visible&&part(male,'Sleeve').visible&&part(male,'Legs').visible&&
+          !part(male,'ChestPlate').visible&&!part(male,'Helm').visible,race+' travel clothes');
+        if(!fitted.animal)check(part(male,'Long').visible&&part(male,'Sidelocks').visible,race+' long style');
+        single({...state,k:'mage',g,hr:6,gv:'1--0---',charging:true,cast:.75,charge:.8});
+        check(part(male,'Robe_Cloth').visible&&part(male,'Braid').visible&&!part(male,'Legs').visible,race+' casting outfit');
+        single({...state,k:'warrior',g,hr:4,gv:'3333333'});
+        check(!part(male,'Braid').visible&&!part(male,'Long').visible&&part(male,'Helm').visible&&
+          part(male,'ChestPlate').visible,race+' equipped state')
+      }
     }
     P=initialPlayer;camY=initialCamY;recalc();
     console.log('Spawned and rendered',spawned.length,'heroes across',keys.length,'races');

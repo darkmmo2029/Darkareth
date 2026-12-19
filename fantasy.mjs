@@ -298,6 +298,48 @@ function creaturePose(model,o){
     j.rotation.set(.048*Math.sin(a)-attack*.049,.066*Math.cos(a),.058*Math.cos(a*.92))
   }
 }
+
+// Original race-and-body silhouette additions. Attached to existing bones, so
+// locomotion, spellcasting, equipment sockets and authored clips stay intact.
+function sculptHeroSilhouette(model,o){
+  const J=model.joints;
+  if(!J.Pelvis||!J.Spine||!J.Head)return;
+  const female=!!o.g,orc=o.race==='orc',goblin=o.race==='goblin';
+  // Scale the existing anatomical rig instead of substituting a static mesh.
+  J.Spine.scale.set(female?.86:orc?1.23:goblin?.85:1,1,female?.91:orc?1.15:1);
+  J.Pelvis.scale.set(female?1.18:orc?1.15:goblin?.95:1,1,female?1.1:1);
+  J.Head.scale.set(goblin?1.29:orc?1.12:1,goblin?1.16:1,goblin?1.22:orc?1.1:1);
+  for(const side of ['L','R']){
+    if(J['Arm'+side])J['Arm'+side].scale.setScalar(female?.86:orc?1.19:goblin?.88:1);
+    if(J['Thigh'+side])J['Thigh'+side].scale.set(female?1.18:orc?1.12:goblin?.86:1,1,female?1.12:1);
+  }
+  if(!model.sculpt){
+    const parts=[];
+    const add=(bone,geometry,color,pos,scale)=>{
+      const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,roughness:.8}));
+      mesh.position.set(...pos);mesh.scale.set(...scale);
+      mesh.castShadow=true;bone.add(mesh);parts.push(mesh);return mesh
+    };
+    const sphere=new THREE.SphereGeometry(1,14,10);
+    const left=add(J.Spine,sphere,'#8b6c61',[-.13,.17,-.13],[.15,.16,.12]);
+    const right=add(J.Spine,sphere,'#8b6c61',[.13,.17,-.13],[.15,.16,.12]);
+    const jaw=add(J.Head,sphere,'#53843b',[0,-.16,-.07],[.26,.16,.23]);
+    const earL=add(J.Head,sphere,'#4b9951',[-.3,.03,0],[.26,.095,.14]);
+    const earR=add(J.Head,sphere,'#4b9951',[.3,.03,0],[.26,.095,.14]);
+    model.sculpt={parts,left,right,jaw,earL,earR};
+  }
+  const S=model.sculpt;
+  S.left.visible=S.right.visible=female&&!goblin;
+  S.jaw.visible=orc;
+  S.earL.visible=S.earR.visible=goblin;
+  const skin=o.skin||'#b38b74';
+  S.left.material.color.set(o.body||skin);
+  S.right.material.color.set(o.body||skin);
+  S.jaw.material.color.set(skin);
+  S.earL.material.color.set(skin);
+  S.earR.material.color.set(skin);
+}
+
 export function createArt(gl,tools){
   const renderer=new THREE.WebGLRenderer({canvas:gl.canvas,context:gl,alpha:false,antialias:true});
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -370,6 +412,7 @@ export function createArt(gl,tools){
       model.collider.position.y=body.height/(2*body.scale)
     }
     root.scale.set(o.g?.92:1,1,o.g?.96:1);
+    if(J.Pelvis&&J.Spine&&J.Head)sculptHeroSilhouette(model,o);
     if(J.WingL)for(const side of ['L','R'])J['Wing'+side].scale.setScalar(o.lookKey==='felwarden'?.001:1);
     tint(model,o);
     if(model.layers.length)dress(model,o);

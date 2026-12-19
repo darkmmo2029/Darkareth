@@ -150,6 +150,20 @@ try{
       const box=part(actor,name).geometry.boundingBox;
       return box.max[axis]-box.min[axis]
     };
+    // Sample the same height band in both rest meshes. A uniform scale
+    // or a color change alone must never satisfy the silhouette checks.
+    function band(actor,name,lo,hi,joint){
+      const mesh=part(actor,name),{position:p,skinIndex:j}=mesh.geometry.attributes;
+      let radius=0,front=-Infinity,back=Infinity;
+      for(let i=0;i<p.count;i++){
+        const y=p.getY(i);
+        if(y<lo||y>hi||joint&&!mesh.skeleton.bones[j.getX(i)].name.startsWith(joint))continue;
+        radius=Math.max(radius,Math.abs(p.getX(i)));
+        front=Math.max(front,p.getZ(i));back=Math.min(back,p.getZ(i))
+      }
+      check(Number.isFinite(front)&&Number.isFinite(back),name+' missing height band');
+      return {radius,front,back}
+    }
     const checkGeometry=(mesh,label)=>{
       const geo=mesh.geometry;
       if(inspected.has(geo))return;
@@ -211,6 +225,28 @@ try{
       check(extent(female,'Bracer','z')<extent(male,'Bracer','z')&&
         extent(female,'ShoulderPlate','x')<extent(male,'ShoulderPlate','x')&&
         extent(female,'Tassets','x')>extent(male,'Tassets','x'),race+' profile');
+      for(const tag of ['Tunic','ChestPlate']){
+        check(band(female,tag,1.21,1.335).front>band(male,tag,1.21,1.335).front+.055,race+' fitted '+tag);
+        check(band(female,tag,.95,1.05).radius<band(male,tag,.95,1.05).radius,race+' waist '+tag)
+      }
+      const leg=g=>band(g,'Legs',.65,.81,'Thigh');
+      check(leg(female).radius>leg(male).radius+.009&&leg(female).back<leg(male).back-.04,race+' thigh and seat');
+      check(band(female,'Kilt',.70,.80).back<band(male,'Kilt',.70,.80).back-.018,race+' rear hem');
+      if(race==='orc'||race==='goblin'){
+        const gob=race==='goblin';
+        // The Goblin skull sits lower in bind space. Measure below the
+        // shared corners of the mouth, where the mandible actually tapers.
+        const chin=rig=>band(rig,'Skin',1.49,gob?1.513:1.53,'Head').radius;
+        for(const rig of [male,female]){
+          const face=band(rig,'Skin',1.46,1.85,'Head');
+          const jaw=chin(rig);
+          check(gob?face.radius>.39:face.radius>.219&&face.radius<.30,race+' ear silhouette');
+          check(gob?jaw<.09:jaw>(rig===male?.12:.085),race+' lower jaw');
+          check(face.front>(gob?.248:.197),race+' nose projection');
+          check(part(rig,'Iris').geometry.index.count>0&&part(rig,'Brow').geometry.index.count>0,race+' facial layers')
+        }
+        check(chin(male)>chin(female)+.018,race+' jaw taper')
+      }
       const left=part(male,'ChestPlate').geometry,right=part(female,'ChestPlate').geometry;
       single(states[1]);
       check(part(male,'ChestPlate').geometry===right,race+' reuse female');

@@ -15,7 +15,7 @@ const creatures=Object.freeze({bear:'Bear',cat:'Wildcat',horse:'Steed',gryphon:'
   Blade:'Blade',Knife:'Knife',Hammer:'Hammer',Staff:'Staff',Axe:'Axe',wyrm:'Vaelgrim',wolf:'Hound',boar:'Boar',tent:'Tentacle',eye:'OldEye',maw:'OldMaw',
   wraith:'Wraith',golem:'Golem',skel:'Undead',scorp:'Scorpion'});
 const sat=x=>Math.min(1,Math.max(0,x||0));
-const eyes={lumari:'#86faff',nelf:'#e1d5ff',emberelf:'#bb6bff',worgaen:'#ffbf56',undead:'#97ff92',hornkin:'#ffc25d'};
+const eyes={orc:'#ffa742',goblin:'#f4cd44',lumari:'#86faff',nelf:'#e1d5ff',emberelf:'#bb6bff',worgaen:'#ffbf56',undead:'#97ff92',hornkin:'#ffc25d'};
 const metal=/plate|weapon|sword|axe|steel|iron|armor|armour|blade|metal|pauldron|gold|silver|mail|trim|greave|shield/i;
 const soft=/skin|fur|horn|cloth|leather|hair|stone|silk|bone|robe|tusk/i;
 
@@ -321,6 +321,22 @@ function headRelief(layers,h){
         stroke('Locks',color,[[.062,1.741,.048],[.093,1.685,.059+dx],[start,1.59,.052+dx],
           [start+.009,1.512,.07+dx],[start-.015,1.445-.012*j,.112+dx]],
           [.013,.019,.016,.01,.0004],.83);
+        if(!animal){
+          // Short cut. Sweep the fringe off the brow and layer the hair
+          // behind each ear for a curved silhouette even without a braid.
+          const fall=(side<0?.026:0)+.017*j;
+          stroke('Locks',color,[[.023,1.789,.039],[.075,1.77,.051+dx],
+            [.112,1.701,.015+dx],[.117,1.628,-.015+dx],[.123,1.559,-.038+dx],
+            [.136,1.517-fall,-.022+dx],[.115,1.489-fall,.036+dx]],
+            [.012,.029,.029,.024,.029,.022,.0004],1.5,9);
+          stroke('Locks',color,[[.034*j,1.761,-.054],[.041*j,1.657,-.112],
+            [.052*j,1.553,-.117],[.057*j,1.487-fall,-.114],[.054*j-.011,1.472-fall,-.083]],
+            [.012,.036,.038,.036,.0004],1.05);
+          if(!dead&&j===0){
+            stroke('Detail',0x813c3d,[[0,1.546,.116],[.01,1.547,.116],[.021,1.547,.114],[.032,1.551,.108]],
+              [.0028,.0034,.002,.0001],.79)
+          }
+        }
         stroke('Sidelocks',color,[[.097,1.68,.056],[start+dx,1.58,.072],[start+dx,1.487,.131],
           [.142+dx,1.407,.178],[.138+dx,1.33,.201],[.123+dx,1.218-length*.68+.014*j,.212]],
           [.009,.019,.018,.016,.012,.0004],.76)
@@ -373,6 +389,16 @@ function armorRelief(parts,h){
     parts.TassetTrim.rim('Thigh'+k,bronze,side*.166*W,.688,0,.109*W,.135*D,.008,.043);
     parts.ChestTrim.tube('Spine',gold,[[0,1.387,.155*D],[side*.085*W,1.39,.153*D],
       [side*.145*W,1.372,.138*D],[side*.206*W,1.35,.098*D]],[.006,.009,.009,.004]);
+    if(h.female&&parts.KiltTrim){
+      // Princess seams follow the shaped cuirass with a tapered return
+      // under each arm. They share the continuous breastplate deformation.
+      const seam=[[.019,1.182,.186],[.064,1.159,.183],[.117,1.162,.165],
+        [.169,1.183,.139],[.20,1.226,.119],[.224,1.265,.094]];
+      parts.ChestTrim.tube('Spine',gold,seam.map(([x,y,z])=>[side*x*W,y,z*D]),
+        [.002,.006,.007,.008,.006,.001],.73);
+      parts.KiltTrim.tube('Pelvis',bronze,[[side*.085*W,.866,.155*D],[side*.126*W,.808,.161*D],
+        [side*.198*W,.742,.128*D],[side*.227*W,.719,.098*D]],[.002,.005,.006,.002]);
+    }
     for(let i=0;i<3;i++){
       const a=.53+i*.41;
       parts.Gold_Trim.tube('Pelvis',i===1?gold:bronze,
@@ -413,6 +439,261 @@ function clasp(bones,shape,job){
   return geometry
 }
 
+// Only these layers contain the old shared facial features. Keep the rest
+// of each original skinned layer, including its neck and other body details.
+const facialLayers=['Skin','Brow','Detail','Iris','Drops'];
+function withoutHead(source,head){
+  const joint=source.attributes.skinIndex,weight=source.attributes.skinWeight;
+  const kept=[],remap=new Int32Array(joint.count).fill(-1);
+  for(let i=0;i<joint.count;i++){
+    if(joint.getX(i)===head&&weight.getX(i)===1)continue;
+    remap[i]=kept.length;kept.push(i)
+  }
+  if(!kept.length)return null;
+  if(kept.length===joint.count)return source;
+  const g=new THREE.BufferGeometry();
+  for(const [name,a] of Object.entries(source.attributes)){
+    const n=a.itemSize,b=new a.array.constructor(kept.length*n);
+    for(let i=0;i<kept.length;i++)b.set(a.array.subarray(kept[i]*n,kept[i]*n+n),i*n);
+    g.setAttribute(name,new THREE.BufferAttribute(b,n,a.normalized))
+  }
+  const src=source.index.array,idx=[];
+  for(let t=0;t<src.length;t+=3){
+    const i=remap[src[t]],j=remap[src[t+1]],k=remap[src[t+2]];
+    if(i>=0&&j>=0&&k>=0)idx.push(i,j,k)
+  }
+  g.setIndex(idx);
+  return g
+}
+
+// Draw a closed sculpt from horizontal contour lines. A transform can tilt
+// the eyelids, crease the cheek or turn the axis along the ridge of an ear.
+function contours(layer,tint,rows,n,transform){
+  const head=layer.bones.get('Head'),base=layer.j.length,ink=new THREE.Color(tint);
+  const push=([x,y,z],l)=>{
+    layer.p.push(x,y,z);layer.j.push(head);
+    layer.c.push(ink.r*l,ink.g*l,ink.b*l)
+  };
+  const point=(r,dx,dz)=>{
+    const [y,w,z,d]=rows[r],p=[w*dx,y,z+d*dz];
+    return transform?transform(...p,dx,dz):p
+  };
+  for(let r=0;r<rows.length;r++){
+    for(let i=0;i<n;i++){
+      const a=tau*i/n;
+      push(point(r,Math.sin(a),Math.cos(a)),rows[r][4]??1);
+      if(r){
+        const u=base+(r-1)*n+i,v=base+(r-1)*n+(i+1)%n;
+        layer.i.push(u,v,u+n,v,v+n,u+n)
+      }
+    }
+  }
+  for(const r of [0,rows.length-1]){
+    const end=layer.j.length;
+    push(point(r,0,0),rows[r][4]??1);
+    for(let i=0;i<n;i++){
+      const u=base+r*n+i,v=base+r*n+(i+1)%n;
+      if(r===0)layer.i.push(end,v,u);
+      else layer.i.push(end,u,v)
+    }
+  }
+}
+
+function sculptGreenskins(parts,h,bones){
+  for(const tag of facialLayers)parts[tag]=new Relief(bones);
+  const {female:f,gob,orc,hx,hy,hz,origin}=h;
+  const shadow=0x251a24,gold=0xe6a543,ivory=0xffedc2;
+  // A deep, forward mandible and flat muzzle versus a pinched chin,
+  // high cheekbones and domed temples. Hair and helmets seat at y=1.69.
+  const skull=orc?[
+    [1.474,f?.028:.061,.084,.044,.53],[1.491,f?.059:.09,.065,.093,.76],
+    [1.514,f?.074:.103,.047,.117,.96],[1.537,f?.086:.109,.03,.133,.89],
+    [1.55,f?.087:.106,.022,.126,.66],[1.571,f?.088:.103,.013,.131,.93],
+    [1.596,f?.099:.116,.004,.122],[1.613,f?.11:.123,.001,.111,.95],
+    [1.633,.112,-.002,.11,.64],[1.654,.114,-.003,.118,.98],
+    [1.685,.112,-.007,.119],[1.723,.105,-.011,.113],[1.762,.087,-.015,.096],
+    [1.789,.052,-.016,.064],[1.8,.015,-.017,.019]
+  ]:[
+    [1.498,f?.012:.019,.08,.02,.64],[1.51,f?.029:.043,.058,.068,.83],
+    [1.529,f?.044:.062,.03,.102],[1.546,.072,.016,.109,.76],
+    [1.571,.079,.006,.112],[1.593,.104,-.003,.113],[1.608,.116,-.006,.11,1.04],
+    [1.623,.113,-.008,.112,.63],[1.645,.115,-.009,.113,.77],
+    [1.668,.116,-.008,.122],[1.702,.112,-.008,.121],[1.74,.103,-.009,.112],
+    [1.77,.085,-.011,.093],[1.794,.053,-.015,.059],[1.804,.016,-.016,.019]
+  ];
+  contours(parts.Skin,0xfffafa,skull,32,(x,y,z,dx,dz)=>{
+    const jaw=bell(y,1.527,.063),cheek=bell(y,1.603,.016)*bell(Math.abs(x),.079,.029);
+    z+=Math.max(0,dz)*(.023*cheek+(orc?.048:.021)*jaw*dx*dx);
+    if(f)z-=(orc?.018:.009)*jaw*sat(dz*2);
+    return [x,y,z]
+  });
+  const snout=f?.013:0;
+  // Bridge and nostril plane. A Goblin nose hooks down beyond the teeth.
+  contours(parts.Skin,0xffebcc,orc?[
+    [1.573,.014,.141,.009,.51],[1.582,.034,.146,.021,.83],[1.594,.038,.144,.027],
+    [1.608,.03,.127,.036],[1.639,.018,.108,.022],[1.667,.016,.095,.017]
+  ]:[
+    [1.548,.004,.184,.006,.73],[1.558,.016,.182,.022,.93],[1.572,.023,.165,.043],
+    [1.587,.024,.141,.048],[1.603,.017,.122,.04],[1.633,.013,.106,.025],[1.669,.008,.097,.012]
+  ],16,(x,y,z)=>[x*(f?.84:1),y+(f&&gob?.012:0),z-snout*sat((1.641-y)/.05)]);
+
+  for(const s of [-1,1]){
+    const path=(tag,c,pts,r,d=1,n=8)=>parts[tag].tube('Head',c,pts.map(([x,y,z])=>[s*x,y,z]),r,d,n);
+    function oval(tag,c,x,y,z,w,height,depth,tilt=0,turn=0){
+      const rows=[];
+      for(let k=-3;k<=3;k++){
+        const a=k*Math.PI/6.6,t=Math.cos(a);
+        rows.push([y+height*Math.sin(a),w*t,z,depth*t])
+      }
+      contours(parts[tag],c,rows,12,(dx,y,z)=>[s*x+dx,y+tilt*s*dx,z-turn*s*dx])
+    }
+    // Folded ear sail with a continuous leading edge, inset concha and lobe.
+    const ear=gob?[
+      [.088,.039,1.623,.031],[.116,.063,1.624,.029],[.151,.065,1.646,.024],
+      [.187,.057,1.664,.019],[.225,.036,1.693,.013],[.266,.017,1.726,.006],[.299,.001,1.761,.001]
+    ]:[
+      [.084,.03,1.611,.027],[.112,.046,1.621,.026],[.145,.045,1.646,.02],
+      [.166,.03,1.678,.014],[.183,.013,1.714,.008],[.196,.001,1.739,.001]
+    ];
+    const sweep=x=>(x-.099)*(gob?.57:.84),lift=x=>f?(x-.105)*.117:0;
+    // The contour width runs along the depth axis after this rotation.
+    const cross=rows=>rows.map(([x,height,y,depth])=>[x,depth,y,height]);
+    contours(parts.Skin,0xffefd2,cross(ear),14,(a,x,b)=>[s*x,b+lift(x),s*a-sweep(x)]);
+    const inner=ear.slice(1).map(([x,w,y,d],i)=>[x,w*(i?.67:.28),y-.002,d*.42]);
+    contours(parts.Skin,0xc3836a,cross(inner),12,(a,x,b)=>[s*x,b+lift(x),s*a-sweep(x)+.023*sat(1-(x-.123)/(gob?.177:.075))]);
+    const edge=ear.map(([x,w,y,d])=>[x,y+w*.82+lift(x),d*.49-sweep(x)]);
+    path('Skin',0xffebc3,edge,ear.map(([x,w])=>w*.16),.9);
+    const loop=(tag,x,y,z,r)=>{
+      const ring=[];
+      for(let i=0;i<=16;i++)ring.push([x+r*Math.cos(tau*i/16),y+r*1.18*Math.sin(tau*i/16),z]);
+      path(tag,gold,ring,ring.map(()=>.0037),1,6)
+    };
+    const lobe=gob?.14:.132;
+    oval('Skin',0xffdcb4,lobe,1.595,-.022,.017,.022,.018);
+    loop('Detail',lobe,1.57,-.014,f?.019:.014);
+    loop('Drops',gob?.17:.149,gob?1.598:1.6,gob?-.033:-.032,.013);
+    oval('Drops',0x60e2d3,gob?.17:.149,1.573,gob?-.027:-.032,.006,.014,.006);
+
+    // The recessed socket, iris, glint and lid each follow the eye slant.
+    const x=gob?.052:.05,y=gob?1.63:1.631,z=gob?.096:.098;
+    const w=gob?.031:.028,ey=gob?(f?.018:.015):(f?.014:.011);
+    const incline=f?.29:.19;
+    oval('Detail',shadow,x,y,z,w+.006,ey+.005,.011,incline,.42);
+    oval('Detail',gob?0xffe297:0xffdbac,x,y,z+.004,w,ey,.012,incline,.42);
+    oval('Iris',0xffffff,x-.003,y,z+.015,ey*.84,ey*.95,.006,incline,.28);
+    oval('Detail',0x231522,x-.003,y,z+.021,ey*.55,ey*.8,.003,incline,.23);
+    oval('Detail',0xffffff,x-.006,y+.004,z+.024,.0026,.0025,.0017);
+    const lash=[[x-w,y-incline*w,z+.014],[x-w*.54,y+ey*.69,z+.017],
+      [x+.005,y+ey*1.11,z+.014],[x+w,y+incline*w+.004,z-.004],
+      [x+w+(f?.018:.009),y+incline*w+(f?.016:.008),z-.017]];
+    path('Detail',shadow,lash,[.001,.003,f?.004:.0028,.003,.0001],.68,6);
+    const ridge=gob?1.668:1.658,arch=f?.009:0;
+    path('Skin',0xffe0b4,[[.004,ridge-.017,.109],[.028,ridge-.007+arch,.111],
+      [.067,ridge+arch,.097],[.095,ridge+.001,.068],[.112,ridge-.003,.024]],
+      [f?.007:.012,f?.01:.018,f?.011:.019,.012,.001],1.02);
+    path('Brow',0xffecd0,[[.011,ridge-.018,.127],[.035,ridge-.009+arch,.128],
+      [.068,ridge+.006+arch,.109],[.094,ridge+.006,.079],[gob?.136:.105,ridge+(gob?.009:-.008),.046]],
+      [.002,f?.006:.011,f?.005:.011,.005,.0003],.81);
+    path('Skin',0xffe6c3,[[.026,1.596,.101],[.062,1.605,.096],[.09,1.606,.073],[.114,1.616,.012]],
+      [.001,.009,.013,.001],.76);
+    const nx=(gob?.022:.029)*(f?.82:1),ny=gob?1.585:1.59,nz=(gob?.14:.15)-snout;
+    oval('Skin',0xecc7aa,nx,ny,nz,gob?.013:.018,.011,.015,-.1,.15);
+    oval('Detail',0x432525,nx,ny-.005,nz+.013,gob?.006:.009,.004,.003,.18,.12);
+    if(orc){
+      const lip=f?.017:0,base=f?.05:.065;
+      path('Skin',f?0xd48a73:0xe8ad92,[[0,1.54,.161-lip],[.031,1.539,.158-lip],
+        [base,1.536,.147-lip],[.086,1.544,.11-lip]],[.008,.009,.008,.001],.88);
+      path('Detail',shadow,[[0,1.546,.161-lip],[.03,1.546,.157-lip],[base,1.545,.146-lip],
+        [.087,1.553,.108-lip]],[.002,.003,.005,.001],.9);
+      // Tusks grow from the sides of the lower jaw and curl back inward.
+      const start=.127-lip;
+      path('Detail',ivory,[[base-.007,1.52,start],[base,1.532,start+.022],
+        [base+.009,1.554,start+.041],[base+.012,1.583,start+.048],
+        [base+.008,f?1.598:1.615,start+.042]],(f?[.009,.013,.01,.005,.0002]:[.013,.019,.015,.009,.0002]),1,12);
+      if(!f)path('Detail',gold,[[base+.004,1.542,start+.031],[base+.006,1.549,start+.037]],[.019,.0175],1,12)
+    }else{
+      const lip=f?.009:0;
+      const grin=[[0,1.544,.126-lip],[.021,1.543,.124-lip],[.044,1.547,.115-lip],
+        [.064,1.556,.095-lip],[.078,1.571,.064-lip]];
+      path('Detail',f?0x713340:shadow,grin,[.004,.005,.006,.003,.0005],.76);
+      for(let i=0;i<3;i++){
+        const u=.01+.017*i,v=.13-lip-.0029*i*i;
+        path('Detail',ivory,[[u,1.55+i*.002,v-.004],[u,1.546+i*.002,v],[u-.001,1.542-i*.0006,v-.001]],
+          [.004,.006,.0002],.74,6)
+      }
+    }
+  }
+  // Match the GLB hair and helm space, independently of the head pivot.
+  for(const tag of facialLayers){
+    const p=parts[tag].p;
+    for(let i=0;i<p.length;i+=3){
+      p[i]*=hx;p[i+1]=1.647+(p[i+1]-1.647)*hy;p[i+2]=origin+hz*p[i+2]
+    }
+  }
+}
+
+// The stock surcoat has only a few horizontal rings. Split its long edges
+// before fitting so a seam, gem and backing can follow the same convex curve.
+// Only touched rigid panels get extra vertices, once per cached variant.
+const fittedPanels=new Set(['Tunic','Straps','ChestPlate','ChestTrim','Facing','CrestStone',
+  'Legs','Kilt','KiltTrim','Tassets','TassetTrim','Robe_Cloth','Robe_Sash','Robe_Trim']);
+function refinePanels(g){
+  const a=g.attributes,positions=Array.from(a.position.array),colors=Array.from(a.color.array);
+  const joints=Array.from(a.skinIndex.array),weights=Array.from(a.skinWeight.array);
+  const midpoints=new Map(),indices=[];
+  function midpoint(i,j){
+    if(i>j)return midpoint(j,i);
+    const key=i*1048576+j;
+    if(midpoints.has(key))return midpoints.get(key);
+    const v=positions.length/3;
+    for(let k=0;k<3;k++)positions.push(.5*(positions[i*3+k]+positions[j*3+k]));
+    for(let k=0;k<4;k++){
+      colors.push(Math.round(.5*(colors[i*4+k]+colors[j*4+k])));
+      joints.push(joints[i*4+k]);weights.push(weights[i*4+k])
+    }
+    midpoints.set(key,v);return v
+  }
+  function length2(i,j){
+    // Make the split decision on the shared edge itself. A triangle center
+    // cutoff can open a crack halfway down the flared robe after posing.
+    const a=positions[i*3+1],b=positions[j*3+1];
+    if(Math.max(a,b)<.45||Math.min(a,b)>1.46)return 0;
+    const x=positions[i*3]-positions[j*3],y=positions[i*3+1]-positions[j*3+1],z=positions[i*3+2]-positions[j*3+2];
+    return x*x+y*y+z*z
+  }
+  function split(i,j,k){
+    const ij=length2(i,j),jk=length2(j,k),ki=length2(k,i);
+    if(Math.max(ij,jk,ki)<.046**2){indices.push(i,j,k);return}
+    if(jk>ij&&jk>=ki)[i,j,k]=[j,k,i];
+    else if(ki>ij&&ki>jk)[i,j,k]=[k,i,j];
+    const m=midpoint(i,j);
+    split(i,m,k);split(m,j,k)
+  }
+  const src=g.index.array;
+  for(let t=0;t<src.length;t+=3){
+    const i=src[t],j=src[t+1],k=src[t+2];
+    if(weights[i*4]===255&&weights[j*4]===255&&weights[k*4]===255&&
+      joints[i*4]===joints[j*4]&&joints[i*4]===joints[k*4])split(i,j,k);
+    else indices.push(i,j,k)
+  }
+  for(const [key,values] of [['position',positions],['color',colors],['skinIndex',joints],['skinWeight',weights]]){
+    const attr=a[key];
+    g.setAttribute(key,new THREE.BufferAttribute(new attr.array.constructor(values),attr.itemSize,attr.normalized))
+  }
+  g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(positions.length),3));
+  g.setIndex(indices)
+}
+
+// One continuous, fully clothed profile. Shape the cloth, breastplate and
+// applied metalwork together rather than placing separate volumes on top.
+function bodice(x,y,z,W,D){
+  const u=Math.abs(x)/W,v=z/D;
+  const plane=sat((v-.01)/.106),front=plane*plane*(3-2*plane);
+  const arch=bell(u,.091,.071);
+  const high=bell(y,1.273-.018*arch,.092);
+  return D*front*((.047+.075*arch)*high+.018*bell(y,1.328,.103)-.009*bell(y,1.119,.06))
+}
+
 // Sculpt around the bind centres. Skinning, including the weapon sockets,
 // continues to use precisely the skeleton originally supplied by the GLB.
 function contourHero(g,name,h,bones){
@@ -431,6 +712,21 @@ function contourHero(g,name,h,bones){
       if(name==='Crop'&&fy>1.65&&fz>.05){
         y+=.017*bell(fx,.028,.032)-.012*bell(fx,.087,.023)
       }
+      if(name==='Locks'&&fy>1.658){
+        const front=sat((fz-.013)/.074);
+        if(female){
+          x+=front*.031*bell(fy,1.706,.05);
+          y+=front*(.017-.032*bell(fx,.082,.022))*bell(fy,1.68,.043)
+        }else if(h.orc||h.gob){
+          // Sharper, swept-back short cut for the two high-browed skulls.
+          const comb=front*bell(fy,1.682,.087);
+          y+=comb*(h.orc?.057:.076);z-=comb*(h.orc?.022:.05);
+          y+=bell(fy,1.773,.046)*bell(fx,.024,.054)*(h.orc?.027:.051)
+        }
+      }
+      if(female&&(name==='Sidelocks'||name==='Braid')&&fz>.09){
+        z+=D*.068*bell(fy,1.269,.103)
+      }
       if(name==='Long'&&fz<0){
         z-=.052*bell(fy,1.365,.255)+.023*bell(fy,1.616,.132);
         y-=(.102+(elf?.036:0))*sat((1.497-fy)/.32)*bell(fx,.045,.114);
@@ -442,7 +738,14 @@ function contourHero(g,name,h,bones){
         y+=.106*sat((1.498-fy)/.197);
         x*=1+.46*sat((1.498-fy)/.194)
       }
-      if(female){
+      if(h.orc||h.gob){
+        const beard=beardNames.has(name);
+        if(h.orc&&beard)z+=.054*bell(fy,1.516,.086)*sat(fz/.086);
+        x*=h.gob?1.19:female?1.09:1.21;
+        y=1.647+(y-1.647)*(h.gob?1.094:1);
+        z=z*(h.gob?1.16:1.11)+(h.gob?.029:.024);
+        if(female&&(name==='Part'||name==='Locks'))x+=.015*bell(fy,1.743,.066)
+      }else if(female){
         const face=1-sat((fx-.075)/.054);
         x*=1-(animal?.115:.265)*jaw*face;
         if(fy>1.49&&fz>0&&fx<.109){
@@ -453,50 +756,88 @@ function contourHero(g,name,h,bones){
           y+=eyes*((fy-1.634)*.25+(fx-.043)*.16);
           x+=eyes*(x-Math.sign(x)*.043*hx)*.13
         }
-        if(name==='Brow')y+=.0028;
+        if(name==='Brow'){
+          y+=.0028+.007*bell(fx,.058,.024);
+          if(!animal)x*=1.044
+        }
+        if(!animal&&fy<1.62&&fy>1.49&&fx<.106&&name==='Skin'){
+          x*=1-.092*bell(fy,1.551,.05);
+          z+=.004*bell(fy,1.599,.018)*bell(fx,.057,.025)
+        }
         if(name==='Part'||name==='Locks')x+=.011*bell(fy,1.738,.08)
       }else if(name==='Brow')z+=.002;
       if(elf&&fx>.115&&fy>1.598)y+=.035*sat((fx-.115)/.158);
       radius=.15*hx
     }else if(bone==='Spine'||bone==='Pelvis'||bone==='Skirt'){
-      // A continuous cuirass with two subtle compound curves above a cinched belt.
+      // Fit the waist, hip guards and rear drape to the same silhouette.
       const waist=bell(y,.994,.15),hip=bell(y,.756,.11),chest=bell(y,1.286,.095);
       if(female){
         const fitted=bone==='Spine';
-        x*=1-(fitted?.173:.178)*waist+(W>1.1?.04:.07)*hip-(fitted?.034*chest:0);
-        if(name==='Kilt'||name==='KiltTrim'){
-          x*=1-.084*sat((.776-y)/.072);
-          y-=.072*sat((.79-y)/.093)*(.49+.51*bell(Math.abs(x)/W,.124,.087))
+        const kilt=name==='Kilt'||name==='KiltTrim';
+        const tab=name==='Tabard'||name==='TabardTrim';
+        const seat=bell(y,.754,.105),side=bell(Math.abs(x)/W,.109,.079);
+        if(fitted&&z>0)z+=bodice(x,y,z,W,D);
+        x*=1-(fitted?.20:.18)*waist+(W>1.1?.087:.124)*hip+(fitted?.03*chest:0);
+        z*=1-.133*waist+.038*hip;
+        if(z<0)z-=D*seat*(.053+.035*side)*sat(-z/(D*.11));
+        if(kilt){
+          // Raised side hems expose the leg silhouette while the back panel
+          // follows the seat. Leggings and the belt stay fully closed.
+          const edge=sat((.822-y)/.107),outer=sat(Math.abs(x)/(.264*W));
+          x*=1-.078*edge;
+          z*=1-.12*edge;
+          y+=edge*(.052*outer-.024)
         }
-        z*=1-.124*waist+.06*hip;
-        if(fitted&&z>0){
-          const side=bell(Math.abs(x)/W,.098,.087);
-          z+=(.011+.034*side)*chest*sat(z/.1)*D
-        }
+        if(tab){x*=.8;z-=.023*D*sat((.86-y)/.17);y+=.043*sat((.82-y)/.24)}
+        if(bone==='Skirt')x*=1-.107*bell(y,.521,.17)
       }else{
         x*=1-.04*waist+.022*chest;
         if(z>0&&bone==='Spine')z+=.007*chest*sat(z/.1)
       }
+      if(female&&bone==='Spine'){
+        const neck=bell(y,1.458,.08);
+        x*=1-.19*neck;z*=1-.137*neck
+      }
+      if(h.orc||h.gob){
+        const bulk=bell(y,1.314,.188);
+        x*=1+bulk*(h.orc?(female?.065:.14):-.117);
+        z*=1+bulk*(h.orc?.076:-.049)
+      }
       if(bone==='Skirt')radius=.327*W
+    }else if(bone==='Cape'&&female){
+      const fall=sat((1.26-y)/.51);
+      x*=1-.42*fall;
+      z-=D*.063*bell(y,.756,.219)
     }else if(bone.startsWith('Arm')||bone.startsWith('Elbow')||bone.startsWith('Hand')){
       const hand=bone.startsWith('Hand'),upper=bone.startsWith('Arm');
       center=side*W*(upper?.338-.037*sat((y-1.18)/.134):.338);
       radius=(upper?.145:.089)*W;
       if(female&&name!=='ShieldTrim'&&name!=='ShieldCloth'){
-        const k=hand?.92:upper&&y>1.205?.905:.81;
+        const k=hand?.91:upper?.79+.03*sat((y-1.205)/.06):.78;
+        if(upper&&y>1.19)y=1.19+(y-1.19)*.918;
         x=center+(x-center)*k;
-        if(upper)x-=side*.019*W*sat((y-1.19)/.08);
+        if(upper)x-=side*.03*W*sat((y-1.19)/.08);
         const c=hand?.024:0;z=c+(z-c)*k
+      }
+      if((h.orc||h.gob)&&!name.startsWith('Shield')){
+        const k=hand?(h.gob?1.25:1.19):h.orc?(female?1.1:1.17):.86;
+        x=center+(x-center)*k;z*=k;
+        if(upper)x+=side*(h.orc?.026:-.037)*W*sat((y-1.12)/.17)
       }
     }else if(bone.startsWith('Knee')||bone.startsWith('Thigh')||bone.startsWith('Foot')){
       const tasset=name==='Tassets'||name==='TassetTrim';
       center=side*W*(tasset?.166:.123);
       radius=.123*W;
       if(female){
-        const k=tasset?1.06:bone.startsWith('Foot')?.985:bone.startsWith('Knee')?.93:.825;
+        const muscle=bell(y,.695,.158);
+        const k=tasset?1+.092*muscle:bone.startsWith('Foot')?.985:bone.startsWith('Knee')?.93:.87+.344*muscle;
         x=center+(x-center)*k;
-        if(tasset)x+=side*.012*W;
-        z*=k
+        if(tasset)x+=side*.007*W;
+        z*=k;
+        if(bone.startsWith('Thigh')){
+          if(z<0)z-=D*.079*bell(y,.764,.107)*sat(-z/(D*.099));
+          else z+=D*.016*bell(y,.635,.116)*sat(z/(D*.09))
+        }
       }
     }
     p.setXYZ(i,x,y,z);
@@ -552,13 +893,20 @@ export function createHeroMesh(model,race,gender,heroClass='warrior'){
       const h=heroShape(race,female),pieces=Object.create(null),geometries=new Map();
       for(const name of catalog.originals.keys())pieces[name]=new Relief(catalog.indices);
       headRelief(pieces,h);
+      const sculpt=(h.orc||h.gob)&&facialLayers.every(name=>{
+        const g=catalog.originals.get(name);
+        return g&&!g.attributes.uv&&!g.morphAttributes.position
+      });
+      if(sculpt)sculptGreenskins(pieces,h,catalog.indices);
       armorRelief(pieces,h);
       for(const [name,source] of catalog.originals){
         // Preserve externally authored textured layers and morph targets.
         if(source.attributes.uv||source.morphAttributes.position){
           geometries.set(name,source);continue
         }
-        const g=pieces[name].build(source);
+        const base=sculpt&&facialLayers.includes(name)?withoutHead(source,catalog.indices.get('Head')):source;
+        const g=pieces[name].build(base);
+        if(female&&fittedPanels.has(name))refinePanels(g);
         contourHero(g,name,h,badge.skeleton.bones);
         geometries.set(name,g)
       }
@@ -644,7 +992,7 @@ function dress(model,o){
       case 'Tassets':m.color.set(o.legs||'#9397a0');break;
       case 'Brow':m.color.set(beast?o.skin||hair:hair).multiplyScalar(.5);break;
       case 'Iris':
-        m.color.set(iris);m.emissive.set(iris);m.emissiveIntensity=o.iris||o.eyes||eyes[o.race]?1.4:.08;break;
+        m.color.set(iris);m.emissive.set(iris);m.emissiveIntensity=o.iris||o.eyes?1.4:o.race==='goblin'||o.race==='orc'?.43:eyes[o.race]?1.4:.08;break;
       case 'Tunic':m.color.set(o.bare?o.skin:shade);break;
       case 'Sleeve':m.color.set(o.robe?shade:o.skin||'#af8775');break;
       case 'Hood':case 'Kilt':case 'Cloth':case 'MantleCloth':

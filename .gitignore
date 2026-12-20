@@ -2,3 +2,5 @@ node_modules/
 artifacts/
 data.json
 data.json.tmp
+data.json.bak
+data.json.bak.tmp

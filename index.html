@@ -199,6 +199,13 @@ kbd.pb{border-radius:50%!important;padding:0!important;min-width:24px;color:#fff
 <style>
 #title{position:absolute;inset:0;display:flex;align-items:center;padding:clamp(14px,3.5vw,54px);background:linear-gradient(90deg,rgba(8,10,16,.93) 0,rgba(8,10,16,.8) 38%,rgba(8,10,16,.08) 68%,rgba(8,10,16,0));overflow:auto}
 .tcard{width:min(560px,100%);margin-block:auto}
+#tryKit{display:none}
+@media(min-width:900px){
+ #title .tcard{width:min(560px,51vw)}
+ #tryKit{display:flex;position:fixed;bottom:3vh;left:75%;transform:translateX(-50%);gap:3px;align-items:center;padding:5px 6px;background:#0c111ef2;border:1px solid #bb9757aa;border-radius:8px;box-shadow:0 3px 16px #05081488}
+ #tryKit button{background:transparent;color:#eee4ce;border:1px solid transparent;border-radius:5px;padding:8px clamp(5px,.68vw,14px);font:600 14px system-ui;cursor:pointer}
+ #tryKit button[aria-pressed=true],#tryKit button:hover{color:#ffd384;border-color:#b7965270;background:#c4873522}
+}
 #title h1{font-family:"Cinzel Decorative",var(--disp);font-weight:900;font-size:clamp(46px,8vw,88px);background:linear-gradient(180deg,#fff6dc 10%,#f2c35a 55%,#b0661c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 14px rgba(0,0,0,.7));letter-spacing:.02em;display:inline-block;line-height:1.2;padding:.16em .3em .2em .04em;margin:-.16em -.3em -.2em -.04em;overflow:visible;white-space:nowrap}
 .sub{font-size:15px;max-width:46ch;margin:4px 0 18px;color:var(--mute)}
 .big{width:100%;min-height:52px;border:0;border-radius:12px;background:linear-gradient(180deg,#ff7a4a,#d8401c);color:#fff;font-size:17px;font-weight:700;letter-spacing:.02em;box-shadow:0 8px 22px rgba(216,64,28,.35),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .1s,filter .15s}
@@ -245,6 +252,14 @@ body.padnav .pick label:has(input:focus),body.padnav .cols label:has(input:focus
 .padhint{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--mute)}.padhint kbd{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:5px;font:800 11px var(--ui);vertical-align:middle}
 </style>
 <section id="title" hidden>
+  <div id="tryKit" role="group" aria-label="Hero preview">
+    <button type="button" data-rotate="-1" aria-label="Turn hero left">↶</button>
+    <button type="button" data-show="0" aria-pressed="true">Full</button>
+    <button type="button" data-show="1" aria-pressed="false">Armor</button>
+    <button type="button" data-show="2" aria-pressed="false">Face</button>
+    <button type="button" data-swing>Attack</button>
+    <button type="button" data-rotate="1" aria-label="Turn hero right">↷</button>
+  </div>
   <div class="tcard">
     <h1>Drakareth</h1>
     <div id="selView">
@@ -2237,7 +2252,7 @@ function renderFrame(fp){
   if(!ENV.amb)lightEnv();shadowPass();
   const post=!art&&PO&&postSize();
   const horizon=skyPaint(ENV.hor);
-  if(art)art.prepare(VW,VH,VIEW,PROJ,{...ENV,hor:horizon},lightFocus(),SHON,BOOSTL<3&&SET.bloom!==false,shFB,LVP);
+  if(art)art.prepare(VW,VH,VIEW,PROJ,{...ENV,hor:horizon,portrait:!started&&!!preview},lightFocus(),SHON,BOOSTL<3&&SET.bloom!==false,shFB,LVP);
   else gl.bindFramebuffer(gl.FRAMEBUFFER,post?(PO.msf||PO.res.f):null);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,shTex);gl.activeTexture(gl.TEXTURE0);
   gl.viewport(0,0,VW,VH);gl.clearColor(ENV.fog[0],ENV.fog[1],ENV.fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -3713,7 +3728,7 @@ function heroOpts(h){const f=FAC[h.f||0],k=h.k||'warrior',K=CLASSES[k]||CLASSES.
   let gv=typeof h.gv==='string'&&h.gv.length===7?h.gv:null;if(!gv){const w=h.wq||0,a=h.aq||0;gv=''+w+(a>=2?a:'-')+(a>=1?a:'-')+a+(a>=2?a:'-')+(a>=1?a:'-')+(a>=1?a:'-')}
   const q=i=>gv[i]==='-'?-1:(+gv[i]||0),hq=q(1),sq=q(2),cq=q(3),gq=q(4),lq=q(5),fq=q(6),trim=x=>RAR[Math.max(0,x)].c,te=x=>x>=3?.25+.1*(x-3):0,caster=mat==='cloth';
   const body=cq>=0?matCol(mat,cq):STARTC[k]||'#6a5a4a',dark=c=>mixHex(c,'#000000',.35);
-  const o={hero:true,...appearance(h),wd:h.wd|0,bowD:h.bowD,t:h.t,walk:h.walk,move:h.move,race,g:h.g|0,skin:h.sk||'#e0b48e',hc:h.hc||'#4a2e1c',hr:h.hr|0,bd:h.bd,legs:lq>=0?matCol(mat,lq):(caster?body:'#4a3a2a'),body,
+  const o={hero:true,...appearance(h),wd:h.wd|0,bowD:h.bowD,release:h.release,run:h.run,t:h.t,walk:h.walk,move:h.move,race,g:h.g|0,skin:h.sk||'#e0b48e',hc:h.hc||'#4a2e1c',hr:h.hr|0,bd:h.bd,legs:lq>=0?matCol(mat,lq):(caster?body:'#4a3a2a'),body,
     boots:fq>=0?dark(matCol(mat,fq)):'#3a2a1c',bootsTall:fq>=0,bootTrim:fq>=2?trim(fq):null,gloves:gq>=0?matCol(mat,gq):null,gloveTrim:gq>=2?trim(gq):null,
     cape:null,tabard:caster?null:f.main,emb:race==='orc'||race==='undead'||race==='ogre'?'#e8dcc0':f.trim,belt:cq>=1?trim(cq):'#4a3020',beltE:te(cq),
     atk:h.atk,variant:h.variant,strafe:h.strafe,air:h.air,charging:h.charging,eat:h.eat,cast:h.cast,charge:h.charge,spellColor:h.spellColor,spin:h.spin,block:h.wall,ride:h.ride,wq:Math.max(0,q(0)),lean:h.atk>0?.173*Math.sin(Math.PI*h.atk):0,flag:h.flag,reaper:k==='reaper',k,
@@ -3919,11 +3934,11 @@ function drawMob(m,t){
   try{return drawMob0(m,t)}finally{RK=rk;HD=old}
 }
 function importedMob(m,t,T,a){
-  const species=T.m;
+  const species=T.m,mark={mobId:m.t,rare:!!T.rare};
   if(!art||PORTF)return false;
   if(species==='mtm'){
     const mount=MOUNTS[T.mk];
-    return importedActor({species:T.mdl,walk:m.walk,move:m.moving,atk:a,ghost:true,
+    return importedActor({...mark,species:T.mdl,walk:m.walk,move:m.moving,atk:a,ghost:true,
       t,seed:m.x,skin:mount.body,hc:mount.dark,eyes:'#8eeeff',spellColor:'#72f6ff'},T.mdl==='wolf'?1.45:1)
   }
   if(species==='wyrm'){
@@ -3931,14 +3946,14 @@ function importedMob(m,t,T,a){
     MS.push().rz(flying?(m.bank||0):0).s(1.9,1.9,1.9);
     if(state==='sleep')MS.t(0,-.45,0);
     try{
-      return importedActor({species,state,flying,t,move:m.moving,walk:m.walk,breath:m.breath,
+      return importedActor({...mark,species,state,flying,t,move:m.moving,walk:m.walk,breath:m.breath,
         atk:a,eyes:state==='sleep'?'#391310':'#ffb21e',onHead:mat=>{m.headM=Array.from(mat)}},1)
     }finally{MS.pop()}
   }
   const look=MANLOOK[T.look]||{};
   const warn=RR?.warns?.find(w=>w.m===m);
   const charge=warn?sstep(0,1,1-warn.left/warn.dur):0;
-  const o={...look,species,lookKey:T.look,t,seed:m.x,walk:m.walk,move:m.moving,
+  const o={...mark,...look,species,lookKey:T.look,t,seed:m.x,walk:m.walk,move:m.moving,
     variant:(m.as||0)&1,atk:T.rng?0:a,cast:warn?1:T.rng?a:0,charge,charging:!!warn,
     spellColor:warn?.c||PROJC[T.rng?.k],weak:m.weak>0,frozen:m.frozen>0,dead:m.dead};
   if(species==='wolf'){
@@ -4129,7 +4144,13 @@ function drawViewmodel(o){
   }
   MS.reset().t(.3,-.34+o.bob,-.5).ry(Math.PI+.25).s(.7,.7,.7);
   let rx=-1.4;if(o.atk>0)rx=-1.4+(swingRx(o.atk)+.15)*.45;if(o.cast>0)rx=-1.6;
-  MS.rx(rx);box(0,-.2,0,.16,.5,.17,C(o.arm));box(0,-.46,0,.15,.1,.16,C(o.skin));MS.t(0,-.46,0).rx(1.1);if(o.tool==='pick'){box(0,0,.3,.05,.05,.6,C('#7a5232'));box(0,0,.6,.5,.06,.08,C(['#8a8178','#b7bcc2','#9ad0f0'][o.ptier||0]))}else if(o.tool==='block'){box(0,0,.15,.22,.22,.22,col(BLK[o.blk].map))}else if(o.held==='bow'){MS.rx(-1.1).ry(.4).s(.6,.6,.6);held('bow',o.wq,{wd:o.wd})}else if(o.held)held(o.held,o.wq,{wd:o.wd})}
+  if(o.atk>0){
+    const p=1-o.atk,wind=Math.sin(Math.PI*clamp(p/.47,0,1)),drive=Math.sin(Math.PI*clamp((p-.22)/.78,0,1));
+    const great=o.held?.startsWith('great'),chop=great||o.held==='mace'||o.held==='axe';
+    if(chop){MS.t(-.15*drive,.17*wind-.09*drive,-.19*drive).rz((great?.32:.21)*wind);rx+=.64*wind-.38*drive}
+    else MS.t(-.37*drive,.03*wind,-.15*drive).ry((o.variant?-1:1)*(.44*wind-.67*drive)).rz(-.24*drive)
+  }
+  MS.rx(rx);box(0,-.2,0,.16,.5,.17,C(o.arm));box(0,-.46,0,.15,.1,.16,C(o.skin));MS.t(0,-.46,0).rx(1.1);if(o.tool==='pick'){box(0,0,.3,.05,.05,.6,C('#7a5232'));box(0,0,.6,.5,.06,.08,C(['#8a8178','#b7bcc2','#9ad0f0'][o.ptier||0]))}else if(o.tool==='block'){box(0,0,.15,.22,.22,.22,col(BLK[o.blk].map))}else if(o.held==='bow'){MS.rx(-1.1).ry(.4).s(.6,.6,.6);held('bow',o.wq,{wd:o.wd,_bD:o.bowD||0})}else if(o.held)held(o.held,o.wq,{wd:o.wd})}
 
 // fall pose for a dead mob: e = seconds since death
 function deathPose(m,T){const s=T.s||1,st=MDSTYLE[T.m]||'side',e=MDEAD-m.deadT,cl=x=>x<0?0:x>1?1:x,eo=x=>1-Math.pow(1-cl(x),3),
@@ -5537,7 +5558,7 @@ function useMain(){if(cds.main>0)return;if(INST&&INST.kind==='bg'&&tryFlag())ret
   const k=P.cls;
   if(P.bear||P.cat){if(padActive)faceTarget(softTarget(5),5);cds.main=P.cat?.6:.75;meleeSwing(meleeDmg()*(P.cat?1.1:1));return}
   const SM=specOf()&&specOf().main;if(SM&&SM.pk){if(castBar)return;const tg0=rangedPick(RNG.spell);if(tg0===false)return;if(P.res<4){say('Not enough mana.');return}startCast(SM.n,1.5*(1-TM('cdr')*.5)*(P.buffs.thaste>0?.75:1),()=>{P.res=Math.max(0,P.res-4);cds.main=.2;boltSfx(SM.pk);shoot(SM.pk,spellPow()*1.05,22)});castBar.spell=1;castBar.col=PROJC[SM.pk];castBar.tg=hostileTgt();castBar.lockRange=RNG.spell;return}
-  if(k==='ranger'){if(P.bowT>0)return;const tg=rangedPick(RNG.ranged);if(tg===false)return;cds.main=(P.buffs.rapid>0?.38:.78);P.bowT=P.bowT0=P.buffs.rapid>0?.16:.3;P.bowFn=()=>{if(tg&&(target!==tg||!focusEnemy(tg,RNG.ranged)))return;sfx('arrow');shoot('arrow',rangedDmg()*.75,32);P.res=Math.min(100,P.res+4)};return}
+  if(k==='ranger'){if(P.bowT>0)return;const tg=rangedPick(RNG.ranged);if(tg===false)return;cds.main=(P.buffs.rapid>0?.38:.78);P.bowT=P.bowT0=P.buffs.rapid>0?.16:.3;P.bowFn=()=>{if(tg&&(target!==tg||!focusEnemy(tg,RNG.ranged)))return;P.bowRelease=1;sfx('arrow');shoot('arrow',rangedDmg()*.75,32);P.res=Math.min(100,P.res+4)};return}
   const cost={mage:3,druid:4,warlock:4,necro:4}[k];
   if(cost&&!P.cat){if(castBar)return;if(rangedPick(RNG.spell)===false)return;if(P.res<cost){say('Not enough mana.');return}const kk=k==='mage'?'arcane':k==='druid'?'nature':k==='necro'?'bone':'shadow';startCast(k==='mage'?'Arcane Bolt':k==='druid'?'Wrath':k==='necro'?'Bone Shard':'Shadow Bolt',1.5,()=>{P.res=Math.max(0,P.res-cost);boltSfx(kk);shoot(kk,spellPow()*1.05,21)});castBar.spell=1;castBar.col=PROJC[kk];castBar.tg=hostileTgt();castBar.lockRange=RNG.spell;return;P.res-=cost;cds.main=k==='mage'?.55:.62;boltSfx(k==='mage'?'arcane':k==='druid'?'nature':'shadow');shoot(k==='mage'?'arcane':k==='druid'?'nature':k==='necro'?'bone':'shadow',spellPow()*(k==='mage'?.55:.62),k==='warlock'?18:21);return}
   if(hostileTgt()&&!inReach(target,RNG.melee)){oorSay(0,true);return}const tg=softTarget(padActive?6:3.5);if(padActive)faceTarget(tg,5);
@@ -9104,7 +9125,55 @@ const heroPath=id=>`data/users/${net.uid}/lists/heroes/${id}`;
 const saveSoon=()=>{saveTimer=Math.min(saveTimer,1.2)};
 function heroSnap(){const pos=INST?INST.stash.pos:{x:P.x,y:P.y,z:P.z,a:P.a};return{v:4,t:Date.now(),id:P.id,name:P.name,f:P.f,race:P.race,cls:P.cls,...appearance(P),g:P.g,sk:P.sk,hr:P.hr,bd:P.bd|0,hc:P.hc,lvl:P.lvl,xp:Math.round(P.xp),gold:Math.round(P.gold),tokens:P.tokens,honor:P.honor,kills:P.kills,
   hp:Math.round(P.hp),res:Math.round(P.res),wv:WVER,x:+pos.x.toFixed(2),y:+pos.y.toFixed(2),z:+pos.z.toFixed(2),a:+pos.a.toFixed(2),inv:P.inv,bag:P.bag,eq:P.eq,mount:P.mount,flight:!!P.flight,quests:P.quests,profs:P.profs,made:P.made,leg:P.leg,pvp:P.pvp,spec:P.spec||null,tal:P.tal||[],home:P.home||null,pet:P.pet||null,party:null,guild:P.guild||null,drake:!!P.drake,wyrmT:P.wyrmT||0,dunLog:P.dunLog||[],raidT:P.raidT||0,raidL:P.raidL||{},mounts:P.mounts||[],mk:P.mk||'',bagX:P.bagX||0,day:Math.round(dayT)}}
-function writeLocal(){try{localStorage.setItem(RKEY,JSON.stringify(roster))}catch(e){}}
+// Local recovery never changes the login key or sends a file off the device.
+const secondCopy=RKEY+'-backup';
+let lastWarning=0;
+function warnSave(message){
+ if(!lastWarning||Date.now()-lastWarning>60000){lastWarning=Date.now();heroMsg(message)}
+}
+function parseRoster(text){
+ try{
+  const d=JSON.parse(text);
+  if(d&&Array.isArray(d.heroes)&&d.heroes.length<=10&&d.heroes.every(validHero))return d
+ }catch{}
+ return null
+}
+function loadRoster(){
+ const raw=localStorage.getItem(RKEY),current=parseRoster(raw);
+ if(current)return current;
+ const backup=parseRoster(localStorage.getItem(secondCopy));
+ // Salvage valid heroes in a partially damaged file before applying recovery.
+ let partial;
+ try{partial=JSON.parse(raw)}catch{}
+ const heroes=Array.isArray(partial?.heroes)?partial.heroes.filter(validHero):[];
+ if(!backup)return heroes.length?{...partial,heroes}:null;
+ for(const h of heroes){
+  const i=backup.heroes.findIndex(b=>b.id===h.id);
+  if(i<0&&backup.heroes.length<10)backup.heroes.push(h);
+  else if(i>=0&&(h.t||0)>(backup.heroes[i].t||0))backup.heroes[i]=h
+ }
+ chatLater='Your heroes were recovered from a local backup. Export a fresh copy when you can.';
+ try{localStorage.setItem(RKEY,JSON.stringify(backup))}catch{}
+ return backup
+}
+function writeLocal(reset=false){
+ try{
+  const raw=localStorage.getItem(RKEY),data=JSON.stringify(roster);
+  if(!parseRoster(data))throw Error('Incomplete roster');
+  localStorage.setItem(RKEY,data);
+  try{
+   const prev=reset?null:parseRoster(raw);
+   // Do not carry deleted characters into the recovery copy.
+   const same=prev&&prev.heroes.length===roster.heroes.length&&prev.heroes.every(h=>roster.heroes.some(x=>x.id===h.id));
+   localStorage.setItem(secondCopy,same?raw:data)
+  }catch{
+   if(reset)localStorage.removeItem(secondCopy);
+   warnSave('Only one local copy fits. Export your heroes to a file.')
+  }
+  return true
+ }catch{warnSave('Local save failed. Export your heroes before closing the game.');return false}
+}
+
 // ---- move heroes between browsers and devices (update 29) ----
 function heroMsg(t){const e=$('netStatus');if(e)e.textContent=t;try{if(started)chat(t,'sys')}catch(x){}}
 function exportHeroes(){try{if(started)save()}catch(e){}let key='';try{key=localStorage.getItem('drakareth-key')||''}catch(e){}
@@ -9115,14 +9184,14 @@ function importHeroes(file){const r=new FileReader();r.onload=()=>{try{const d=J
     const before=roster.heroes.length;for(const h of L)mergeHero(h);if(d.last&&roster.heroes.some(h=>h.id===d.last))roster.last=d.last;
     if(Array.isArray(d.friends)){const F=friends();for(const f of d.friends)if(f&&!F.some(x=>JSON.stringify(x)===JSON.stringify(f)))F.push(f)}writeLocal();
     const n=L.length,added=roster.heroes.length-before;let cur='';try{cur=localStorage.getItem('drakareth-key')||''}catch(e){}
-    if(typeof d.key==='string'&&/^[a-f0-9]{32,64}$/.test(d.key)&&d.key!==cur){try{localStorage.setItem('drakareth-key',d.key)}catch(e){}heroMsg(`Loaded ${n} hero${n===1?'':'es'}. Reconnecting to your account...`);setTimeout(()=>location.reload(),1200);return}
+    if(typeof d.key==='string'&&/^[a-f0-9]{32,64}$/.test(d.key)&&d.key!==cur){try{localStorage.setItem('drakareth-key',d.key);writeLocal(true)}catch(e){}heroMsg(`Loaded ${n} hero${n===1?'':'es'}. Reconnecting to your account...`);setTimeout(()=>location.reload(),1200);return}
     for(const h of L)cloudWrite(h);if(!started)showSelect();heroMsg(`Loaded ${n} hero${n===1?'':'es'}${added<n?` (${n-added} were already here or your roster is full)`:''}.`)}
   catch(e){heroMsg('That file is not a Drakareth heroes file. Choose the "Drakareth heroes.json" file you saved.')}};r.readAsText(file)}
 addEventListener('load',()=>{const ex=$('expBtn'),im=$('impBtn'),lk=$('impLink'),f=$('impFile');if(ex)ex.onclick=exportHeroes;const pick=e=>{if(e)e.preventDefault();f&&f.click()};if(im)im.onclick=pick;if(lk)lk.onclick=pick;if(f)f.onchange=e=>{const x=e.target.files&&e.target.files[0];if(x)importHeroes(x);e.target.value=''}});
-function save(){if(!P||!started)return;const s=heroSnap();const i=roster.heroes.findIndex(h=>h.id===s.id);if(i>=0)roster.heroes[i]=s;else roster.heroes.push(s);roster.last=s.id;writeLocal();lastSaved=Date.now();cloudWrite(s);publishSocial()}
+function save(){if(!P||!started)return;const s=heroSnap();const i=roster.heroes.findIndex(h=>h.id===s.id);if(i>=0)roster.heroes[i]=s;else roster.heroes.push(s);roster.last=s.id;if(writeLocal())lastSaved=Date.now();cloudWrite(s);publishSocial()}
 function cloudWrite(s){if(!net.db||!net.uid||!net.cloudReady)return;const sig=JSON.stringify({...s,t:0,day:0});if(net.sigs[s.id]===sig)return;
   if(net.writing[s.id]){net.pending[s.id]=s;return}net.writing[s.id]=true;
-  Promise.resolve().then(()=>net.db.doc(heroPath(s.id)).set(s)).then(()=>{net.sigs[s.id]=sig}).catch(()=>{}).finally(()=>{net.writing[s.id]=false;const p=net.pending[s.id];if(p){net.pending[s.id]=null;cloudWrite(p)}})}
+  Promise.resolve().then(()=>net.db.doc(heroPath(s.id)).set(s)).then(()=>{net.sigs[s.id]=sig}).catch(()=>{warnSave('Server save delayed. Keep a local hero export until it reconnects.')}).finally(()=>{net.writing[s.id]=false;const p=net.pending[s.id];if(p){net.pending[s.id]=null;cloudWrite(p)}})}
 function cloudDelete(id){if(net.db&&net.uid&&net.cloudReady)Promise.resolve().then(()=>net.db.doc(heroPath(id)).delete()).catch(()=>{})}
 const withTO=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),10000))]);
 const validHero=h=>!!(h&&h.v===4&&typeof h.name==='string'&&CLASSES[h.cls]&&RACES[h.race]&&(h.f===0||h.f===1)&&typeof h.id==='string');
@@ -9223,6 +9292,7 @@ function updatePlayer(dt,t){
   {const cr=dt*(P.buffs.wtotem>0?1.25:1),ar=cr*(1+FX('aspd')+(P.buffs.tdrum>0?.15:0)+(P.buffs.sackA>0?.12:0));for(const k in cds)cds[k]=Math.max(0,cds[k]-(k==='main'?ar:cr))}if(usesMana()&&FX('mregen')&&!dead)P.res=Math.min(maxRes(),P.res+maxRes()*FX('mregen')*.01*dt);updTotems(dt);updPets(dt);updMinions(dt);updGates(dt);updWorldAI(dt);trailUpd();botBuffs(dt);if(P.bowT>0){P.bowT-=dt;if(P.bowT<=0){P.bowT=0;const f=P.bowFn;P.bowFn=null;if(f&&!dead){f();atkT=1;animSeq++;castT=0}}}
   for(const k in P.buffs)P.buffs[k]=Math.max(0,P.buffs[k]-dt);if(P.buffs.shield<=0)P.absorb=0;
   for(const h of P.hots){const v=h.amt/h.dur*dt;P.hp=Math.min(maxHp(),P.hp+v);h.left-=dt}P.hots=P.hots.filter(h=>h.left>0);
+  P.bowRelease=Math.max(0,(P.bowRelease||0)-dt*5.8);
   atkT=Math.max(0,atkT-dt*2.4);castT=Math.max(0,castT-dt);spinT=Math.max(0,spinT-dt);wallT=Math.max(0,wallT-dt);hurtT=Math.max(0,hurtT-dt);combatT=Math.max(0,combatT-dt);pvpT=Math.max(0,pvpT-dt);
   const mh=maxHp(),mr=maxRes();
   const rk=cls().res;
@@ -9240,6 +9310,7 @@ function updatePlayer(dt,t){
   physics(dt,(c*fw-s*st)*sp*dt,(s*fw+c*st)*sp*dt,keys.Space||gp.jump,fv);
   const stride=Math.min(Math.hypot(P.x-stepX,P.z-stepZ),dt*sp*1.42);
   moveAmt=lerp(moveAmt,clamp(stride/Math.max(.001,dt*4),0,1),1-Math.exp(-dt*12));
+  P.runBlend=lerp(P.runBlend||0,clamp((stride/Math.max(.001,dt)-3.3)/2.8,0,1),1-Math.exp(-dt*8));
   const reverse=fw<-.03;
   const stepYaw=Math.atan2(st*(reverse?1:-1),Math.abs(fw));
   P.stepAngle=lerp(P.stepAngle||0,stepYaw,1-Math.exp(-dt*14));
@@ -9269,16 +9340,37 @@ function camUpdate(dt,t){camNear=false;
   setCamera([head[0]+back[0]*d,head[1]+back[1]*d+.3,head[2]+back[2]*d],[head[0]+dir[0]*3,head[1]+dir[1]*3+.3,head[2]+dir[2]*3])}
 
 // ================= scene + overlay =================
-const heroState=()=>({variant:animSeq&1,strafe:P.stepAngle||0,air:P.jumpPose||0,charging:!!(castBar?.spell||P.chan),bowD:P.bowT>0?clamp(1-P.bowT/(P.bowT0||.3),0,1):castBar&&castBar.spell&&P.cls==='ranger'?1:0,x:P.x,y:P.y,foot:playerFootY(),z:P.z,a:P.a,f:P.f,race:P.race,k:P.cls,g:P.g,...appearance(P),sk:skinHex(P),hr:P.hr,bd:P.bd|0,hc:hairHex(P),wq:P.eq.weapon?P.eq.weapon.q:0,wt:P.eq.weapon?P.eq.weapon.wt:'',wd:wdOf(P.eq.weapon),aq:P.eq.chest?P.eq.chest.q:0,gv:gearSig(P.eq),gs:gearVar(P.eq),spec:P.spec,t:performance.now()/1000,walk:walkPh,move:moveAmt,atk:castBar&&castBar.fx?1-((performance.now()/1000*1.6)%1):atkT,gt:castBar&&castBar.fx||'',eat:P.eatT>0,charge:castBar?.spell?clamp(castBar.t/castBar.dur,0,1):P.chan ? .93 : 0,spellColor:castBar?.col||P.chan?.c||(castT>0?P.lastHue:null),cast:(castBar?.spell||P.chan)?1:castT>0?castT/.4:0,spin:spinT>0?1-spinT/.7:0,wall:wallT>0,stone:P.buffs.stone>0,iceb:P.buffs.iceblock>0,meld:P.buffs.meld>0,ride:P.riding?(isFlyer(rideKind())?2:1):0,fly:P.flying?1:0,mk:P.riding?rideKind():'',bear:P.bear,cat:P.cat,dead:dead?Math.min(1,deadT*1.12):0,flash:hurtT>.3?.35:0,flag:P.flag});
+const heroState=()=>({run:P.runBlend||0,release:P.bowRelease||0,variant:animSeq&1,strafe:P.stepAngle||0,air:P.jumpPose||0,charging:!!(castBar?.spell||P.chan),bowD:P.bowT>0?clamp(1-P.bowT/(P.bowT0||.3),0,1):castBar&&castBar.spell&&P.cls==='ranger'?1:0,x:P.x,y:P.y,foot:playerFootY(),z:P.z,a:P.a,f:P.f,race:P.race,k:P.cls,g:P.g,...appearance(P),sk:skinHex(P),hr:P.hr,bd:P.bd|0,hc:hairHex(P),wq:P.eq.weapon?P.eq.weapon.q:0,wt:P.eq.weapon?P.eq.weapon.wt:'',wd:wdOf(P.eq.weapon),aq:P.eq.chest?P.eq.chest.q:0,gv:gearSig(P.eq),gs:gearVar(P.eq),spec:P.spec,t:performance.now()/1000,walk:walkPh,move:moveAmt,atk:castBar&&castBar.fx?1-((performance.now()/1000*1.6)%1):atkT,gt:castBar&&castBar.fx||'',eat:P.eatT>0,charge:castBar?.spell?clamp(castBar.t/castBar.dur,0,1):P.chan ? .93 : 0,spellColor:castBar?.col||P.chan?.c||(castT>0?P.lastHue:null),cast:(castBar?.spell||P.chan)?1:castT>0?castT/.4:0,spin:spinT>0?1-spinT/.7:0,wall:wallT>0,stone:P.buffs.stone>0,iceb:P.buffs.iceblock>0,meld:P.buffs.meld>0,ride:P.riding?(isFlyer(rideKind())?2:1):0,fly:P.flying?1:0,mk:P.riding?rideKind():'',bear:P.bear,cat:P.cat,dead:dead?Math.min(1,deadT*1.12):0,flash:hurtT>.3?.35:0,flag:P.flag});
 let preview=null;
+const fittingView={zoom:0,yaw:0,lock:false,clock:0,side:0};
+function tryPose(dt,t){
+ const v=fittingView;
+ preview.t=t;preview.a=Math.PI/2+(v.lock?v.yaw:Math.sin(t*.4)*.48);
+ v.clock=Math.max(0,v.clock-dt);
+ const p=1-v.clock/.9;
+ preview.variant=v.side;
+ preview.atk=1-p;
+ preview.bowD=preview.k==='ranger'&&p<.66?Math.sin(Math.min(1,p/.56)*Math.PI*.5):0;
+ preview.release=preview.k==='ranger'&&p>.66?(1-p)/.34:0
+}
+$('tryKit').onclick=e=>{
+ const d=e.target.dataset,v=fittingView;
+ if(!d||!preview)return;
+ if(d.rotate){v.yaw=(v.lock?v.yaw:preview.a-Math.PI/2)+Number(d.rotate)*Math.PI/5;v.lock=true}
+ if(d.show!=null){v.zoom=Number(d.show);v.lock=!!v.zoom;v.yaw=0;v.clock=0}
+ if(d.swing!=null){v.clock=.9;v.side^=1;v.zoom=0}
+ for(const b of $('tryKit').querySelectorAll('[data-show]'))b.setAttribute('aria-pressed',String(Number(b.dataset.show)===v.zoom))
+};
 // Keep the selected model, including horns and equipment, in the open part of
 // the scene. Off-axis projection avoids stretching a face at the screen edge.
 function frameHeroPreview(h,t){
   const {x,y,z}=h,s=bodyOf(h).scale;
   const foot=smoothY(x,z,y);
-  const aspect=VW/VH,dist=Math.max(2.26,2.05/aspect)*s;
-  setCamera([x+.12*s*Math.sin(t*.15),foot+1.26*s,z+dist],[x,foot+.98*s,z]);
-  PROJ[8]=-Math.min(.46,.43*aspect);
+  const aspect=VW/VH,k=innerWidth>=900?fittingView.zoom:0;
+  const aim=k===2?(h.race==='goblin'?1.46:1.59):k===1?1.22:.98;
+  const distance=k===2?.839:k===1?1.43:Math.max(2.46,2.15/aspect);
+  setCamera([x+(k?0:.12*s*Math.sin(t*.15)),foot+(aim+(k?.058:.28))*s,z+distance*s],[x,foot+aim*s,z]);
+  PROJ[8]=-Math.min(.50,.43*aspect);
   M4.mul(VP,PROJ,VIEW);M4.inv(INVVP,VP)
 }
 function riftSparks(g,realm,t){
@@ -9343,7 +9435,7 @@ function collect(t){art?.begin();IS.n=0;clearTailoring();RK=0;IO.n=0;IA.n=0;IV.n
     const h=heroState(),o=heroOpts(h);
     const item=P.eq.weapon||h.gt||h.eat?o.held:null;
     CUR=IV;
-    drawViewmodel({atk:atkT,cast:castT,arm:o.arm||o.body,skin:o.skin,held:item,wq:o.wq,wd:o.wd,bob:Math.sin(walkPh*2)*.02*moveAmt,tool:'w'});
+    drawViewmodel({atk:atkT,cast:castT,arm:o.arm||o.body,skin:o.skin,held:item,wq:o.wq,wd:o.wd,bowD:o.bowD,variant:h.variant,bob:Math.sin(walkPh*2)*.02*moveAmt,tool:'w'});
     CUR=IO
   }
 }
@@ -9406,13 +9498,13 @@ function renderCreate(){const R=RACES[cr.race];
   $('hcPick').innerHTML='<span>Hair colour</span>'+HAIRC.map((c,i)=>`<label style="background:${c}" title="Hair colour ${i+1}"><input type="radio" name="hc" value="${i}" ${i===cr.hc?'checked':''} aria-label="Hair colour ${i+1}"></label>`).join('');
   $('raceInfo').innerHTML=`<b>${esc(R.n)}</b>: ${esc(R.lore)}<br><b>Racial: ${esc(R.act.n)}</b> (key 7). ${esc(R.act.d)} <b>Passive: ${esc(R.pas.n)}</b>. ${esc(R.pas.d)}<br><b>${esc(CLASSES[cr.cls].n)}</b>: ${esc(CLASSES[cr.cls].d)} Specializations at level 5: ${SPECS[cr.cls].map(s=>`${esc(s.n)} (${ROLEN[s.role]})`).join(', ')}.`}
 function buildTitle(){
-  try{const L=JSON.parse(localStorage.getItem(RKEY));if(L&&Array.isArray(L.heroes)){roster.heroes=L.heroes.filter(validHero).slice(0,10);roster.last=L.last;roster.friends=Array.isArray(L.friends)?L.friends.filter(n=>typeof n==='string').map(n=>n.slice(0,16)).slice(0,50):[]}}catch(e){}
+  try{const L=loadRoster();if(L&&Array.isArray(L.heroes)){roster.heroes=L.heroes.filter(validHero).slice(0,10);roster.last=L.last;roster.friends=Array.isArray(L.friends)?L.friends.filter(n=>typeof n==='string').map(n=>n.slice(0,16)).slice(0,50):[]}}catch(e){}
   if(!roster.heroes.length){for(const k of['forever-hero-v2','forever-hero-v1']){try{const o=JSON.parse(localStorage.getItem(k));const h=migrateOld(o);if(h){roster.heroes.push(h);chatLater=`${h.name} crossed into Drakareth with their level and gold. Pick a look later by making a new hero, or play them as they are.`;break}}catch(e){}}writeLocal()}
   $('roster').addEventListener('click',e=>{const b=e.target.closest('.hero');if(!b)return;selId=b.dataset.id;renderRoster()});
   $('roster').addEventListener('dblclick',e=>{const b=e.target.closest('.hero');if(b){selId=b.dataset.id;enterSelected()}});
   $('enterBtn').onclick=enterSelected;$('newBtn').onclick=()=>{if(roster.heroes.length<10){cr={f:0,race:'human',cls:'warrior',g:0,sk:1,hr:0,bd:0,hc:1};$('hName').value='';showCreate()}};$('backBtn').onclick=()=>{if(roster.heroes.length)showSelect()};
   $('delBtn').onclick=()=>{const h=roster.heroes.find(x=>x.id===selId);if(!h)return;$('delConfirm').innerHTML=`Delete <b>${esc(h.name)}</b> (${heroDesc(h)}) forever? This cannot be undone. <div class="row2"><button class="btn2" type="button" id="delYes" style="border-color:#e0442b">Delete</button><button class="btn2 ghost" type="button" id="delNo">Keep</button></div>`;
-    $('delYes').onclick=()=>{roster.heroes=roster.heroes.filter(x=>x.id!==h.id);if(roster.last===h.id)roster.last=null;writeLocal();cloudDelete(h.id);publishSocial();selId=null;renderRoster()};$('delNo').onclick=()=>{$('delConfirm').innerHTML=''}};
+    $('delYes').onclick=()=>{roster.heroes=roster.heroes.filter(x=>x.id!==h.id);if(roster.last===h.id)roster.last=null;writeLocal(true);cloudDelete(h.id);publishSocial();selId=null;renderRoster()};$('delNo').onclick=()=>{$('delConfirm').innerHTML=''}};
   $('createView').addEventListener('change',e=>{const n=e.target.name,v=e.target.value;
     if(n==='fac'){cr.f=+v;cr.race=Object.keys(RACES).find(k=>RACES[k].f===cr.f);cr.sk=Math.min(cr.sk,RACES[cr.race].sk.length-1);if(!RACES[cr.race].cls.includes(cr.cls))cr.cls=RACES[cr.race].cls[0]}
     else if(n==='race'){if(v==='dwarf'&&cr.race!=='dwarf'&&!cr.bd)cr.bd=3;cr.race=v;cr.sk=Math.min(cr.sk,RACES[v].sk.length-1);if(!RACES[v].cls.includes(cr.cls))cr.cls=RACES[v].cls[0]}else if(n==='cls')cr.cls=v;else if(n==='gen')cr.g=+v;else if(n==='skin')cr.sk=+v;else if(['dye','frame','iris','trait','adorn'].includes(n))cr[n]=+v;else if(n==='hair')cr.hr=+v;else if(n==='beard')cr.bd=+v;else if(n==='hc')cr.hc=+v;else return;
@@ -9489,7 +9581,7 @@ function frame(now){{const rd=now-(window.__rawL||now);window.__rawL=now;if(rd>2
       if(dead)deadT+=dt;if(!panelOpen||panelKind==='Character'||INST||peers.size){updMobs(dt,t);updProjs(dt);updInst(dt)}
       for(const m of mobs)if(m.dead){if(m.corpse>0)m.corpse-=dt;if(m.body>0)m.body-=dt}if(oorT>0)oorT-=dt;for(const n of nodes)if(n.cd>0)n.cd-=dt;
       if(!INST)dayT+=dt}
-    else{dayT=118;updWorldAI(dt);if(preview){preview.t=t;preview.a=Math.PI/2+Math.sin(t*.4)*.6}}
+    else{dayT=118;updWorldAI(dt);if(preview)tryPose(dt,t)}
     updParts(dt);fxUpdate(dt);updLife(dt,t);for(const q of texts)q.life-=dt;if(texts.length&&texts[0].life<=0)texts=texts.filter(q=>q.life>0);
     for(const o of peers.values()){const ox=o.x,oz=o.z;o.x+=(o.tx-o.x)*Math.min(1,dt*8);o.y+=(o.ty-o.y)*Math.min(1,dt*8);o.z+=(o.tz-o.z)*Math.min(1,dt*8);o.a+=angDiff(o.ta,o.a)*Math.min(1,dt*10);
       const v=Math.hypot(o.x-ox,o.z-oz)/Math.max(dt,.001);o.move=lerp(o.move,clamp(v/4,0,1),dt*8);o.walk+=dt*v*2;o.atkT=Math.max(0,o.atkT-dt*2.4);o.castT=Math.max(0,o.castT-dt);o.spinT=Math.max(0,o.spinT-dt);o.sayT=Math.max(0,o.sayT-dt)}

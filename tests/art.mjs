@@ -86,7 +86,7 @@ try{
         const baseline=m.headM;m.headM=null;
         IO.n=IS.n=IA.n=IF.n=0;
         drawMob(m,1.91);
-        check(art.pool.get('Vaelgrim').used&&baseline.every((x,j)=>Math.abs(x-m.headM[j])<.00001),'breath socket '+state)
+        check(art.pool.get('Vaelgrim:wyrm').used&&baseline.every((x,j)=>Math.abs(x-m.headM[j])<.00001),'breath socket '+state)
       }
       renderFrame(false);check(gl.getError()===0,'dragon rendering');
       return view.toDataURL('image/png')
@@ -98,7 +98,7 @@ try{
         const m=mkMob(key,10,11,10,60);m.moving=1;m.walk=2;m.atkT=.45*m.atkDur;
         art.begin();IO.n=IS.n=IA.n=IF.n=0;CUR=IO;drawMob(m,2);
         check(!MS.sp,'stack '+key);
-        check(Array.from(art.pool.values()).some(g=>g.used),'unmapped '+key);
+        check(Array.from(art.pool.values()).some(g=>g.used&&g.list[0].decor),'unmapped or missing ornament '+key);
       }
       return {types:[...kinds],count:Object.keys(MOBS).length}
     };

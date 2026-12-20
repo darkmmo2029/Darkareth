@@ -25,6 +25,15 @@ try {
     check(P.bag.length===3&&P.bag.every(i=>i.acc),'bag after browser reload');
     check(P.eq.trink2.use.k==='shield'&&G.fx.cdr>=.075,'powers after browser reload');
     openBags();buildHotbar();
+    roster=previous;
+    check(writeLocal(),'snapshot');
+    localStorage.setItem(RKEY,'{partial');
+    check(loadRoster().heroes[0].id===h.id,'recover corrupt roster');
+    localStorage.removeItem(RKEY);
+    check(loadRoster().heroes[0].eq.trink2.u===h.eq.trink2.u,'recover missing roster with gear');
+    roster.heroes=[];writeLocal(true);
+    localStorage.removeItem(RKEY);
+    check(loadRoster().heroes.length===0,'deleted character must stay deleted');
     return true
   }
   newHero({race:'human',f:0,cls:'rogue',name:'Test',g:0,sk:0,hc:1,hr:1});

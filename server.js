@@ -13,23 +13,74 @@ const INDEX = path.join(__dirname, 'index.html');
 const MAX_PLAYERS = Number(process.env.MAX_PLAYERS) || 200;
 
 // ---------- saved documents (heroes, friends, names, guilds) ----------
-let store = {};
-try { store = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); console.log(`Loaded ${Object.keys(store).length} saved documents.`); }
-catch (e) { if (e.code !== 'ENOENT') console.error('Could not read', DATA_FILE, e.message); }
-let dirty = false, writing = false;
-function flush() {
-  if (!dirty || writing) return;
-  dirty = false; writing = true;
-  const tmp = DATA_FILE + '.tmp';
-  fs.writeFile(tmp, JSON.stringify(store), err => {
-    if (err) { writing = false; dirty = true; console.error('Save failed:', err.message); return; }
-    fs.rename(tmp, DATA_FILE, () => { writing = false; });
-  });
+// Point DATA_FILE at a persistent volume for a single-writer service.
+// Keep the previous verified generation, even if the current file is unreadable.
+const backup=DATA_FILE+'.bak';
+const folder=path.dirname(DATA_FILE);
+fs.mkdirSync(folder,{recursive:true,mode:0o700});
+function readSave(file){
+  try{
+    const text=fs.readFileSync(file,'utf8');
+    const data=JSON.parse(text);
+    if(!data||Array.isArray(data)||typeof data!=='object'||
+      Object.values(data).some(v=>!v||typeof v!=='object'||Array.isArray(v)))throw Error('Invalid document store');
+    return {data,text}
+  }catch(err){
+    if(err.code==='ENOENT')return null;
+    if(err.code)throw err;
+    console.error('Invalid save file:',file);
+    return {invalid:true}
+  }
 }
-setInterval(flush, 5000);
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => {
-  if (dirty) { try { fs.writeFileSync(DATA_FILE, JSON.stringify(store)); } catch (e) {} }
-  process.exit(0);
+let initial=readSave(DATA_FILE);
+let previous=initial?.data?null:readSave(backup);
+let source=initial?.data?initial:previous?.data?previous:null;
+if(!source&&(initial||previous||fs.existsSync(DATA_FILE+'.tmp')||process.env.REQUIRE_EXISTING_SAVE==='1')){
+  throw Error('No verified save generation. Refusing to start an empty world.')
+}
+let store=source?.data||{},verified=source?.text,dirty=!!(source&&!initial?.data),writing=null,stopping=false;
+source=initial=previous=null;
+if(dirty)console.warn('Loaded backup. Rebuilding primary on the next save.');
+console.log('Loaded',Object.keys(store).length,'saved documents.');
+async function commitFile(file,text){
+  const tmp=file+'.tmp';
+  const fd=await fs.promises.open(tmp,'w',0o600);
+  try{await fd.writeFile(text);await fd.sync()}finally{await fd.close()}
+  await fs.promises.rename(tmp,file);
+  if(process.platform!=='win32'){
+    const dir=await fs.promises.open(folder,'r');
+    try{await dir.sync()}finally{await dir.close()}
+  }
+}
+function flush(){
+  if(writing)return writing;
+  if(!dirty)return Promise.resolve(true);
+  dirty=false;
+  const next=JSON.stringify(store);
+  writing=(async()=>{
+    try{
+      await commitFile(backup,verified??next);
+      await commitFile(DATA_FILE,next);
+      verified=next;
+      return true
+    }catch(err){
+      dirty=true;
+      console.error('Save failed. Will retry.',err.message);
+      return false
+    }finally{writing=null}
+  })();
+  return writing
+}
+const timer=setInterval(flush,5000);
+for(const sig of ['SIGINT','SIGTERM'])process.on(sig,async()=>{
+  if(stopping)return;
+  stopping=true;
+  clearInterval(timer);
+  server.close();
+  for(const ws of wss.clients)ws.terminate();
+  if(writing)await writing;
+  for(let attempt=0;dirty&&attempt<3;attempt++)await flush();
+  process.exit(dirty?1:0)
 });
 
 const SEG = /^[A-Za-z0-9_-]{1,64}$/;
@@ -121,6 +172,7 @@ wss.on('connection', ws => {
   ws.on('pong', () => { ws.isAlive = true; });
   const helloTimer = setTimeout(() => ws.terminate(), 8000);
   ws.on('message', raw => {
+    if(stopping)return;
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
     if (!m || typeof m.t !== 'string') return;
     let c = clients.get(ws);

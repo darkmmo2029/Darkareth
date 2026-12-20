@@ -28,6 +28,10 @@ try{
     const hero={id:selId,race:'ogre',f:1,cls:'warrior',spec,g:1,sk:0,hc:0,hr:0,eq:{weapon}};
     roster={heroes:[hero],last:selId};
     updatePreview();
+    $('tryKit').querySelector('[data-show="2"]').click();
+    check(fittingView.zoom===2,'portrait');
+    $('tryKit').querySelector('[data-swing]').click();tryPose(.3,.3);
+    check(preview.atk>0&&fittingView.zoom===0,'attack preview');
     const opts=heroOpts(preview);
     check(opts.held===wt,'roster '+spec+' equipped '+wt+' showed '+opts.held);
     check(opts.wd===wdOf(weapon)&&opts.wq===weapon.q,'lost roster weapon detail');
@@ -50,7 +54,7 @@ try{
    for(const kind of ['sword','greatsword','greataxe','axe','mace','staff','wood','dark','bonestaff','runeblade','bow',null]){
     for(let wd=0;wd<6;wd++){
      called=null;IV.n=0;
-     drawViewmodel({...hand,held:kind,wd});
+     drawViewmodel({...hand,held:kind,wd,atk:wd/6,bowD:wd/6,variant:wd%2});
      check(kind?called?.[0]===kind&&called[1]===3&&called[2]===wd:!called,'first-person weapon '+kind+' '+wd);
      check(MS.sp===0,'first-person transform stack')
     }
@@ -91,6 +95,12 @@ try{
    check(item?.wt===type,'lost weapon '+type);
    const a=await pawn('ogre','warrior',0,item.wt,'3333333',type==='greataxe'?'arms':'fury');
    check(a.tool===type&&!a.shield,'two-handed weapon selection');
+   for(let i=0;i<=24;i++){
+    kit.pose(a,{atk:1-i/24,t:i/24,move:.3,walk:2,run:1});
+    a.pivot.updateMatrixWorld(true);
+    const hand=a.j.focus.worldToLocal(a.j.second.getWorldPosition(new T.Vector3()));
+    check(Math.hypot(hand.x,hand.y)<.002&&hand.z<0&&hand.z>-.36,'swing grip '+hand.toArray());
+   }
    for(const walk of [0,1.5,3,-1]){
     kit.pose(a,{walk,move:1});a.pivot.updateMatrixWorld(true);
     const grip=a.j.focus.worldToLocal(a.j.second.getWorldPosition(new T.Vector3()));
@@ -112,7 +122,7 @@ try{
    let last=null;
    for(let frame=0;frame<48;frame++){
     const walk=(frame-24)*Math.PI/12;
-    kit.pose(a,{t:frame/24,walk,move:frame<24?1:(frame%8)/7,strafe:frame<24?0:1.22,cast:frame>37?1:0,bowD:frame>37?1:0,atk:frame>28&&frame<37?(37-frame)/9:0});
+    kit.pose(a,{t:frame/24,walk,variant:frame%2,run:frame>=24?1:0,move:frame<24?1:(frame%8)/7,strafe:frame<24?0:1.22,cast:frame>37?1:0,bowD:frame>37?1:0,atk:frame>28&&frame<37?(37-frame)/9:0});
     a.pivot.updateMatrixWorld(true);
     let low=Infinity;
     for(const k of indices)low=Math.min(low,boots.getVertexPosition(k,v).applyMatrix4(boots.matrixWorld).y);
@@ -126,6 +136,25 @@ try{
     poses++
    }
   }
+  const paths=[];
+  for(const [job,weapon] of Object.entries(expected)){
+   const a=await pawn('human',job,0,weapon,'5555555');
+   const points=[];
+   for(const p of [1,.77,.48,.23,0]){
+    kit.pose(a,{t:0,atk:p,bowD:weapon==='bow'?Math.sin(p*Math.PI):0});
+    a.pivot.updateMatrixWorld(true);
+    const hand=weapon==='bow'?a.j.second:a.j.focus;
+    points.push(new T.Vector3(0,0,.5).applyMatrix4(hand.matrixWorld));
+   }
+   check(points[0].distanceTo(points[4])<.005,weapon+' return to guard');
+   check(points[0].distanceTo(points[2])>.05,weapon+' static attack');
+   if(weapon==='bow'){
+    kit.pose(a,{t:1,release:.9});
+    check(!a.j.arrow.visible,'nocked arrow remained after release')
+   }
+   paths.push(points.map(q=>q.toArray().map(x=>x.toFixed(3)).join(',')).join('/'));
+  }
+  check(new Set(paths).size>=6,'Expected distinct attacks');
   console.log('Checked '+poses+' poses. Largest absolute sole error '+drift.toFixed(5));
   check(!info.failed,'fallback');return [line,mobs1,JSON.stringify(info)]
  }

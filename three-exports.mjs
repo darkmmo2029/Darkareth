@@ -4,7 +4,7 @@ export {
  PCFSoftShadowMap, Scene, Color, FogExp2, PerspectiveCamera, Camera, Vector2, Vector3,
  HemisphereLight, DirectionalLight, Mesh, MeshBasicMaterial, MeshDepthMaterial,
  CapsuleGeometry, DoubleSide, HalfFloatType, UnsignedByteType, Matrix4, Group,
- DataTexture, EquirectangularReflectionMapping, RGBAFormat, LinearFilter,
+ BufferGeometry, BufferAttribute, CanvasTexture, DataTexture, EquirectangularReflectionMapping, RGBAFormat, LinearFilter,
  AnimationMixer, LoopOnce, Box3, MathUtils
 } from 'three';
 export {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';

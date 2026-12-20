@@ -3677,6 +3677,7 @@ function heroOpts(h){const f=FAC[h.f||0],k=h.k||'warrior',K=CLASSES[k]||CLASSES.
   else if(k==='reaper'){o.held='runeblade';o.spikes=true}
   if(h.gt){o.held=h.gt==='mine'?'pick':h.gt==='skin'?'knife':'sickle';o.shield=null;o.idleArm=0}else if(h.eat){o.held='drumstick';o.shield=null}
   femaleDesign(o);
+  o.spec=h.spec;
   if(wildPass&&(race==='worgaen'||race==='ogre'&&!o.g)){
     o.skin=coatColors[race][RACES[race].sk.indexOf(h.sk)]||o.skin;
     if(race==='worgaen'&&o.gear.q[4]<1)o.arm=o.skin
@@ -3737,7 +3738,8 @@ function attachEquipment(J,o,pose,fitted=false){
           const width=!fitted?1:weapon==='Axe'||weapon==='Hammer'?.66:.81;
           if(fitted)MS.s(width*(1+.035*v),(big?1.28:1)*(staff?.81:.82+.016*q),width);
           else MS.s(1+.048*v,(big?1.34:1)*(staff?1:.91+.021*q),1);
-          if(importedActor({species:weapon,t:o.t,alloy:METALQ[q],wq:q,spellColor:tone,cast:o.cast},1))return
+          if(importedActor({species:weapon,t:o.t,alloy:METALQ[q],wq:q,focus:o.k,spec:o.spec,
+            spellColor:staff&&o.spellColor?o.spellColor:tone,cast:o.cast},1))return
         }finally{MS.pop()}
       }
       held(o.held,q,o.gear?o:{...o,hero:false})
@@ -3777,6 +3779,9 @@ function drawHero0(h){MS.reset().t(h.x,h.foot??smoothY(h.x,h.z,h.y),h.z).ry(Math
   if(h.dead){const u=clamp(h.dead,0,1),fall=sstep(.16,.89,u),jolt=Math.sin(Math.PI*sstep(.79,1,u));MS.t(0,.22*fall+.046*jolt,0).ry(.23*fall).rz(.2*Math.sin(u*3.14)).rx(.29*Math.sin(Math.PI*sstep(0,.48,u))-1.57*fall+.075*jolt)}
   if(h.bear||h.cat){
     const coat=h.race==='nelf'?'#655794':h.race==='worgaen'?'#61534a':h.bear?'#824f32':'#c8a060';
+    if(importedActor({species:h.bear?'briarBear':'moonProwler',skin:h.bear?mixHex(coat,'#88482a',.68):coat,
+      hc:mixHex(h.bear?'#4a3026':coat,'#120f19',.51),
+      eyes:'#b2ffad',spellColor:h.bear?'#87ffbe':'#81faff',walk:h.walk,move:h.move,atk:h.atk,cast:h.cast,t:h.t},1)){FLASH=0;return}
     if(importedActor({species:h.bear?'bear':'cat',skin:coat,hc:mixHex(coat,'#120f19',.41),eyes:'#a2ff9c',
       walk:h.walk,move:h.move,atk:h.atk,cast:h.cast,t:h.t},1)){FLASH=0;return}
   }
@@ -4681,7 +4686,7 @@ const BOTN=[['Aldric','Brienne','Cedric','Elowen','Garrick','Isolde','Rowan','Th
 Object.assign(RACES,{
   lumari:{n:'Lumari',f:0,cls:['warrior','mage','cleric','shaman','ranger'],sk:['#8fa8e8','#7a8ad8','#b8a8f0','#6a9ad0','#d0c8f0'],sh:1.14,sw:1.06,lumari:1,
     act:{n:'Gift of Light',d:'Heal 15% of your health now and 15% more over 5 seconds.',cd:120},pas:{n:'Heroic Presence',d:'+3% critical strike chance.'},lore:'The Lumari fell from the stars in a burning ship. They swore their light to the Covenant that sheltered them.'},
-  ogre:{n:'Ogre',f:1,cls:['warrior','shaman','ranger'],sk:['#c89a72','#b8865e','#a87450','#9a8a7a','#d0a882'],sh:1.3,sw:1.42,ogre:1,
+  ogre:{n:'Ogre',f:1,cls:['warrior','shaman','ranger'],sk:['#ada062','#ac7954','#87713d','#8d8780','#d0af7a'],sh:1.3,sw:1.42,ogre:1,
     act:{n:'Ground Smash',d:'Slam the ground: enemies near you are stunned for 3 seconds.',cd:120},pas:{n:'Thick Hide',d:'+10% armor.'},lore:'Ogres of the Redrock clans joined the Warband for a full belly and a good fight. They are smarter than they look, but not by much.'},
   emberelf:{n:'Ember Elf',f:1,cls:['warrior','mage','cleric','ranger'],sk:['#f4dcc0','#ecd0a8','#f8e8d8','#e0c098','#d8b890'],sh:1.06,sw:.94,emberelf:1,
     act:{n:'Ember Torrent',d:'Restore 25% of your mana, rage, focus or runic power and stun enemies near you for 2 seconds.',cd:120},pas:{n:'Arcane Affinity',d:'+4% damage.'},lore:'The Ember Elves lost their sacred flame and now feed on fire and magic. The Warband gave them a home when their own city fell.'}});
@@ -5601,7 +5606,20 @@ const CLASSC={rogue:'#72ffdc',mage:'#c58cff',warlock:'#7a2ad8',ranger:'#e8dcc0',
 const wLook=b=>({...botLook(b),ride:b.ride?1:0,mk:b.mk,eat:b.eat?1:0,gt:b.gt,gv:b.gv,gs:'0000000',walk:b.walk,move:b.move});
 const TAMEM=['wolf','boar','scorp'];
 const petMinion=()=>MINIONS.find(m=>m.perm);
-function petWant(){if(!P||dead)return null;if(P.cls==='ranger'&&P.lvl>=10&&P.pet&&MOBS[P.pet.t])return{kind:'tame',mt:P.pet.t,n:P.pet.n};if(P.cls==='mage'&&P.lvl>=5)return{kind:'fairy',n:(P.spec==='fire'?'Ember':P.spec==='frost'?'Frost':'Arcane')+' Fairy'};if(P.cls==='reaper'&&P.spec==='unholy'&&P.lvl>=10)return{kind:'ghoul',n:'Ghoul'};return null}
+// Permanent pacts follow the existing companion slot. A timed summoned
+// guard keeps priority for its entire lifetime, including the last frame.
+const pactDemons=Object.freeze({
+  afflic:{kind:'nightmaw',n:'Nightmaw',hue:'#b883ff',size:.94},
+  destro:{kind:'cinderkin',n:'Cinderkin',hue:'#ff703a',size:.61},
+  demo:{kind:'veilguard',n:'Veilguard',hue:'#7cfbc8',size:.86}
+});
+const pactByKind=new Map(Object.values(pactDemons).map(pet=>[pet.kind,pet]));
+function petWant(){if(!P||dead)return null;
+  if(P.cls==='warlock'&&P.lvl>=5){
+    if(MINIONS.some(m=>m.pet==='felguard'&&m.inst===INST&&m.t>0))return null;
+    return Object.hasOwn(pactDemons,P.spec)?pactDemons[P.spec]:pactDemons.afflic
+  }
+  if(P.cls==='ranger'&&P.lvl>=10&&P.pet&&MOBS[P.pet.t])return{kind:'tame',mt:P.pet.t,n:P.pet.n};if(P.cls==='mage'&&P.lvl>=5)return{kind:'fairy',n:(P.spec==='fire'?'Ember':P.spec==='frost'?'Frost':'Arcane')+' Fairy'};if(P.cls==='reaper'&&P.spec==='unholy'&&P.lvl>=10)return{kind:'ghoul',n:'Ghoul'};return null}
 function updPets(dt){P.petCd=Math.max(0,(P.petCd||0)-dt);const w=petWant(),cur=petMinion();
   if(cur&&(!w||cur.pet!==w.kind||cur.mt!==w.mt||cur.n!==w.n)){MINIONS=MINIONS.filter(m=>m!==cur);return}
   if(!cur&&w&&P.petCd<=0){summonPet(w.kind,1e9,true);const m=MINIONS[MINIONS.length-1];const hp=Math.round(70+P.lvl*36);Object.assign(m,{perm:1,mt:w.mt,n:w.n,hp,maxhp:hp,rise:w.kind==='ghoul'?1:0});return}
@@ -5617,7 +5635,7 @@ function petCmd(c){const m=petMinion();if(c==='tame'){tameBeast();return}if(!m){
   else if(c==='follow'){m.cmd=null;m.hold=5}
   else if(c==='release'&&P.pet){if(!confirm||true){chat(`You release ${P.pet.n} back into the wild.`,'sys');P.pet=null;MINIONS=MINIONS.filter(x=>x!==m);saveSoon()}}}
 function summonPet(kind,dur,quiet){sfx(kind==='fairy'?'fairy':kind==='tame'||kind==='wolf'?'growl':'claw',[P.x,P.y,P.z],.7);const a=P.a+Math.PI,x=P.x+Math.cos(a)*2,z=P.z+Math.sin(a)*2,g=groundAt(x,z,P.y+2);
-  MINIONS.push({x,z,y:g>0?g:P.y,a:P.a,t:dur,dur,walk:0,move:0,cd:.5,atkT:0,rise:kind==='ghoul'?1:0,inst:INST,seed:Math.random(),pet:kind});puff(x,(g>0?g:P.y)+.6,z,kind==='felguard'?'#7aff3a':kind==='ghoul'?'#9aff6a':'#e8d0a0',20,1.4,.8,{g:2,up:1.5});
+  MINIONS.push({x,z,y:g>0?g:P.y,a:P.a,t:dur,dur,walk:0,move:0,cd:.5,atkT:0,rise:kind==='ghoul'?1:0,inst:INST,seed:Math.random(),pet:kind});puff(x,(g>0?g:P.y)+.6,z,pactByKind.get(kind)?.hue||(kind==='felguard'?'#7aff3a':kind==='ghoul'?'#9aff6a':'#e8d0a0'),20,1.4,.8,{g:2,up:1.5});
   if(!quiet)chat(kind==='wolf'?'Your wolf runs to your side.':kind==='felguard'?'A Felguard answers your call.':'A ghoul claws its way out of the ground.','sys')}
 function raiseDead(n,dur){for(let i=0;i<n;i++){const a=P.a+Math.PI+(i-(n-1)/2)*.9,x=P.x+Math.cos(a)*1.8,z=P.z+Math.sin(a)*1.8,g=groundAt(x,z,P.y+2);
     MINIONS.push({x,z,y:g>0?g:P.y,a:P.a,t:dur,dur,walk:0,move:0,cd:.6+i*.3,atkT:0,rise:1,inst:INST,seed:Math.random()});puff(x,(g>0?g:P.y)+.4,z,'#9aff6a',18,1.4,.8,{g:2,up:1.5})}
@@ -5639,7 +5657,20 @@ function updMinions(dt){if(!MINIONS.length)return;
 const SKEL={race:'undead',skin:'#e8e2cc',hc:'#e8e2cc',hr:4,body:'#d8d2bc',legs:'#c8c2ac',boots:'#a8a28c',held:'sword',wq:0,eyes:'#7affb0',eyesE:1,bare:1};
 function drawMinions(t){const _rk=RK;RK=.6;try{return drawMinions0(t)}finally{RK=_rk}}
 function drawMinions0(t){for(const m of MINIONS){const up=m.rise,y=smoothY(m.x,m.z,m.y)-up*1.6;const fade=m.t<2?m.t/2:1;
+  const pact=pactByKind.get(m.pet);
+  if(pact){
+    MS.reset().t(m.x,y,m.z).ry(Math.PI/2-m.a);
+    if(importedActor({species:pact.kind,skin:'#503667',hc:'#251e38',eyes:pact.hue,
+      spellColor:pact.hue,atk:m.atkT,move:m.move,walk:m.walk,seed:m.seed,t},pact.size*fade))continue;
+    // Retain a fitted fallback while the new model streams in.
+    if(importedActor({...MANLOOK.felguard,lookKey:m.pet==='cinderkin'?'fimp':'felguard',t,walk:m.walk,move:m.move,atk:m.atkT},pact.size))continue;
+    humanoid({...MANLOOK.felguard,t,walk:m.walk,move:m.move,atk:m.atkT,look:0});continue
+  }
   if(m.pet==='fairy'){const hc=P&&P.spec==='fire'?'#ff9a4a':P&&P.spec==='frost'?'#aee4ff':'#e0b8ff',fl=Math.sin(t*28+m.seed)*.7,fy=y+1.6+Math.sin(t*2.6+m.seed*5)*.18;MS.reset().t(m.x,fy,m.z).ry(Math.PI/2-m.a);
+    if(importedActor({species:'lumenwing',t,seed:m.seed,walk:m.walk,move:m.move,atk:m.atkT,
+      eyes:hc,spellColor:hc},.426*fade)){
+      vfx(m.x,fy,m.z,.46,col(hc),.16,0);continue
+    }
     blob(0,0,0,.16,.22,.16,C(hc),.95,.3);blob(0,.17,0,.12,.12,.12,C('#ffe8d8'),.95,.15);for(const s2 of[-1,1])for(const up of[1,-1]){MS.push().t(s2*.06,.03*up,0).rz(s2*(.5+fl*up*.4)).ry(s2*.3);box(s2*.17,0,0,.32,.015,up>0?.2:.14,C(hc),.25,.55);MS.pop()}
     vfx(m.x,fy,m.z,.4,col(hc),.12,0);if(Math.random()<.4)parts.push({x:m.x,y:fy,z:m.z,vx:(Math.random()-.5)*.4,vy:-.3,vz:(Math.random()-.5)*.4,life:.8,max:.8,c:col(hc),s:.05,e:1,g:0});continue}
   if(m.pet==='tame'&&m.mt){drawMob({t:m.mt,x:m.x,y,z:m.z,a:m.a,moving:m.move,walk:m.walk,atkT:m.atkT*.55,atkDur:.55,flash:0,frozen:0,dead:false},t);continue}
@@ -7693,8 +7724,8 @@ function clockText(){const night=isNight();let tt=0;for(let s=1;s<DAYLEN;s+=2){c
   return(night?'Night \u00b7 dawn in ':'Day \u00b7 dusk in ')+Math.floor(tt/60)+':'+String(Math.floor(tt%60)).padStart(2,'0')}
 const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function petHud(){const el=$('petFrame');if(!el)return;const m=petMinion(),canTame=P.cls==='ranger'&&P.lvl>=10;if(!m&&!canTame){if(!el.hidden)el.hidden=true;return}el.hidden=false;
-  const nm=m?m.n:P.pet?P.pet.n+' (returning)':'No pet yet',ic=m?(m.pet==='fairy'?'ab_arcint':m.pet==='ghoul'?'ab_ghoul':'ab_callpet'):'ab_callpet',sig=nm+ic+(m?Math.round(m.hp/m.maxhp*40):'')+canTame+(P.pet?1:0)+(P.petCd>0?Math.ceil(P.petCd):'');
-  if(el.dataset.sig===sig)return;el.dataset.sig=sig;$('petIc').src=iconOf(ic);$('petName').textContent=nm;$('petLv').textContent=m?`Level ${P.lvl} · ${m.pet==='tame'?'Beast':m.pet==='fairy'?'Fairy':'Undead'}`:P.petCd>0?`Back in ${Math.ceil(P.petCd)}s`:'Target a wolf, boar or scorpion and press Tame';
+  const nm=m?m.n:P.pet?P.pet.n+' (returning)':'No pet yet',ic=m?(pactByKind.has(m.pet)?'ab_felguard':m.pet==='fairy'?'ab_arcint':m.pet==='ghoul'?'ab_ghoul':'ab_callpet'):'ab_callpet',sig=nm+ic+(m?Math.round(m.hp/m.maxhp*40):'')+canTame+(P.pet?1:0)+(P.petCd>0?Math.ceil(P.petCd):'');
+  if(el.dataset.sig===sig)return;el.dataset.sig=sig;$('petIc').src=iconOf(ic);$('petName').textContent=nm;$('petLv').textContent=m?`Level ${P.lvl} · ${m.pet==='tame'?'Beast':m.pet==='fairy'?'Fairy':pactByKind.has(m.pet)?'Demon':'Undead'}`:P.petCd>0?`Back in ${Math.ceil(P.petCd)}s`:'Target a wolf, boar or scorpion and press Tame';
   const f=m?m.hp/m.maxhp:0;$('petHp').style.width=(f*100)+'%';$('petTxt').textContent=m?`${Math.ceil(m.hp)} / ${m.maxhp}`:'';
   $('petBtns').innerHTML=(m?'<button data-pc="attack">Attack</button><button data-pc="follow">Follow</button>':'')+(canTame?'<button data-pc="tame">Tame</button>':'')+(canTame&&P.pet?'<button data-pc="release">Release</button>':'')}
 function hud(){if(!P||!started)return;buildHotbar();renderBuffs();targetBuffs();petHud();if(performance.now()-QT.t>900){updQuestTargets();hudQuest()}

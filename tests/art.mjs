@@ -342,6 +342,21 @@ try{
             check(part(male,'Mane').visible&&hair.every(tag=>!part(male,tag)?.visible),race+' coat only '+g+' '+hr)
           }
         }
+        if(race==='ogre'){
+          const jaw=band(male,'Skin',1.452,1.516,'Head');
+          check(jaw.front>.204&&jaw.radius>.097,'projecting Ogre jaw '+g)
+        }
+        for(const [k,spec] of [['mage','arcane'],['mage','fire'],['mage','frost'],['warlock','demo'],['druid','feral']]){
+          single({...state,k,g,spec,gv:'2222222',move:1,walk:2.21});
+          const kit=male.fitting.layers;
+          for(const key of ['mantle','cowl','cuffs','bodice','runes','jewels','veil']){
+            const mesh=kit?.get(key);
+            check(mesh?.visible&&mesh.skeleton===male.fitting.badge.skeleton,race+' '+spec+' fitted '+key);
+            checkGeometry(mesh,race+' '+spec+' '+key)
+          }
+        }
+        single({...state,k:'warrior',g,hr:1,gv:'-------',move:1,walk:2.21});
+        check(!Array.from(male.fitting.layers.values()).some(m=>m.visible),race+' pooled outfit');
         const neck=part(male,'Skin');
         const {skinWeight:w,skinIndex:j}=neck.geometry.attributes;
         const head=neck.skeleton.bones.findIndex(b=>b.name==='Head');
@@ -369,6 +384,47 @@ try{
         check(!part(male,'Braid').visible&&!part(male,'Long').visible&&part(male,'Helm').visible&&
           part(male,'ChestPlate').visible,race+' equipped state')
       }
+    }
+    // Exercise companion ownership and the actual form and pet draw paths.
+    newHero({race:'orc',g:1,f:1,cls:'warlock',name:'Pact',sk:0,hc:1,hr:1,bd:0});
+    P.lvl=4;P.spec='afflic';P.petCd=0;MINIONS=[];
+    check(!petWant(),'early pact');
+    P.lvl=5;
+    const inspectRig=(key,bone)=>{
+      const group=art.pool.get(key);
+      check(group?.used===1,'companion render '+key);
+      const actor=group.list[0];
+      for(const part of Object.values(actor.joints))check(part.matrixWorld.elements.every(Number.isFinite),'companion matrix '+key);
+      return actor.joints[bone].rotation.clone()
+    };
+    for(const [spec,kind,key] of [['afflic','nightmaw','Nightmaw'],['destro','cinderkin','Cinderkin'],['demo','veilguard','Veilguard']]){
+      P.spec=spec;
+      for(let i=0;i<3;i++)updPets(.016);
+      const pet=petMinion();
+      check(MINIONS.length===1&&pet?.pet===kind&&pet.hp===pet.maxhp&&pet.hp>0,'pact '+spec);
+      art.begin();drawMinions(.41);
+      const limb=kind==='nightmaw'?'LegR0':'FanL',rest=inspectRig(key,limb);
+      Object.assign(pet,{move:1,walk:1.5,atkT:.43});
+      art.begin();drawMinions(.89);check(!rest.equals(inspectRig(key,limb)),'pact motion '+spec)
+    }
+    MINIONS=[];summonPet('felguard',300,true);updPets(.016);
+    check(MINIONS.length===1&&MINIONS[0].pet==='felguard'&&!petMinion(),'timed guard priority');
+    MINIONS[0].t=0;updMinions(.02);updPets(.02);
+    check(MINIONS.length===1&&petMinion()?.pet==='veilguard','guard expiry');
+    MINIONS=[];P.petCd=20;updPets(19);check(!petMinion(),'early resummon');
+    updPets(1);check(petMinion()?.pet==='veilguard','pact cooldown');
+    P.cls='mage';P.spec='frost';updPets(.1);updPets(.1);
+    check(petMinion()?.pet==='fairy','fairy summon');
+    art.begin();drawMinions(.1);const fan=inspectRig('Lumenwing','FanR');
+    art.begin();drawMinions(.28);check(!fan.equals(inspectRig('Lumenwing','FanR')),'fairy wing');
+    MINIONS=[];P.cls='druid';
+    for(const [shape,key] of [['bear','BriarBear'],['cat','MoonProwler']]){
+      single({[shape]:true,move:0,walk:0,atk:0});
+      const foot=inspectRig(key,'LegR0');
+      single({[shape]:true,move:1,walk:1.6,atk:.33});
+      check(!foot.equals(inspectRig(key,'LegR0')),key+' gait');
+      single({bear:false,cat:false});
+      check(!art.pool.get(key).used,key+' released')
     }
     P=initialPlayer;camY=initialCamY;recalc();
     console.log('Spawned and rendered',spawned.length,'heroes across',keys.length,'races');

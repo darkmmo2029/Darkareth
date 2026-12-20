@@ -8293,7 +8293,7 @@ setInterval(()=>{const b=$('instBtn');if(b)b.hidden=!!(typeof started!=='undefin
 addEventListener('load',()=>{const b=$('instBtn');if(b)b.onclick=installApp;const g=$('updGo');if(g)g.onclick=()=>{try{if(typeof started!=='undefined'&&started)save()}catch(e){}setTimeout(()=>location.reload(),300)};const l=$('updLater');if(l)l.onclick=()=>{const u=$('updBar');u.hidden=true;u.dataset.later='1'}});
 // ---- graphics presets, FPS limit (Hz) and FPS Booster (update 27) ----
 const GFXP={pc:{n:'PC',rs:1,vd:1,pm:1500,grass:1,sh:1,bl:1,d:'Full detail: longest view distance, shadows, glow, grass and effects.'},
-  console:{n:'Console',rs:.85,vd:.82,pm:900,grass:1,sh:0,bl:1,d:'Tuned for Xbox and other consoles: slightly lower resolution and view distance, no shadows.'},
+  console:{n:'Console',rs:.85,vd:.82,pm:900,grass:1,sh:0,bl:0,d:'Tuned for Xbox and other consoles: lower resolution and view distance, no shadows or glow. Uses less video memory.'},
   phone:{n:'Phone',rs:.7,vd:.62,pm:400,grass:0,sh:0,bl:0,sm:0,d:'Lightest: lower resolution, shorter view distance, no shadows, glow or grass. Saves battery.'}};
 function detectDev(){const ua=navigator.userAgent||'';if(/Xbox|PlayStation|Nintendo/i.test(ua))return'console';if(/Mobi|Android|iPhone|iPad/i.test(ua)||(navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<820))return'phone';return'pc'}
 const gfxKey=()=>SET.gfx&&GFXP[SET.gfx]?SET.gfx:detectDev(),gfxP=()=>GFXP[gfxKey()];

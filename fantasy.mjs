@@ -2550,7 +2550,7 @@ export function createArt(gl,tools){
   const composer=new EffectComposer(renderer,target);
   const pass=new RenderPass(scene,camera);pass.clear=false;
   const bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.35,.4,.85);
-  let transparent;
+  let transparent,bloomSized='';
   composer.addPass(pass);
   // Finish the game's water, spells and first-person weapons against the same depth.
   composer.addPass({enabled:true,needsSwap:false,setSize(){},render(r,write,read){
@@ -2615,11 +2615,14 @@ export function createArt(gl,tools){
     else creaturePose(model,o);
     return true
   }
-  const shadowTarget=new THREE.WebGLRenderTarget(2048,2048),shadowCamera=new THREE.Camera();
+  // The shadow atlas is only built the first time shadows actually render, so the
+  // Console and Phone presets (which run with shadows off) never allocate it.
+  let shadowTarget=null;const shadowCamera=new THREE.Camera();
   const depth=new THREE.MeshDepthMaterial({polygonOffset:true,polygonOffsetFactor:1.5,polygonOffsetUnits:3});
   function prepare(w,h,view,projection,env,focus,shadow,doBloom,fb,lightVP){
     if(target.width!==w||target.height!==h){
-      renderer.setViewport(0,0,w,h);composer.setSize(w,h)
+      renderer.setViewport(0,0,w,h);composer.setSize(w,h);
+      if(!bloom.enabled){bloom.setSize(32,32);bloomSized=''}
     }
     camera.matrixAutoUpdate=false;camera.matrix.fromArray(view).invert();camera.updateMatrixWorld(true);
     camera.projectionMatrix.fromArray(projection);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
@@ -2629,10 +2632,18 @@ export function createArt(gl,tools){
     sun.position.copy(sun.target.position).addScaledVector(direction,110);
     rim.position.copy(rim.target.position).addScaledVector(direction,-20);rim.position.y=focus[1]+10;
     sun.castShadow=!!shadow;renderer.shadowMap.enabled=!!shadow;
-    bloom.enabled=!!doBloom&&hdr;
+    const wantBloom=!!doBloom&&hdr;
+    if(wantBloom!==bloom.enabled||(wantBloom&&bloomSized!==w+'x'+h)){
+      bloom.enabled=wantBloom;
+      // UnrealBloomPass holds five mip render targets. composer.setSize grows them
+      // whether or not the pass is enabled, so shrink them by hand when it is off.
+      if(wantBloom){bloom.setSize(w,h);bloomSized=w+'x'+h}
+      else{bloom.setSize(32,32);bloomSized=''}
+    }
     renderer.resetState();
     if(shadow){
       // Write the rig silhouettes into the native terrain shadow atlas as well.
+      if(!shadowTarget)shadowTarget=new THREE.WebGLRenderTarget(2048,2048);
       renderer.setRenderTargetFramebuffer(shadowTarget,fb);
       renderer.setRenderTarget(shadowTarget);
       shadowCamera.projectionMatrix.fromArray(lightVP);

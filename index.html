@@ -494,7 +494,7 @@ const WATER=19;
 const opaque=id=>id!==0&&id!==WATER;
 
 // ================= world: generation + meshing =================
-const WS=1.5,WK=3.2,MOBX=4,WVER=4,X=768,Z=768,Y=40,SEA=6,CH=16,NCX=X/CH,NCZ=Z/CH;
+const WS=1.5,WK=3.2,MOBX=4,WVER=4,X=768,Z=768,Y=56,SEA=6,CH=16,NCX=X/CH,NCZ=Z/CH;
 const vox=new Uint8Array(X*Y*Z);
 // blocks placed by buildings (walls, ruins, pillars) are never treated as natural ground
 const PLACED=new Uint8Array(X*Y*Z);let BUILDING=false;
@@ -558,13 +558,13 @@ function rawH(x,z){let h=rawH0(x,z);for(const f of FLATS){const d=Math.max(Math.
 function rawH0(x,z){const[wW,wE,wC,wP,wD,wM]=weights(x,z);
   const hF=9+fbm(x/30,z/30,11)*4.5+fbm(x/9,z/9,14)*.8;
   const hB=9+fbm(x/28,z/28,12)*2+4.5*sstep(.64,.74,fbm(x/34,z/34,13))+6.5*sstep(.44,.70,fbm(x/26,z/26,41));
-  const r=fbm(x/22,z/22,15),ridge=1-Math.abs(2*r-1),hP=10+Math.pow(ridge,1.4)*26+fbm(x/7,z/7,16)*3;
+  const r=fbm(x/22,z/22,15),ridge=1-Math.abs(2*r-1),hP=10+Math.pow(ridge,1.45)*40+fbm(x/7,z/7,16)*4;
   const hD=8+(Math.sin(x*.22+fbm(x/30,z/30,17)*7)*.5+.5)*2.6+fbm(x/12,z/12,18)*1.5+4.5*sstep(.50,.76,fbm(x/17,z/17,42));
   const hM=4.9+fbm(x/14,z/14,19)*3.2-3.4*(1-sstep(.40,.54,fbm(x/11,z/11,43)));
   let h=wW*hF+wE*hB+wC*(wP*hP+wD*hD+wM*hM);
   for(const c of CAPS){const d=Math.max(Math.abs(x-c.x),Math.abs(z-c.z));h=lerp(c.g,h,sstep(15,23,d))}
-  const rk=ridgeK(x,z);if(rk>0)h=lerp(h,Math.max(h,(wP>.4?30:wM>.4?16:23)+fbm(x/6,z/6,21)*5),rk);
-  const e=Math.min(x,z,X-1-x,Z-1-z);if(e<7)h=Math.max(h,34-e*3.2+fbm(x/6,z/6,20)*3);
+  const rk=ridgeK(x,z);if(rk>0)h=lerp(h,Math.max(h,(wP>.4?42:wM>.4?16:23)+fbm(x/6,z/6,21)*5),rk);
+  const e=Math.min(x,z,X-1-x,Z-1-z);if(e<7)h=Math.max(h,48-e*4.2+fbm(x/6,z/6,20)*3);
   return h}
 function setupFlats(){if(FLATS.length)return;
   for(const t of TOWNS){t.g=clamp(Math.round(rawH0(t.x,t.z)),SEA+2,18);FLATS.push({x:t.x,z:t.z,r0:TOWN_R+2,r1:TOWN_R+7,g:t.g})}
@@ -638,12 +638,12 @@ function genWorld(){setupFlats();duneTop.fill(0);
     for(let y=0;y<=h;y++){const d=h-y;let id;
       if(y===0)id=15;
       else if(road&&d===0)id=h<SEA+1&&zn===6?6:4;
-      else if((e<7||rg)&&zn>=2)id=d===0?(((zn===4&&h>=25)||(zn===2&&h>=31))?18:zn===3?11:zn===5?10:3):3;
+      else if((e<7||rg)&&zn>=2)id=d===0?(((zn===4&&h>=32)||(zn===2&&h>=31))?18:zn===3?11:zn===5?10:3):3;
       else if(zn===0)id=d===0?(Math.max(Math.abs(x-CAPS[0].x),Math.abs(z-CAPS[0].z))<=12?4:1):d<=3?2:3;
       else if(zn===1)id=d===0?9:d<=3?11:3;
       else if(zn===2)id=d===0?(h<=SEA+1?9:1):d<=3?2:3;
       else if(zn===3)id=d===0?(h>=12||fbm(x/16,z/16,15)>.47?11:9):(y%4===0?10:11);
-      else if(zn===4){id=d===0?(h>=25?18:h<15?1:3):d<=2&&h<15?2:3;if(id===3&&d>1){const r=hash3(x,y,z,77);if(r<.022)id=12;else if(r<.036&&y<20)id=13}}
+      else if(zn===4){id=d===0?(h>=32?18:h<15?1:3):d<=2&&h<15?2:3;if(id===3&&d>1){const r=hash3(x,y,z,77);if(r<.022)id=12;else if(r<.036&&y<20)id=13}}
       else if(zn===5){id=d===0?(fbm(x/17,z/17,42)>.68?11:9):d<=2?9:d<=6?10:3;if(id===10&&hash3(x,y,z,78)<.015)id=12}
       else id=d===0?(h<=SEA?17:fbm(x/9,z/9,79)>.42?22:17):d<=2?2:3;
       vox[VI(x,y,z)]=id}

@@ -11,6 +11,7 @@ const enemies=Object.freeze({
   pitlord:'Pitlord', azgaroth:'Pitlord', vaelthys:'VoidQueen'
 });
 const creatures=Object.freeze({bear:'Bear',cat:'Wildcat',horse:'Steed',gryphon:'Gryphon',wyvern:'Wyvern',
+  rat:'Rat',jackal:'Jackal',icegolem:'IceGolem',
   Blade:'Blade',Knife:'Knife',Hammer:'Hammer',Staff:'Staff',Axe:'Axe',wyrm:'Vaelgrim',wolf:'Hound',boar:'Boar',tent:'Tentacle',eye:'OldEye',maw:'OldMaw',
   wraith:'Wraith',golem:'Golem',skel:'Undead',scorp:'Scorpion'});
 const sat=x=>Math.min(1,Math.max(0,x||0));

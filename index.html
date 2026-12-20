@@ -664,8 +664,22 @@ function genWorld(){setupFlats();duneTop.fill(0);
     else if(zn===4&&(top===1||(top===3&&t<22))&&hr<(top===1?.42:.22))tree(x,t+1,z,5+((hr*9)|0)%3,1);
     else if(zn===6&&(top===22||top===17)&&hr<.2)tree(x,t+1,z,3+((hr*9)|0)%3,2)}
   // ruins
-  for(let k=0;k<520;k++){const x=8+((R()*(X-16))|0),z=8+((R()*(Z-16))|0),zn=zoneMap[z*X+x];if((zn<2||zn===4)||roadMap[z*X+x]||ridgeMap[z*X+x]||townAt(x,z,8)||Math.hypot(x-GATE.x,z-GATE.z)<20)continue;const t=topY(x,z);if(t<SEA-1)continue;const b=zn===5?10:zn===2?3:zn===3?10:14,w=3+((R()*4)|0),d=3+((R()*4)|0);
-    for(let a=0;a<=w;a++)for(let c=0;c<=d;c++){if(a&&c&&a<w&&c<d)continue;const base=groundTopY(x+a,z+c);if(base<SEA-1)continue;const hh=1+((hash2(x+a,z+c,93)*4)|0);for(let y=1;y<=hh;y++)set(x+a,base+y,z+c,b)}}
+  // Ruins are scattered by area, which leaves the two zones players spend levels 22-60
+  // in almost bare: Ironroot Peaks had none at all (it was excluded) and Hollow Marsh
+  // only a handful, since most of its ground now sits at or under the waterline. First
+  // pass is the area scatter, second gives those two zones a budget of their own.
+  const ruin=(x,z,zn,wet)=>{
+    const t=topY(x,z);if(t<(wet?SEA-3:SEA-1))return;
+    const b=zn===5?10:zn===2?3:zn===3?10:zn===4?14:3,w=3+((R()*4)|0),d=3+((R()*4)|0);
+    for(let a=0;a<=w;a++)for(let c=0;c<=d;c++){if(a&&c&&a<w&&c<d)continue;
+      const base=groundTopY(x+a,z+c);if(base<(wet?SEA-3:SEA-1))continue;
+      const hh=1+((hash2(x+a,z+c,93)*4)|0);for(let y=1;y<=hh;y++)set(x+a,base+y,z+c,b)}};
+  const ruinOk=(x,z)=>!roadMap[z*X+x]&&!ridgeMap[z*X+x]&&!townAt(x,z,8)&&Math.hypot(x-GATE.x,z-GATE.z)>=20;
+  for(let k=0;k<520;k++){const x=8+((R()*(X-16))|0),z=8+((R()*(Z-16))|0),zn=zoneMap[z*X+x];
+    if(zn<2||zn===4||!ruinOk(x,z))continue;ruin(x,z,zn,false)}
+  // ruined keeps in the snow, drowned stonework in the swamp
+  for(let k=0;k<1500;k++){const x=8+((R()*(X-16))|0),z=8+((R()*(Z-16))|0),zn=zoneMap[z*X+x];
+    if((zn!==4&&zn!==6)||!ruinOk(x,z))continue;ruin(x,z,zn,zn===6)}
   // quest camps + landmark beacons
   for(const t of TOWNS)buildOutpost(t);for(const w of TOWERS)buildTower(w);buildGate(GATE.x,GATE.z,GATE.g,1);
   for(const c of CAMPS){if(townAt(c.x,c.z))continue;const t=groundTopY(c.x,c.z);for(let z=c.z-2;z<=c.z+2;z++)for(let x=c.x-2;x<=c.x+2;x++){const tt=groundTopY(x,z);for(let y=Y-1;y>t;y--){const i=VI(x,y,z),id=vox[i];if(!PLACED[i]&&(NAT[id]||TREEV.has(i)))set(x,y,z,0)}for(let y=tt+1;y<t;y++)if(!get(x,y,z))set(x,y,z,3);set(x,t,z,4)}

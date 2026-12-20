@@ -8593,7 +8593,6 @@ const MOODS={
   raid:{root:40,sc:[0,1,4,6,7],prog:[0,1,3,1],bpm:62,lead:'bell',pad:1,drum:3},
   bg:{root:55,sc:[0,2,3,5,7,8,10],prog:[0,6,5,4],bpm:96,lead:'brass',pad:.6,drum:2}};
 const ZMOOD=['capA','capH','forest','badlands','peaks','dunes','marsh','dungeon','bg','dungeon','dungeon','dungeon','dungeon','dungeon','raid'];
-const ZAMB=['town','town','forest','wind','peaks','wind','marsh','cave','forest','cave','cave','cave','cave','cave','raid'];
 function inst(kind,m,t,dur,v,out){const f=mtof(m);
   if(kind==='pluck'){tone(out,f,t,dur*1.6,{type:'triangle',v:v*.9,a:.004});tone(out,f*2,t,dur*.7,{v:v*.3,a:.004})}
   else if(kind==='flute'){tone(out,f,t,dur*1.4,{type:'sine',v:v*.8,a:.12,vib:5});noise(out,t,dur*.6,{f:f*2,q:8,v:v*.08,a:.1})}
@@ -8611,25 +8610,142 @@ function musTick(){const ac=AU.ac,M=MOODS[AU.mood];if(!M)return;const spb=60/M.b
       if(M.drum===1&&b%4===0)tone(out,95,t,.35,{f2:50,v:.22,type:'triangle'});
       if(M.drum===2){if(b%2===0)tone(out,b%4===0?80:110,t,.3,{f2:45,v:.28,type:'triangle'});if(b%8===6)noise(out,t,.15,{type:'lowpass',f:900,v:.12})}
       if(M.drum===3&&b%8===0)tone(out,48,t,1.4,{f2:30,v:.35,type:'sine'})}}}
-// --- ambience: wind, birds, crickets, frogs, drips ---
-function ambStart(kind){const ac=AU.ac;if(AU.ambL){const old=AU.ambL;old.g.gain.setTargetAtTime(0,ac.currentTime,.8);setTimeout(()=>{try{old.s.stop()}catch(e){}},3000)}
-  const g=ac.createGain();g.gain.value=0;g.connect(AU.amb);const s=ac.createBufferSource();s.buffer=AU.noise;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';
-  const W={town:[400,.05],forest:[500,.07],wind:[650,.16],peaks:[900,.22],marsh:[300,.06],cave:[160,.12],raid:[120,.16]}[kind]||[500,.06];f.frequency.value=W[0];f.Q.value=.7;
-  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.07;lg.gain.value=W[0]*.45;lfo.connect(lg);lg.connect(f.frequency);lfo.start();
-  s.connect(f);f.connect(g);s.start();g.gain.setTargetAtTime(W[1],ac.currentTime,1.5);AU.ambL={g,s,kind}}
-function ambEvents(dt){const ac=AU.ac,k=AU.ambL&&AU.ambL.kind,t=ac.currentTime,night=started&&!INST&&isNight();AU.ambT-=dt;if(AU.ambT>0)return;AU.ambT=.25;
-  const out=()=>auOut(AU.amb,null,.35),R=Math.random();
-  if((k==='forest'||k==='town')&&!night&&R<.22){const o=out(),f0=2200+Math.random()*2200,n=2+Math.floor(Math.random()*4);for(let i=0;i<n;i++)tone(o,f0,t+i*.11,.09,{f2:f0*(1.3+Math.random()*.4),v:.05,glide:.07})}
-  if((k==='forest'||k==='town'||k==='marsh')&&night&&R<.5){const o=out();for(let i=0;i<6;i++)tone(o,4300,t+i*.045,.03,{v:.025})}
-  if(k==='forest'&&night&&R<.03){const o=out();tone(o,420,t,.35,{f2:380,v:.06,a:.05});tone(o,420,t+.5,.5,{f2:370,v:.06,a:.05})}
-  if(k==='marsh'&&R<.18){const o=out(),f=90+Math.random()*60;for(let i=0;i<3;i++)tone(o,f,t+i*.07,.06,{type:'square',lp:500,v:.06})}
-  if(k==='town'&&!night&&R<.05){const o=out();tone(o,1700,t,.4,{v:.03,type:'square',lp:5000});tone(o,2500,t,.3,{v:.02})}
-  if((k==='cave'||k==='raid')&&R<.12){const o=out(),f=900+Math.random()*900;tone(o,f,t,.4,{f2:f*.7,v:.05,glide:.05})}
-  if(k==='raid'&&R<.04){const o=out();tone(o,45,t,2.5,{f2:38,v:.12,a:.6})}}
+const ZAMB=['dawn','ashkar','elder','badl','peaks','dunes','marsh','lair','gorge','ember','gaol','rift','field','ring','raid'];
+// --- zone ambience: every zone has its own looping bed (wind, rumble, drones) plus random one-off sounds ---
+// bed layers: s=w white / b brown noise, t=filter, f=freq, q, v=volume, l=[rate,depth] filter sweep, a=[rate,depth] volume swell
+const BEDS={
+  title:[{s:'w',t:'bandpass',f:500,q:.7,v:.06,l:[.07,.45]}],
+  dawn:[{s:'w',t:'bandpass',f:420,q:.7,v:.04,l:[.06,.4]},{s:'b',t:'lowpass',f:260,v:.05}],
+  ashkar:[{s:'b',t:'lowpass',f:320,v:.1,a:[.11,.35]},{s:'w',t:'bandpass',f:900,q:.9,v:.035,l:[.09,.5]},{s:'w',t:'highpass',f:4200,v:.008,a:[.7,.9]}],
+  elder:[{s:'w',t:'bandpass',f:520,q:.7,v:.06,l:[.07,.45]},{s:'w',t:'highpass',f:3600,v:.014,a:[.13,.85]}],
+  badl:[{s:'w',t:'bandpass',f:680,q:.8,v:.15,l:[.08,.5],a:[.05,.4]},{s:'b',t:'lowpass',f:200,v:.05}],
+  peaks:[{s:'w',t:'bandpass',f:900,q:.6,v:.22,l:[.05,.55],a:[.04,.45]},{s:'b',t:'lowpass',f:320,v:.1},{s:'w',t:'bandpass',f:1900,q:5,v:.02,l:[.11,.3]}],
+  dunes:[{s:'w',t:'highpass',f:2600,v:.07,a:[.08,.9]},{s:'b',t:'lowpass',f:240,v:.07,a:[.06,.4]}],
+  marsh:[{s:'b',t:'lowpass',f:230,v:.12,a:[.05,.3]},{s:'w',t:'bandpass',f:300,q:.8,v:.04,l:[.05,.5]},{s:'w',t:'bandpass',f:5200,q:12,v:.006,a:[.3,.9]}],
+  lair:[{s:'b',t:'lowpass',f:130,v:.2,a:[.15,.6]},{s:'w',t:'bandpass',f:200,q:.8,v:.03,l:[.04,.5]}],
+  gorge:[{s:'w',t:'bandpass',f:600,q:.7,v:.1,l:[.1,.5],a:[.07,.4]},{s:'b',t:'lowpass',f:220,v:.05}],
+  ember:[{s:'b',t:'lowpass',f:190,v:.16,a:[.09,.35]},{s:'w',t:'highpass',f:3200,v:.012,a:[.4,.8]}],
+  gaol:[{s:'b',t:'lowpass',f:150,v:.08},{s:'w',t:'bandpass',f:250,q:1,v:.02,l:[.06,.5]}],
+  rift:[{s:'w',t:'bandpass',f:1400,q:6,v:.014,l:[.13,.35],a:[.1,.7]},{s:'b',t:'lowpass',f:200,v:.06}],
+  field:[{s:'w',t:'bandpass',f:500,q:.7,v:.06,l:[.07,.45]},{s:'w',t:'highpass',f:3500,v:.012,a:[.12,.85]}],
+  ring:[{s:'b',t:'lowpass',f:260,v:.08,a:[.1,.4]},{s:'w',t:'bandpass',f:800,q:.8,v:.03,l:[.08,.5]}],
+  raid:[{s:'b',t:'lowpass',f:110,v:.16,a:[.1,.5]},{s:'w',t:'bandpass',f:140,q:.8,v:.05,l:[.05,.4]}]};
+// slow drones: [wave, Hz, volume, detune]
+const DRONES={marsh:[['sine',55,.035],['sine',77.8,.018],['triangle',110.5,.008]],lair:[['sine',38,.07],['sine',57,.03]],gaol:[['sine',62,.016],['sine',93.5,.008]],
+  rift:[['sine',110,.03,6],['triangle',165.4,.016,-8],['sine',277,.008,3]],raid:[['sine',38,.07],['sine',41,.05]],ember:[['sine',48,.04]]};
+function ambStart(kind){const ac=AU.ac;if(AU.ambL){const old=AU.ambL;old.g.gain.setTargetAtTime(0,ac.currentTime,.8);setTimeout(()=>{for(const n of old.n)try{n.stop()}catch(e){}},3500)}
+  const g=ac.createGain();g.gain.value=0;g.connect(AU.amb);const nodes=[];
+  for(const L of BEDS[kind]||BEDS.elder){const s=ac.createBufferSource();s.buffer=L.s==='b'?auBrown():AU.noise;s.loop=true;const f=ac.createBiquadFilter();f.type=L.t;f.frequency.value=L.f;f.Q.value=L.q||.7;
+    const lg=ac.createGain();lg.gain.value=L.a?L.v*(1-L.a[1]/2):L.v;
+    if(L.l){const o=ac.createOscillator(),og=ac.createGain();o.frequency.value=L.l[0];og.gain.value=L.f*L.l[1];o.connect(og);og.connect(f.frequency);o.start();nodes.push(o)}
+    if(L.a){const o=ac.createOscillator(),og=ac.createGain();o.frequency.value=L.a[0];og.gain.value=L.v*L.a[1]/2;o.connect(og);og.connect(lg.gain);o.start();nodes.push(o)}
+    s.connect(f);f.connect(lg);lg.connect(g);s.start(0,Math.random()*1.5);nodes.push(s)}
+  for(const[ty,fr,v,det]of DRONES[kind]||[]){const o=ac.createOscillator(),dg=ac.createGain();o.type=ty;o.frequency.value=fr;if(det)o.detune.value=det;dg.gain.value=v;
+    const vl=ac.createOscillator(),vg=ac.createGain();vl.frequency.value=.11+Math.random()*.1;vg.gain.value=fr*.004;vl.connect(vg);vg.connect(o.frequency);vl.start();nodes.push(vl);
+    o.connect(dg);dg.connect(g);o.start();nodes.push(o)}
+  g.gain.setTargetAtTime(1,ac.currentTime,1.5);AU.ambL={g,n:nodes,kind}}
+// one-off ambience sounds, panned left or right at random, with a little reverb
+function ambOut(rev){const ac=AU.ac,g=ac.createGain();let n=g;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.random()*1.7-.85;g.connect(p);n=p}
+  n.connect(AU.amb);if(rev){const s=ac.createGain();s.gain.value=rev;n.connect(s);s.connect(AU.revIn)}return g}
+const AMBS={
+  chirp(o,t){const f0=2200+Math.random()*2200,n=2+Math.floor(Math.random()*4);for(let i=0;i<n;i++)tone(o,f0,t+i*.11,.09,{f2:f0*(1.3+Math.random()*.4),v:.05,glide:.07})},
+  cricket(o,t){for(let i=0;i<6;i++)tone(o,4300,t+i*.045,.03,{v:.025})},
+  owl(o,t){tone(o,420,t,.35,{f2:380,v:.06,a:.05});tone(o,420,t+.5,.5,{f2:370,v:.06,a:.05})},
+  woodpecker(o,t){const n=6+Math.floor(Math.random()*5);for(let i=0;i<n;i++)noise(o,t+i*.065,.03,{type:'bandpass',f:1500,q:4,v:.08,a:.002})},
+  creak(o,t,big){const n=big?16+Math.floor(Math.random()*10):8+Math.floor(Math.random()*8);let tt=t,f=big?70+Math.random()*30:110+Math.random()*60;const bp=500+Math.random()*500;
+    for(let i=0;i<n;i++){const gap=.025+Math.random()*.035;tone(o,f,tt,gap*1.6,{type:'sawtooth',bp:bp*(1+(i%3)*.12),q:9,v:.07,a:.003});tt+=gap;f*=big?.985:1.01}
+    if(big)tone(o,f*.7,t,n*.04,{type:'sine',v:.03,a:.15})},
+  groan(o,t){AMBS.creak(o,t,true)},
+  rustle(o,t){noise(o,t,2,{type:'bandpass',f:3200,f2:2400,q:.6,v:.05,a:.7})},
+  twig(o,t){noise(o,t,.05,{type:'bandpass',f:1800,q:3,v:.15,a:.001});tone(o,900,t,.04,{type:'square',v:.04,lp:1500,a:.001})},
+  howl(o,t){formant(o,t,1.7,300,'o',{f2:520,v:.05,a:.4,sus:.7,vib:5.5,breath:.01,chorus:1});formant(o,t+1.5,2.3,520,'o',{f2:290,v:.05,a:.1,sus:.3,vib:5.5,breath:.01,chorus:1})},
+  eagle(o,t){tone(o,2300,t,.5,{f2:1450,type:'sawtooth',bp:2400,q:3,v:.05,a:.02});tone(o,2200,t+.55,.35,{f2:1500,type:'sawtooth',bp:2400,q:3,v:.04,a:.02})},
+  gust(o,t){noise(o,t,3.2,{type:'bandpass',f:500,f2:1300,q:.8,v:.1,a:1.2})},
+  pebbles(o,t){crackle(o,t,.7,{n:7,f:1700,v:.12,q:3})},
+  rattle(o,t){crackle(o,t,.7,{n:28,f:4800,v:.07,q:6})},
+  iceCrack(o,t){tone(o,3200,t,.16,{f2:500,type:'square',lp:4200,v:.05,a:.001});noise(o,t,.1,{type:'highpass',f:3000,v:.1,a:.001});crackle(o,t+.05,.3,{n:4,f:3500,v:.08})},
+  rockslide(o,t){brownN(o,t,3,{f:260,f2:90,v:.28,a:.4});crackle(o,t,2.4,{n:22,f:900,v:.14,q:2})},
+  cicada(o,t){tone(o,5000,t,1.4,{type:'sawtooth',bp:5200,q:9,v:.014,a:.25,vib:70})},
+  frog(o,t){if(Math.random()<.35)tone(o,70,t,.4,{f2:55,type:'sawtooth',lp:350,v:.07,a:.03});else for(let i=0;i<3;i++)tone(o,95+Math.random()*50,t+i*.09,.07,{type:'square',lp:600,v:.06})},
+  bubble(o,t){const f=110+Math.random()*80;tone(o,f,t,.12,{f2:f*2.6,glide:.1,v:.07,a:.004});if(Math.random()<.4)tone(o,f*1.3,t+.14,.1,{f2:f*3,glide:.08,v:.05,a:.004})},
+  crow(o,t){const n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++)tone(o,620,t+i*.34,.26,{f2:380,type:'sawtooth',bp:1100,q:3,v:.05,a:.015})},
+  whisper(o,t){noise(o,t,2.2,{type:'bandpass',f:2400,f2:1500,q:5,v:.04,a:.9});noise(o,t+.35,1.8,{type:'bandpass',f:3200,f2:2000,q:6,v:.025,a:.8})},
+  wisp(o,t){tone(o,1318.5,t,2.2,{v:.025,a:.01});tone(o,2650,t,1.4,{v:.012,a:.01})},
+  moan(o,t){formant(o,t,2.8,100+Math.random()*30,'o',{f2:78,v:.03,a:.9,sus:.5,vib:3.5,breath:.012,chorus:1})},
+  breath(o,t){brownN(o,t,2.4,{f:200,f2:420,v:.28,a:1.1});brownN(o,t+2.3,2.8,{f:420,f2:130,v:.3,a:.15})},
+  roar(o,t){tone(o,80,t,3,{f2:38,type:'sawtooth',lp:360,lp2:120,v:.14,a:.35});noise(o,t,2.4,{type:'bandpass',f:420,f2:180,q:1,v:.12,a:.3})},
+  rockfall(o,t){crackle(o,t,1.2,{n:14,f:800,v:.14,q:2});brownN(o,t,1.2,{f:200,f2:100,v:.15,a:.1})},
+  flap(o,t){for(let i=0;i<7;i++)noise(o,t+i*.055,.05,{type:'bandpass',f:1500+Math.random()*600,q:.8,v:.07,a:.004})},
+  lava(o,t){tone(o,70,t,.3,{f2:190,glide:.22,v:.1,a:.01});noise(o,t+.1,.25,{type:'highpass',f:3500,v:.04,a:.05})},
+  steam(o,t){noise(o,t,1.5,{type:'highpass',f:4000,v:.07,a:.3})},
+  rumble(o,t){brownN(o,t,3.2,{f:120,f2:60,v:.3,a:.9})},
+  rockCrack(o,t){tone(o,260,t,.1,{f2:90,type:'square',lp:900,v:.08,a:.001});crackle(o,t,.2,{n:3,f:1400,v:.1})},
+  fire(o,t){crackle(o,t,.7,{n:5,f:1800,v:.12})},
+  drip(o,t){const f=1500+Math.random()*900;tone(o,f,t,.08,{f2:f*.62,v:.05,a:.002});if(Math.random()<.35)tone(o,f*.9,t+.22,.08,{f2:f*.55,v:.025,a:.002})},
+  chains(o,t){const n=3+Math.floor(Math.random()*3);let tt=t;for(let i=0;i<n;i++){tone(o,2300+Math.random()*1500,tt,.09,{type:'square',bp:3000,q:4,v:.03,a:.002});tt+=.05+Math.random()*.09}},
+  squeak(o,t){tone(o,3800,t,.05,{f2:4600,v:.03});tone(o,3900,t+.09,.05,{f2:4700,v:.03})},
+  chime(o,t){const m=72+[0,3,7,10,14,17][Math.floor(Math.random()*6)];tone(o,mtof(m),t,2.8,{v:.03,a:.01});tone(o,mtof(m)*2.76,t,1,{v:.01,a:.01})},
+  whoosh(o,t){noise(o,t,2.4,{type:'bandpass',f:250,f2:3200,q:2,v:.06,a:1.2})},
+  pulse(o,t){tone(o,52,t,2.4,{type:'sine',v:.07,a:.8})},
+  smith(o,t){const n=2+Math.floor(Math.random()*3);let tt=t;for(let i=0;i<n;i++){tone(o,1500+Math.random()*400,tt,.45,{v:.05});tone(o,3100+Math.random()*600,tt,.25,{v:.025});noise(o,tt,.04,{type:'highpass',f:2500,v:.08,a:.001});tt+=.38+Math.random()*.1}},
+  bell(o,t){[67,64,60].forEach((m,i)=>inst('bell',m,t+i*1.6,.8,.06,o))},
+  murmur(o,t){noise(o,t,2.4,{type:'bandpass',f:650,q:.7,v:.035,a:1.1})},
+  drums(o,t){for(let i=0;i<4;i++)thump(o,t+i*.5,i%2?58:70,.2,.5)},
+  horn(o,t){tone(o,98,t,2.6,{type:'sawtooth',lp:420,lp2:260,v:.05,a:.7});tone(o,98.8,t,2.6,{type:'sawtooth',lp:400,v:.035,a:.8})},
+  horn2(o,t){tone(o,196,t,2.2,{type:'sawtooth',lp:600,lp2:380,v:.04,a:.5});tone(o,197.2,t,2.2,{type:'sawtooth',lp:560,v:.03,a:.6})},
+  crowd(o,t){noise(o,t,3.4,{type:'bandpass',f:900,f2:700,q:.5,v:.07,a:1.4});crackle(o,t+.5,2,{n:16,f:2200,v:.05})},
+  stomp(o,t){for(let i=0;i<3;i++)thump(o,t+i*.22,58,.22,.3)},
+  eerie(o,t){const f=900+Math.random()*900;tone(o,f,t,.4,{f2:f*.7,v:.05,glide:.05})},
+  boom(o,t){tone(o,45,t,2.5,{f2:38,v:.12,a:.6})}};
+// [events per second, when (0 always / 1 day / 2 night), reverb, sound]
+const AEV={
+  title:[[.9,1,.35,AMBS.chirp],[2,2,.2,AMBS.cricket]],
+  dawn:[[.9,1,.35,AMBS.chirp],[2,2,.2,AMBS.cricket],[.07,1,.45,AMBS.smith],[.016,1,.8,AMBS.bell],[.06,1,.3,AMBS.murmur]],
+  ashkar:[[.05,0,.4,AMBS.drums],[.012,0,.8,AMBS.horn],[.1,0,.45,AMBS.smith],[.5,0,.2,AMBS.fire],[.05,0,.3,AMBS.murmur]],
+  elder:[[.8,1,.35,AMBS.chirp],[.04,1,.3,AMBS.woodpecker],[.1,0,.3,AMBS.rustle],[.03,0,.2,AMBS.twig],[2,2,.2,AMBS.cricket],[.05,2,.5,AMBS.owl],[.006,2,.9,AMBS.howl],[.02,0,.3,AMBS.creak]],
+  badl:[[.08,0,.3,AMBS.gust],[.03,1,.7,AMBS.eagle],[.06,0,.2,AMBS.pebbles],[.02,2,.9,AMBS.howl],[.015,0,.1,AMBS.rattle]],
+  peaks:[[.1,0,.3,AMBS.gust],[.03,1,.8,AMBS.eagle],[.04,0,.6,AMBS.iceCrack],[.012,0,.8,AMBS.rockslide]],
+  dunes:[[.12,1,.1,AMBS.cicada],[.09,0,.3,AMBS.gust],[.02,0,.1,AMBS.rattle],[.015,2,.9,AMBS.howl],[.04,0,.2,AMBS.pebbles]],
+  marsh:[[.9,0,.3,AMBS.frog],[.35,0,.4,AMBS.bubble],[.09,0,.5,(o,t)=>AMBS.creak(o,t,Math.random()<.5)],[.03,1,.4,AMBS.crow],[.025,2,.9,AMBS.whisper],[.03,2,.9,AMBS.wisp],[.006,0,.9,AMBS.moan],[.012,0,.4,AMBS.groan]],
+  lair:[[.07,0,.7,AMBS.breath],[.006,0,.9,AMBS.roar],[.03,0,.6,AMBS.rockfall],[.3,0,.3,AMBS.fire]],
+  gorge:[[.15,0,.2,AMBS.flap],[.1,0,.3,AMBS.gust],[.01,0,.8,AMBS.horn2],[.02,1,.7,AMBS.eagle]],
+  ember:[[.4,0,.3,AMBS.lava],[.08,0,.4,AMBS.steam],[.5,0,.2,AMBS.fire],[.05,0,.7,AMBS.rumble],[.04,0,.5,AMBS.rockCrack]],
+  gaol:[[.45,0,.7,AMBS.drip],[.05,0,.6,AMBS.chains],[.012,0,.9,AMBS.moan],[.05,0,.3,AMBS.squeak],[.015,0,.6,AMBS.groan]],
+  rift:[[.12,0,.9,AMBS.chime],[.06,0,.7,AMBS.whoosh],[.03,0,.5,AMBS.pulse],[.02,0,.9,AMBS.whisper]],
+  field:[[.7,1,.35,AMBS.chirp],[.08,0,.3,AMBS.gust],[.008,0,.8,AMBS.horn2],[1.5,2,.2,AMBS.cricket],[.02,2,.5,AMBS.owl]],
+  ring:[[.05,0,.5,AMBS.crowd],[.08,0,.3,AMBS.stomp],[.03,0,.4,AMBS.drums],[.05,0,.3,AMBS.gust]],
+  raid:[[.15,0,.7,AMBS.drip],[.03,0,.6,AMBS.rumble],[.008,0,.9,AMBS.moan],[.12,0,.5,AMBS.eerie],[.04,0,.7,AMBS.boom]]};
+// rolls the random sounds for one 0.25 s tick starting at time t
+function ambRoll(kind,t,night){const E=AEV[kind];if(!E)return;for(const[r,w,rev,fn]of E){if(w===1&&night||w===2&&!night)continue;if(Math.random()<r*.25)fn(ambOut(rev),t)}}
+function ambEvents(dt){if(!AU.ambL)return;AU.ambT-=dt;if(AU.ambT>0)return;AU.ambT=.25;ambRoll(AU.ambL.kind,AU.ac.currentTime+.02,started&&!INST&&isNight())}
+// Pick a zone's ambience: explicit table for the world zones, then by name so
+// dungeons and raids added later still get a fitting bed instead of forest birds.
+const AMBNAME=[[/frost|rime|ice|glacier|winter|snow/i,'peaks'],
+  [/drowned|sunken|bell|cathedral|tide|water|marsh|bog/i,'gaol'],
+  [/burning|throne|kiln|pit|ember|flame|fire|magma|forge|cinder/i,'ember'],
+  [/barrow|bone|crypt|tomb|grave|gaol|prison|vault|silent|court/i,'gaol'],
+  [/eye|temple|old|void|rift|nether|whisper/i,'raid'],
+  [/peak|mountain|cliff|summit/i,'peaks'],[/dune|desert|sand|scar/i,'dunes'],
+  [/wood|forest|grove|glade/i,'elder'],[/badland|redrock|canyon/i,'badl']];
+function ambFor(z){
+  if(ZAMB[z])return ZAMB[z];
+  const Z=ZONES[z];if(!Z)return'elder';
+  const txt=(Z.n||'')+' '+(Z.lv||'');
+  for(const[re,k]of AMBNAME)if(re.test(txt))return k;
+  return /raid/i.test(Z.lv||'')?'raid':/dungeon/i.test(Z.lv||'')?'gaol':'elder'}
+function ambKey(){if(!started)return'title';
+  if(INST){
+    if(INST.kind==='bg')return{gorge:'gorge',stones:'field',ring:'ring'}[INST.mode]||'gorge';
+    if(INST.kind==='realm')return'rift';
+    if(typeof curZone==='number'&&curZone>=0&&ZONES[curZone])return ambFor(curZone);
+    if(INST.kind==='raid')return'raid';
+    return INST.dun==='gaol'?'gaol':'ember'}
+  return ambFor(curZone)}
 // called every frame
 function auTick(dt){if(!AU.on)return;const z=!started?-1:INST?(INST.kind==='bg'?8:INST.kind==='raid'?14:typeof curZone==='number'&&curZone>=0?curZone:9):curZone;
   if(z!==AU.zone){AU.zone=z;const m=z<0?'title':ZMOOD[z]||'forest';if(m!==AU.mood){AU.mood=m;AU.next=Math.max(AU.next,AU.ac.currentTime+.6);AU.beat=0;AU.mel=2}
-    const a=z<0?'forest':ZAMB[z]||'forest';if(!AU.ambL||AU.ambL.kind!==a)ambStart(a)}
+  }
+  const ak=ambKey();if(!AU.ambL||AU.ambL.kind!==ak)ambStart(ak);
   const duck=dead?.35:1;if(duck!==AU.duck){AU.duck=duck;auApplyVol()}
   musTick();ambEvents(dt)}
 

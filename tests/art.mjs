@@ -223,6 +223,13 @@ try{
       for(let i=0;i<32;i++){
         single({...pose,move:1,t:2+i/30,walk:i*Math.PI/16});
         const weight=fabric[0].morphTargetInfluences[0];
+        const rig=actor.joints;
+        check(rig.Pelvis.position.y>.715&&rig.Pelvis.position.y<.81,label+' controlled rise');
+        check(Math.abs(rig.Cape.rotation.x)<.25&&Math.abs(rig.Head.rotation.z)<.05,label+' cape and head');
+        for(const suffix of ['L','R']){
+          const ankle=rig['Foot'+suffix],knee=rig['Knee'+suffix];
+          check(ankle.matrixWorld.elements.every(Number.isFinite)&&knee.rotation.x>=0&&knee.rotation.x<1.8,label+' smooth recovery')
+        }
         const chest=channel(actor,'Tunic','settle');
         check(['Skin','Cloth','Straps','Facing'].every(tag=>channel(actor,tag,'settle')===chest),label+' chest seams');
         high=Math.max(high,chest);low=Math.min(low,chest);
@@ -328,9 +335,36 @@ try{
         check(part(male,'Tunic').visible&&part(male,'Sleeve').visible&&part(male,'Legs').visible&&
           !part(male,'ChestPlate').visible&&!part(male,'Helm').visible,race+' travel clothes');
         if(!fitted.animal)check(part(male,'Long').visible&&part(male,'Sidelocks').visible,race+' long style');
+        if(fitted.wolf){
+          const hair=['Crop','Locks','Long','Part','Sidelocks','Pony','Crest','Curl','Braid','Knot','Spiky','Twin','Bob','Stubble','Goatee','Whiskers','Beard','Plaits'];
+          for(let hr=0;hr<14;hr++){
+            single({...state,k:'warrior',g,hr,bd:hr%7,gv:'-------'});
+            check(part(male,'Mane').visible&&hair.every(tag=>!part(male,tag)?.visible),race+' coat only '+g+' '+hr)
+          }
+        }
+        const neck=part(male,'Skin');
+        const {skinWeight:w,skinIndex:j}=neck.geometry.attributes;
+        const head=neck.skeleton.bones.findIndex(b=>b.name==='Head');
+        let blends=0;
+        for(let i=0;i<w.count;i++)if(j.getY(i)===head&&w.getY(i)>0&&w.getY(i)<1)blends++;
+        check(blends>60,race+' weighted neck');
         checkStride(male,state);
         single({...state,k:'mage',g,hr:6,gv:'1--0---',charging:true,cast:.75,charge:.8});
-        check(part(male,'Robe_Cloth').visible&&part(male,'Braid').visible&&!part(male,'Legs').visible,race+' casting outfit');
+        check(part(male,'Robe_Cloth').visible&&part(male,'Braid').visible===(race!=='worgaen')&&!part(male,'Legs').visible,race+' casting outfit');
+        single({...state,k:'warrior',g,hr:4,gv:'3333333'});
+        const layers=['ShoulderTrim','HelmTrim','TassetTrim','ShinTrim','ChestTrim','CrestStone','Gold_Trim'];
+        const cuts=male.fitting.catalog.variants[g].forged;
+        for(const key of layers){
+          const mesh=part(male,key);
+          check(mesh.geometry===cuts.get(key)[0],race+' plate '+key);
+          checkGeometry(mesh,race+' star '+key)
+        }
+        single({...state,k:'ranger',g,hr:4,gv:'3333333'});
+        for(const key of layers){
+          const mesh=part(male,key);
+          check(mesh.geometry===cuts.get(key)[1],race+' mail '+key);
+          checkGeometry(mesh,race+' fang '+key)
+        }
         single({...state,k:'warrior',g,hr:4,gv:'3333333'});
         check(!part(male,'Braid').visible&&!part(male,'Long').visible&&part(male,'Helm').visible&&
           part(male,'ChestPlate').visible,race+' equipped state')

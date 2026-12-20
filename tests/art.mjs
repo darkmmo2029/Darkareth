@@ -432,8 +432,8 @@ try{
     return [keys,r]
   }
   const client=html.replace(/<link [^>]*>/g,'').replace(/  setTimeout\(\(\)=>\{try\{genWorld\(\);buildMap\(\);spawnMobs.*?\},40\);/,()=> 'window.runArt='+exercise.toString()+';');
-  await page.route(host+'/',r=>r.fulfill({contentType:'text/html',body:client}));
-  await page.goto(host+'/');
+  await page.route(host+'/?armory=0',r=>r.fulfill({contentType:'text/html',body:client}));
+  await page.goto(host+'/?armory=0');
   const [keys,render]=await page.evaluate(files=>window.runArt(files),files);
   console.log(keys.length,'races',files.length,'assets');
   const capture=async(name,data)=>{

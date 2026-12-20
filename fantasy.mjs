@@ -937,10 +937,14 @@ function tailor(parts,h,bones){
   }
   // Fitted leggings join the moving thighs beneath the belt. The center
   // hem reaches lower to keep the garment closed during a long stride.
-  sculptPatch(parts.Legs,'Pelvis',0x564049,36,9,(u,v)=>{
-    const a=u*tau,dx=Math.sin(a),dz=Math.cos(a),y=.655+.095*Math.abs(dx)+v*(.894-.655-.095*Math.abs(dx));
-    const r=.205+.013*Math.sin(Math.PI*v)-.036*v;
-    return [W*dx*r,y,D*dz*(.102+.052*Math.sin(Math.PI*v*.72))-.006,.79+.16*v]
+  sculptPatch(parts.Legs,'Pelvis',0x564049,48,17,(u,v)=>{
+    const a=u*tau,dx=Math.sin(a),dz=Math.cos(a);
+    const y=.756-.114*Math.cos(v*Math.PI),l=Math.sin(v*Math.PI);
+    const top=.5-.5*Math.cos(v*Math.PI);
+    const r=.203*l+.047*top*top;
+    const rear=(f?.136:.155)*l+.038*top*top;
+    const front=.128*l+.055*top*top;
+    return [W*dx*r,y,D*dz*(dz<0?rear:front),.76+.2*v]
   })
 }
 
@@ -1267,9 +1271,9 @@ function contourHero(g,name,h,bones){
           // Raised side hems expose the leg silhouette while the back panel
           // follows the seat. Leggings and the belt stay fully closed.
           const edge=sat((.822-y)/.107),outer=sat(Math.abs(x)/(.264*W));
-          x*=1-.078*edge;
-          z*=1-.12*edge;
-          y+=edge*(.052*outer-.024)
+          x*=1-.134*edge;
+          z*=1-edge*(.119-(z<0?.035*side:0));
+          y+=edge*(.044*outer-.016)
         }
         if(tab){x*=.8;z-=.023*D*sat((.86-y)/.17);y+=.043*sat((.82-y)/.24)}
         if(bone==='Skirt')x*=1-.107*bell(y,.521,.17)
@@ -1367,6 +1371,88 @@ function contourHero(g,name,h,bones){
   g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere()
 }
 
+// 3G. Bind the upper trousers, short coat and edging in the same coordinates.
+// The top ring stays anchored at the belt. Each leg takes over gradually
+// below the hip. Never edit the imported skeleton or a cached actor's pose.
+const stridePanels=new Set(['Legs','Kilt','KiltTrim','Tassets','TassetTrim','Tabard','TabardTrim']);
+function bindStride(g,name,h,indices){
+  const {position:p,skinIndex:j,skinWeight:w}=g.attributes;
+  const left=indices.get('ThighL'),right=indices.get('ThighR'),root=indices.get('Pelvis');
+  const hem=name==='Kilt'||name==='KiltTrim',front=name==='Tabard'||name==='TabardTrim';
+  const soft=hem||name==='Legs'||front;
+  const lift=front?new THREE.BufferAttribute(new Float32Array(p.count*3),3):null;
+  const lag=soft?new THREE.BufferAttribute(new Float32Array(p.count*3),3):null;
+  const smooth=THREE.MathUtils.smoothstep;
+  for(let i=0;i<p.count;i++){
+    const bone=j.getX(i),y=p.getY(i);
+    if(y<.49||y>.91||w.getX(i)!==1)continue;
+    const x=p.getX(i)/h.W,z=p.getZ(i)/h.D;
+    if(bone===left||bone===right){
+      // Split byte weights exactly so their sum remains 255 on every GPU.
+      const back=1-smooth(z,-.166,-.032);
+      const pin=Math.round(255*smooth(y,.56-.042*back,.806-.041*back));
+      if(pin){
+        j.setXYZW(i,bone,root,0,0);
+        w.setXYZW(i,(255-pin)/255,pin/255,0,0)
+      }
+    }else if(front){
+      // The long front flap swings out as one piece over either knee.
+      const hinge=smooth(.864-y,0,.16);
+      const reach=hinge*(.864-y)*(h.female?1.18:1);
+      lift.setXYZ(i,0,reach*.337,reach*.646)
+    }else if(bone===root){
+      const side=smooth(x,-.08,.08);
+      const follow=(1-smooth(y,.581,.824))*(.27+.73*smooth(z,-.14,.072));
+      const total=Math.round(255*follow),r=Math.round(total*side);
+      j.setXYZW(i,root,left,right,0);
+      w.setXYZW(i,(255-total)/255,(total-r)/255,r/255,0)
+    }else continue;
+    if(lag){
+      // Use one continuous displacement field so seams and cloth settle
+      // together. Pin the waistband, rigid kit and the roots of tails.
+      const band=smooth(y,.57,.702)*(1-smooth(y,.753,.854));
+      const softArea=band*(.34+.66*(1-smooth(z,-.178,.035)));
+      lag.setXYZ(i,0,.009*softArea,-.004*softArea)
+    }
+  }
+  if(lag){
+    lag.name='Stride settle';
+    g.morphTargetsRelative=true;
+    g.morphAttributes.position=[lag];
+    if(lift){
+      lift.name='Knee clearance';g.morphAttributes.position.push(lift)
+    }
+    g.userData.stride=true;
+    g.computeBoundingBox();g.computeBoundingSphere()
+  }
+}
+
+// Substep the spring for consistent damping at lower frame rates. Only the
+// actor's morph coefficients change. A time jump discards old momentum.
+function settleStride(fit,o,p,t,joints){
+  if(!fit?.cloth?.length)return;
+  const dt=t-fit.time;
+  fit.time=t;
+  if(!(dt>=0&&dt<.25)||o.dead||o.ride){
+    fit.offset=fit.speed=0
+  }else if(dt>0){
+    const drive=p.walk*Math.cos(2*p.phase);
+    const count=Math.ceil(dt*120),step=dt/count;
+    for(let i=0;i<count;i++){
+      fit.speed+=step*(400*(drive-fit.offset)-29*fit.speed);
+      fit.offset+=step*fit.speed
+    }
+    if(!drive&&Math.abs(fit.offset)+.05*Math.abs(fit.speed)<.001)fit.offset=fit.speed=0
+  }
+  const value=Math.max(-1,Math.min(1,fit.offset));
+  const lift=THREE.MathUtils.smoothstep(-Math.min(joints.ThighL.rotation.x,joints.ThighR.rotation.x),.12,1.18);
+  for(const mesh of fit.cloth){
+    const weights=mesh.morphTargetInfluences;
+    weights[0]=value;
+    if(weights.length>1)weights[1]=lift
+  }
+}
+
 // Called from draw() for the game's existing fitted GLB puppets. Materials,
 // animation state and skeletons stay private to the actor. Reuse only geometry
 // and immutable texture maps across instances of the same rest mesh.
@@ -1432,16 +1518,22 @@ export function createHeroMesh(model,race,gender,heroClass='warrior'){
         const base=replaced?null:headOnly?withoutHead(source,catalog.indices.get('Head')):source;
         const g=pieces[name].build(base);
         g.userData.originalCount=base?.attributes.position.count||0;
-        if(female&&fittedPanels.has(name))refinePanels(g);
+        const walking=h.tailored&&stridePanels.has(name);
+        if(walking||female&&fittedPanels.has(name))refinePanels(g);
         contourHero(g,name,h,badge.skeleton.bones);
+        if(walking)bindStride(g,name,h,catalog.indices);
         geometries.set(name,g)
       }
       catalog.variants[variant]={geometries,h}
     }
     const {geometries}=catalog.variants[variant];
+    fit.cloth=[];fit.offset=fit.speed=0;fit.time=undefined;
     for(const mesh of model.layers){
       const m=mesh.material;
       mesh.geometry=geometries.get(m.name);mesh.boundingBox=null;mesh.boundingSphere=null;
+      if(mesh.geometry.userData.stride){
+        mesh.updateMorphTargets();fit.cloth.push(mesh)
+      }
       if(surfaces[m.name]&&!m.map&&!catalog.originals.get(m.name).attributes.uv&&mesh.geometry.attributes.uv){
         m.map=surfacePaint(surfaces[m.name]);m.needsUpdate=true
       }
@@ -1617,6 +1709,7 @@ function humanoidPose(model,o,tools){
     J['Hand'+k].rotation.x=a.wrist;
     J['Wing'+k].rotation.set(-.16*m,s*(.27+.14*Math.sin(t*2.43)+p.aim*.53+p.power*.23),s*(.042*Math.cos(t*2.43)+p.aim*.27))
   }
+  settleStride(model.fitting,o,p,t,J);
   model.pivot.updateMatrixWorld(true);
   tools.attach(J,o,p,!!model.layers.length)
 }

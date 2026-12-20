@@ -188,6 +188,35 @@ try{
         check(mesh.material.map.isCanvasTexture&&uv?.count===position.count&&uv.array.every(Number.isFinite),label+' paint')
       }
     };
+    function checkStride(actor,state){
+      const label=state.race+' '+state.g+' stride ';
+      const fabric=['Legs','Kilt','KiltTrim'].map(name=>part(actor,name));
+      for(const mesh of fabric){
+        const geo=mesh.geometry,{skinIndex:j,skinWeight:w,position:p}=geo.attributes;
+        const delta=geo.morphAttributes.position?.[0];
+        check(geo.morphTargetsRelative&&delta?.count===p.count,label+mesh.name+' settling layer');
+        const mixed=new Set();
+        for(let i=0;i<p.count;i++){
+          const distance=Math.hypot(delta.getX(i),delta.getY(i),delta.getZ(i));
+          check(distance<.01&&(p.getY(i)<.854||!distance),label+' bounded offset and pinned belt');
+          if(w.getX(i)>0&&w.getX(i)<1){
+            for(let k=0;k<3;k++)if(w.getComponent(i,k)>0)mixed.add(mesh.skeleton.bones[j.getComponent(i,k)].name)
+          }
+        }
+        check(['Pelvis','ThighL','ThighR'].every(b=>mixed.has(b)),label+mesh.name+' hip blend')
+      }
+      let peak=0,min=0;
+      const pose={...state,k:'warrior',hr:1,gv:'-------'};
+      for(let i=0;i<32;i++){
+        single({...pose,move:1,t:2+i/30,walk:i*Math.PI/16});
+        const weight=fabric[0].morphTargetInfluences[0];
+        check(Math.abs(weight)<=1&&fabric.every(m=>m.morphTargetInfluences[0]===weight),label+' seam motion');
+        peak=Math.max(peak,weight);min=Math.min(min,weight)
+      }
+      check(peak>.2&&min<-.2,label+' footfall response');
+      for(let i=0;i<20;i++)single({...pose,t:2+(32+i)/30,move:0});
+      check(fabric.every(m=>m.morphTargetInfluences[0]===0),label+' idle reset')
+    }
     for(const race of keys){
       const id=filesByRace[race],states=[],height=bodyOf({race}).scale;
       for(const g of [0,1]){
@@ -271,6 +300,7 @@ try{
         check(part(male,'Tunic').visible&&part(male,'Sleeve').visible&&part(male,'Legs').visible&&
           !part(male,'ChestPlate').visible&&!part(male,'Helm').visible,race+' travel clothes');
         if(!fitted.animal)check(part(male,'Long').visible&&part(male,'Sidelocks').visible,race+' long style');
+        checkStride(male,state);
         single({...state,k:'mage',g,hr:6,gv:'1--0---',charging:true,cast:.75,charge:.8});
         check(part(male,'Robe_Cloth').visible&&part(male,'Braid').visible&&!part(male,'Legs').visible,race+' casting outfit');
         single({...state,k:'warrior',g,hr:4,gv:'3333333'});

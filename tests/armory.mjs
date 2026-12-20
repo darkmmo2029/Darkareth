@@ -19,6 +19,43 @@ try{
   await Promise.all(['Human','Orc','Goblin','Imp'].map(k=>art.load(k)));
   const state=heroState();console.log('initial flag',state.flag);
   const check=(x,s)=>{if(!x)throw Error(s)};
+  // Test the saved roster path independently from the in-world pawn.
+  const snap={roster,selId,creating,preview};
+  try{
+   creating=false;selId='preview-test';
+   for(const [spec,wt] of [['arms','greataxe'],['fury','greatsword'],['fury','sword'],['','greataxe']]){
+    const weapon={s:'weapon',c:'warrior',q:3,n:'Iron Test',u:'iron-test-4',wt,il:32};
+    const hero={id:selId,race:'ogre',f:1,cls:'warrior',spec,g:1,sk:0,hc:0,hr:0,eq:{weapon}};
+    roster={heroes:[hero],last:selId};
+    updatePreview();
+    const opts=heroOpts(preview);
+    check(opts.held===wt,'roster '+spec+' equipped '+wt+' showed '+opts.held);
+    check(opts.wd===wdOf(weapon)&&opts.wq===weapon.q,'lost roster weapon detail');
+    check(!!opts.twoH===(wt!=='sword')&&!opts.shield,'wrong hand configuration');
+    showInspect({name:'Test',race:'ogre',k:'warrior',lvl:32,wt},[{s:'weapon',q:3,n:weapon.n,il:32}]);
+    check($('pBody').querySelector('img').src===iconOf(weapon),'wrong inspect icon '+wt);
+   }
+   roster.heroes[0].eq={};updatePreview();
+   check(heroOpts(preview).gear.q[0]===-1,'empty roster weapon slot');
+   creating=true;updatePreview();check(preview.wd===0&&!preview.wt,'new character inherited a weapon');
+  }finally{
+   ({roster,selId,creating,preview}=snap)
+  }
+  const originalHeld=held;
+  try{
+   const hand={tool:'w',arm:'#aa8855',skin:'#aa8855',wq:3,bob:0,atk:0,cast:0};
+   let called;
+   held=(kind,q,o)=>{called=[kind,q,o.wd];originalHeld(kind,q,o)};
+   CUR=IV;
+   for(const kind of ['sword','greatsword','greataxe','axe','mace','staff','wood','dark','bonestaff','runeblade','bow',null]){
+    for(let wd=0;wd<6;wd++){
+     called=null;IV.n=0;
+     drawViewmodel({...hand,held:kind,wd});
+     check(kind?called?.[0]===kind&&called[1]===3&&called[2]===wd:!called,'first-person weapon '+kind+' '+wd);
+     check(MS.sp===0,'first-person transform stack')
+    }
+   }
+  }finally{held=originalHeld;CUR=IO;IV.n=0}
   const info=art.wardrobe.info;
   async function batch(names,render=false){
    const frame=()=>{

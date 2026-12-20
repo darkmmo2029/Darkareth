@@ -4129,7 +4129,7 @@ function drawViewmodel(o){
   }
   MS.reset().t(.3,-.34+o.bob,-.5).ry(Math.PI+.25).s(.7,.7,.7);
   let rx=-1.4;if(o.atk>0)rx=-1.4+(swingRx(o.atk)+.15)*.45;if(o.cast>0)rx=-1.6;
-  MS.rx(rx);box(0,-.2,0,.16,.5,.17,C(o.arm));box(0,-.46,0,.15,.1,.16,C(o.skin));MS.t(0,-.46,0).rx(1.1);if(o.tool==='pick'){box(0,0,.3,.05,.05,.6,C('#7a5232'));box(0,0,.6,.5,.06,.08,C(['#8a8178','#b7bcc2','#9ad0f0'][o.ptier||0]))}else if(o.tool==='block'){box(0,0,.15,.22,.22,.22,col(BLK[o.blk].map))}else if(o.held==='bow'){MS.rx(-1.1).ry(.4).s(.6,.6,.6);held('bow',o.wq,{})}else held(o.held,o.wq,{})}
+  MS.rx(rx);box(0,-.2,0,.16,.5,.17,C(o.arm));box(0,-.46,0,.15,.1,.16,C(o.skin));MS.t(0,-.46,0).rx(1.1);if(o.tool==='pick'){box(0,0,.3,.05,.05,.6,C('#7a5232'));box(0,0,.6,.5,.06,.08,C(['#8a8178','#b7bcc2','#9ad0f0'][o.ptier||0]))}else if(o.tool==='block'){box(0,0,.15,.22,.22,.22,col(BLK[o.blk].map))}else if(o.held==='bow'){MS.rx(-1.1).ry(.4).s(.6,.6,.6);held('bow',o.wq,{wd:o.wd})}else if(o.held)held(o.held,o.wq,{wd:o.wd})}
 
 // fall pose for a dead mob: e = seconds since death
 function deathPose(m,T){const s=T.s||1,st=MDSTYLE[T.m]||'side',e=MDEAD-m.deadT,cl=x=>x<0?0:x>1?1:x,eo=x=>1-Math.pow(1-cl(x),3),
@@ -8266,7 +8266,7 @@ function openPlayerCard(o){if(!o||!P)return;if(o.f===P.f)target=o;const same=o.f
 function inspectPeer(peer){const o=peers.get(peer);if(!o||!net.room)return;inspectWait={peer,t:performance.now()};net.room.presence({iq:{to:peer,st:Date.now()}}).catch(()=>{});
   openPanel('Inspect: '+o.name,`<p>Looking at ${esc(o.name)}'s gear\u2026</p>`,false,true);setTimeout(()=>{if(inspectWait&&inspectWait.peer===peer&&panelKind==='Inspect: '+o.name){$('pBody').innerHTML=`<p>${esc(o.name)} didn\u2019t answer. They may be busy or using an older version of the game.</p>`;inspectWait=null}},4000)}
 function showInspect(o,items){inspectWait=null;const L=SLOTS.map(s=>{const it=Array.isArray(items)?items.find(x=>x&&x.s===s):null;if(!it||!RAR[it.q|0])return`<div class="item"><div class="emptyslot"></div><div><b>${SLOTN[s]}</b><small>Empty</small></div><span></span></div>`;
-    const fake={s,q:it.q|0,c:o.k,wt:s==='weapon'?CLASSES[o.k].wep:undefined,n:String(it.n).slice(0,60),il:it.il|0,u:it.n};return`<div class="item"><img class="r${fake.q}" src="${iconOf(fake)}" alt=""><div><b class="q${fake.q}">${esc(fake.n)}</b><small>${RAR[fake.q].n} ${SLOTN[s]} \u00b7 item level ${fake.il}</small></div><span></span></div>`}).join('');
+    const fake={s,q:it.q|0,c:o.k,wt:s==='weapon'?(o.k==='warrior'&&['greatsword','greataxe'].includes(o.wt)?o.wt:CLASSES[o.k].wep):undefined,n:String(it.n).slice(0,60),il:it.il|0,u:it.n};return`<div class="item"><img class="r${fake.q}" src="${iconOf(fake)}" alt=""><div><b class="q${fake.q}">${esc(fake.n)}</b><small>${RAR[fake.q].n} ${SLOTN[s]} \u00b7 item level ${fake.il}</small></div><span></span></div>`}).join('');
   openPanel('Inspect: '+o.name,`<p><small>Level ${o.lvl} ${esc(RACES[o.race].n)} ${esc(CLASSES[o.k].n)}</small></p>${L}`,false,true)}
 function socialPresence2(o,pr){const first=!o.seen;
   const iq=pr.iq;if(iq&&typeof iq==='object'&&iq.to===net.myPeer&&iq.st!==o.iqSt){o.iqSt=iq.st;if(!first&&P&&started&&net.room)net.room.presence({ia:{to:o.peer,st:Date.now(),items:SLOTS.map(s=>P.eq[s]?{s,n:P.eq[s].n,q:P.eq[s].q,il:P.eq[s].il}:null).filter(Boolean)}}).catch(()=>{})}
@@ -9339,7 +9339,14 @@ function collect(t){art?.begin();IS.n=0;clearTailoring();RK=0;IO.n=0;IA.n=0;IV.n
   for(const p of projs)drawProj(p,t);
   for(const q of parts){const a=Math.max(.05,q.life/q.max);if(q.e>0)vfx(q.x,q.y,q.z,q.s*2.5,q.c,a*Math.min(1,.35+q.e*.75),0);else if(q.s>=.15)vfx(q.x,q.y,q.z,q.s*3.2,q.c,a*.6,4);else{MS.reset().t(q.x,q.y,q.z);box(0,0,0,q.s,q.s,q.s,q.c,0,a)}}
   drawFx(t);drawLife(t);
-  if(started&&P&&(fpMode||camNear)&&panelKind!=='Character'&&!dead&&!P.bear){CUR=IV;const o=heroOpts(heroState());drawViewmodel({atk:atkT,cast:castT,arm:o.arm||o.body,skin:o.skin,held:o.held,wq:o.wq,bob:Math.sin(walkPh*2)*.02*moveAmt,tool:'w'});CUR=IO}}
+  if(started&&P&&(fpMode||camNear)&&panelKind!=='Character'&&!dead&&!P.bear){
+    const h=heroState(),o=heroOpts(h);
+    const item=P.eq.weapon||h.gt||h.eat?o.held:null;
+    CUR=IV;
+    drawViewmodel({atk:atkT,cast:castT,arm:o.arm||o.body,skin:o.skin,held:item,wq:o.wq,wd:o.wd,bob:Math.sin(walkPh*2)*.02*moveAmt,tool:'w'});
+    CUR=IO
+  }
+}
 function txt(t,x,y,c,fs){octx.font=`700 ${fs}px Inter,system-ui,-apple-system,"Segoe UI",sans-serif`;octx.lineWidth=Math.max(2,fs/4);octx.strokeStyle='rgba(0,0,0,.85)';octx.strokeText(t,x,y);octx.fillStyle=c;octx.fillText(t,x,y)}
 function visCheck(e,x,y,z,now){if(now-(e.visT||0)>250){e.visT=now;e.vis=losTo(CAM.eye[0],CAM.eye[1],CAM.eye[2],x,y,z)}return e.vis}
 function hpBar(x,y,f,c){const w=60*DPR;octx.fillStyle='rgba(0,0,0,.75)';octx.fillRect(x-w/2-1,y,w+2,6*DPR);octx.fillStyle=c||'#d9362d';octx.fillRect(x-w/2,y+1*DPR,w*clamp(f,0,1),4*DPR)}
@@ -9384,7 +9391,7 @@ function renderRoster(){const R=roster.heroes.slice().sort((a,b)=>(b.id===roster
   if(chatLater){$('netStatus').textContent=chatLater;chatLater=''}
   if(!R.length&&!creating){showCreate()}else updatePreview()}
 function updatePreview(){const h=creating?{...cr,lvl:1}:roster.heroes.find(x=>x.id===selId);if(!h){preview=null;return}const c=CAPS[h.f];
-  preview={x:c.x+.5,y:c.g+1,z:c.z+5.5,a:Math.PI/2,f:h.f,race:h.race,k:h.cls,g:h.g,...appearance(h),sk:RACES[h.race].sk[h.sk|0],hr:h.hr,bd:h.bd,hc:HAIRC[h.hc|0],wq:h.eq&&h.eq.weapon?h.eq.weapon.q:1,aq:h.eq&&h.eq.chest?h.eq.chest.q:(creating?0:1),gv:h.eq?gearSig(h.eq):(CLASSES[h.cls].start?'2111211':null),gs:h.eq?gearVar(h.eq):null,spec:h.spec,t:0,walk:0,move:0}}
+  preview={x:c.x+.5,y:c.g+1,z:c.z+5.5,a:Math.PI/2,f:h.f,race:h.race,k:h.cls,g:h.g,...appearance(h),sk:RACES[h.race].sk[h.sk|0],hr:h.hr,bd:h.bd,hc:HAIRC[h.hc|0],wq:h.eq?.weapon?.q??1,wt:h.eq?.weapon?.wt||'',wd:wdOf(h.eq?.weapon),aq:h.eq&&h.eq.chest?h.eq.chest.q:(creating?0:1),gv:h.eq?gearSig(h.eq):(CLASSES[h.cls].start?'2111211':null),gs:h.eq?gearVar(h.eq):null,spec:h.spec,t:0,walk:0,move:0}}
 function showCreate(){creating=true;$('selView').hidden=true;$('createView').hidden=false;renderCreate();updatePreview()}
 function showSelect(){creating=false;$('selView').hidden=false;$('createView').hidden=true;renderRoster()}
 function radio(name,val,cur,label,extra=''){return`<label ${extra}><input type="radio" name="${name}" value="${val}" ${val==cur?'checked':''}>${label}</label>`}

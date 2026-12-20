@@ -187,7 +187,20 @@ try{
       if(mesh.material.map){
         check(mesh.material.map.isCanvasTexture&&uv?.count===position.count&&uv.array.every(Number.isFinite),label+' paint')
       }
+      for(const delta of geo.morphAttributes.position||[]){
+        check(delta.count===position.count&&delta.array.every(Number.isFinite),label+' motion '+delta.name);
+        if(delta.name==='settle')for(let i=0;i<delta.count;i++){
+          const distance=Math.hypot(delta.getX(i),delta.getY(i),delta.getZ(i));
+          check(distance<.01&&(!distance||position.getY(i)>1.01&&position.getY(i)<1.473),label+' fitted chest')
+        }
+      }
     };
+    function channel(actor,tag,key){
+      const mesh=part(actor,tag);
+      const value=mesh.morphTargetInfluences?.[mesh.morphTargetDictionary?.[key]];
+      check(Number.isFinite(value)&&Math.abs(value)<=1,tag+' '+key);
+      return value
+    }
     function checkStride(actor,state){
       const label=state.race+' '+state.g+' stride ';
       const fabric=['Legs','Kilt','KiltTrim'].map(name=>part(actor,name));
@@ -205,17 +218,32 @@ try{
         }
         check(['Pelvis','ThighL','ThighR'].every(b=>mixed.has(b)),label+mesh.name+' hip blend')
       }
-      let peak=0,min=0;
+      let peak=0,min=0,high=0,low=0;
       const pose={...state,k:'warrior',hr:1,gv:'-------'};
       for(let i=0;i<32;i++){
         single({...pose,move:1,t:2+i/30,walk:i*Math.PI/16});
         const weight=fabric[0].morphTargetInfluences[0];
+        const chest=channel(actor,'Tunic','settle');
+        check(['Skin','Cloth','Straps','Facing'].every(tag=>channel(actor,tag,'settle')===chest),label+' chest seams');
+        high=Math.max(high,chest);low=Math.min(low,chest);
         check(Math.abs(weight)<=1&&fabric.every(m=>m.morphTargetInfluences[0]===weight),label+' seam motion');
         peak=Math.max(peak,weight);min=Math.min(min,weight)
       }
       check(peak>.2&&min<-.2,label+' footfall response');
       for(let i=0;i<20;i++)single({...pose,t:2+(32+i)/30,move:0});
-      check(fabric.every(m=>m.morphTargetInfluences[0]===0),label+' idle reset')
+      check(fabric.every(m=>m.morphTargetInfluences[0]===0),label+' idle reset');
+      check(high>.2&&low<-.2&&channel(actor,'Tunic','settle')===0,label+' chest response and reset');
+      const seed=actor.fitting.life.seed;
+      const t=3*(3.78+.38*Math.sin(seed))-2.61-seed*.71+.085;
+      single({...pose,t});
+      const breath=channel(actor,'Tunic','breath'),sway=channel(actor,'Long','sway');
+      check(channel(actor,'Detail','blink')>.99&&channel(actor,'Iris','blink')>.99,label+' eyes close');
+      single({...pose,t:t+.51});
+      check(!channel(actor,'Detail','blink')&&!channel(actor,'Iris','blink'),label+' eyes reopen');
+      check(channel(actor,'Tunic','breath')!==breath&&channel(actor,'Long','sway')!==sway,label+' idle motion');
+      for(let i=0;i<5;i++)single({...pose,t:t+.55+i/30,move:1,walk:1.5,gv:'3333333'});
+      check(!channel(actor,'Tunic','settle')&&!channel(actor,'Skin','breath')&&
+        !part(actor,'ChestPlate').geometry.userData.channels,label+' rigid armor')
     }
     for(const race of keys){
       const id=filesByRace[race],states=[],height=bodyOf({race}).scale;

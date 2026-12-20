@@ -3678,6 +3678,12 @@ function heroOpts(h){const f=FAC[h.f||0],k=h.k||'warrior',K=CLASSES[k]||CLASSES.
   if(h.gt){o.held=h.gt==='mine'?'pick':h.gt==='skin'?'knife':'sickle';o.shield=null;o.idleArm=0}else if(h.eat){o.held='drumstick';o.shield=null}
   femaleDesign(o);
   o.spec=h.spec;
+  o.equippedChest=cq;
+  // Keep equipped visuals distinct from the specialization's fallback pose.
+  if(k==='warrior'&&!h.gt&&!h.eat&&['sword','greatsword','greataxe'].includes(h.wt)){
+    o.held=h.wt;o.twoH=h.wt==='sword'?0:1;
+    if(o.twoH)o.shield=null
+  }
   if(wildPass&&(race==='worgaen'||race==='ogre'&&!o.g)){
     o.skin=coatColors[race][RACES[race].sk.indexOf(h.sk)]||o.skin;
     if(race==='worgaen'&&o.gear.q[4]<1)o.arm=o.skin
@@ -9048,6 +9054,7 @@ function validItem(it,cl){if(!it||typeof it!=='object'||typeof it.n!=='string'||
     o.set=it.set;o.setn=it.setn.slice(0,80);o.req=Number(it.set.slice(3))
   }
   if(it.dmg){o.dmg=num(it.dmg,0,2000,1)|0;o.wt=CLASSES[o.c].wep;
+    if(o.c==='warrior'&&o.s==='weapon'&&['greatsword','greataxe'].includes(it.wt))o.wt=it.wt;
     if(o.c==='rogue'&&it.wt!=='dagger')o.n=o.n.replace(/\b(Blade|Longsword|Broadsword|Saber)\b/g,word=>WEPN.dagger[WEPN.sword.indexOf(word)])
   }if(it.arm)o.arm=num(it.arm,0,5000,0)|0;if(it.pvp)o.pvp=num(it.pvp,0,20,0)|0;if(['dmg','hp','crit'].includes(it.leg)){o.leg=it.leg;o.legd=LEGFX.find(x=>x.k===it.leg).d}return o}
 function loadHero(h){newHero({id:h.id,name:String(h.name).slice(0,16)||'Hero',f:h.f,race:h.race,cls:h.cls,...appearance(h),g:h.g,sk:num(h.sk,0,9,0)|0,hr:num(h.hr,0,HAIRS.length-1,0)|0,bd:h.bd===undefined?(h.race==='dwarf'&&!h.g?3:0):num(h.bd,0,6,0)|0,hc:num(h.hc,0,7,0)|0});
@@ -9088,7 +9095,7 @@ function syncPeers(list){const seen=new Set();let n=0;
       if(started)chat(`${name} (${FAC[pr.f===1?1:0].short}) is here${p.isMe?' (your other tab)':''}.`,'sys')}
     o.tx=clamp(pr.x,0,X);o.ty=num(pr.y,0,Y,o.y);o.tz=clamp(pr.z,0,Z);o.ta=num(pr.a,-99,99,0);o.name=name;o.lvl=num(pr.l,1,MAXL,1)|0;o.f=pr.f===1?1:0;o.k=CLASSES[pr.k]?pr.k:'warrior';
     o.race=RACES[pr.rc]&&RACES[pr.rc].f===o.f?pr.rc:(o.f?'orc':'human');o.g=pr.g?1:0;o.sk=RACES[o.race].sk[num(pr.sk,0,9,0)|0]||RACES[o.race].sk[0];Object.assign(o,appearance(pr));o.hr=num(pr.hr,0,HAIRS.length-1,0)|0;o.gt=['mine','skin','herb'].includes(pr.gt)?pr.gt:'';o.et=pr.et?1:0;o.bd=num(pr.bd,0,6,0)|0;o.hc=HAIRC[num(pr.hc,0,7,0)|0];
-    o.wq=num(pr.wq,0,5,0)|0;o.wd=num(pr.wd,0,5,0)|0;o.aq=num(pr.aq,0,5,0)|0;o.gv=typeof pr.gv==='string'&&/^[0-5-]{7}$/.test(pr.gv)?pr.gv:null;o.gs=typeof pr.gs==='string'&&/^[0-2]{7}$/.test(pr.gs)?pr.gs:null;o.spec=typeof pr.sp==='string'?pr.sp.slice(0,12):'';o.pt=typeof pr.pt==='string'?pr.pt.slice(0,40):'';o.bear=!!pr.bf&&o.k==='druid';o.rd=pr.rd===2?2:pr.rd?1:0;o.mk=typeof pr.mc==='string'&&MOUNTS[pr.mc]?pr.mc:'';o.fy=!!pr.fy;o.pv=!!pr.pv;o.h=num(pr.h,0,1,1);o.isMe=p.isMe;o.away=!!pr.ins;o.ii=typeof pr.ii==='string'?pr.ii.slice(0,48):'';o.tm=Array.isArray(pr.tm)?pr.tm.slice(0,4).filter(t=>Array.isArray(t)&&TOTEMC[t[0]]).map(t=>({k:t[0],x:num(t[1]/10,0,X,0),y:num(t[2]/10,0,Y,0),z:num(t[3]/10,0,Z,0),t:num(t[4],0,61,0)})):null;{const q=pr.qd&&typeof pr.qd==='object'&&typeof pr.qd.d==='string'&&qInfo(pr.qd.d)?{d:pr.qd.d,r:ROLEN[pr.qd.r]?pr.qd.r:'dps',j:num(pr.qd.j,0,9e15,0),pt:typeof pr.qd.pt==='string'?pr.qd.pt.slice(0,40):''}:null;
+    o.wt=['greatsword','greataxe','sword'].includes(pr.wt)?pr.wt:'';o.wq=num(pr.wq,0,5,0)|0;o.wd=num(pr.wd,0,5,0)|0;o.aq=num(pr.aq,0,5,0)|0;o.gv=typeof pr.gv==='string'&&/^[0-5-]{7}$/.test(pr.gv)?pr.gv:null;o.gs=typeof pr.gs==='string'&&/^[0-2]{7}$/.test(pr.gs)?pr.gs:null;o.spec=typeof pr.sp==='string'?pr.sp.slice(0,12):'';o.pt=typeof pr.pt==='string'?pr.pt.slice(0,40):'';o.bear=!!pr.bf&&o.k==='druid';o.rd=pr.rd===2?2:pr.rd?1:0;o.mk=typeof pr.mc==='string'&&MOUNTS[pr.mc]?pr.mc:'';o.fy=!!pr.fy;o.pv=!!pr.pv;o.h=num(pr.h,0,1,1);o.isMe=p.isMe;o.away=!!pr.ins;o.ii=typeof pr.ii==='string'?pr.ii.slice(0,48):'';o.tm=Array.isArray(pr.tm)?pr.tm.slice(0,4).filter(t=>Array.isArray(t)&&TOTEMC[t[0]]).map(t=>({k:t[0],x:num(t[1]/10,0,X,0),y:num(t[2]/10,0,Y,0),z:num(t[3]/10,0,Z,0),t:num(t[4],0,61,0)})):null;{const q=pr.qd&&typeof pr.qd==='object'&&typeof pr.qd.d==='string'&&qInfo(pr.qd.d)?{d:pr.qd.d,r:ROLEN[pr.qd.r]?pr.qd.r:'dps',j:num(pr.qd.j,0,9e15,0),pt:typeof pr.qd.pt==='string'?pr.qd.pt.slice(0,40):''}:null;
       if(q&&!o.qd&&o.seen&&started&&o.f===P.f){if(q.pt&&P.party&&q.pt===P.party.id)partyQueue(o,q);else chat(`${o.name} joined the queue for ${qInfo(q.d).n}. Queue too to group up (G).`,'sys')}o.qd=q}o.qp=pr.qp&&typeof pr.qp==='object'&&typeof pr.qp.id==='string'?{id:pr.qp.id.slice(0,48),d:pr.qp.d,m:Array.isArray(pr.qp.m)?pr.qp.m.slice(0,9).map(String):[],lv:num(pr.qp.lv,1,MAXL,1)|0,st:num(pr.qp.st,0,9e15,0)}:null;
     const wasDead=o.dd;o.dd=!!pr.dd;if(o.dd&&!wasDead&&o.myHit&&performance.now()-o.myHit<6000&&P&&o.f!==P.f){P.honor++;chat(`You defeated ${name}! +1 honor.`,'pvp');toast('Victory!')}
     if(pr.an!==undefined&&o.an!==undefined&&pr.an!==o.an){if(pr.cs)o.castT=.4;else o.atkT=1}o.an=pr.an;if(pr.sn)o.spinT=.7;
@@ -9189,7 +9196,7 @@ function collect(t){art?.begin();IS.n=0;clearTailoring();RK=0;IO.n=0;IA.n=0;IV.n
   }
   for(const n of nodes)if(n.cd<=0&&Math.hypot(n.x-ex,n.z-ez)<far)drawNode(n,t);
   if(SMOOTH&&!INST)for(const tr of TREES){const d=Math.hypot(tr.x-ex,tr.z-ez);if(d<far+8&&(d<24||(tr.x-ex)*CAM.fwd[0]+(tr.z-ez)*CAM.fwd[2]>-10))drawTree(tr,t,d)}
-  for(const o of peers.values()){if(!here(o)||Math.hypot(o.x-ex,o.z-ez)>far)continue;drawHero({x:o.x,y:o.y,z:o.z,a:o.a,f:o.f,race:o.race,k:o.k,g:o.g,...appearance(o),sk:o.sk,hr:o.hr,bd:o.bd,hc:o.hc,wq:o.wq,aq:o.aq,gv:o.gv,gs:o.gs,spec:o.spec,wd:o.wd,bear:o.bear,t,walk:o.walk,move:o.move,atk:o.gt?1-((t*1.6)%1):o.atkT,gt:o.gt,eat:o.et,cast:o.castT>0?o.castT/.4:0,spin:o.spinT>0?1-o.spinT/.7:0,ride:o.rd,mk:o.mk,fly:o.fy,dead:o.dd?1:0})}
+  for(const o of peers.values()){if(!here(o)||Math.hypot(o.x-ex,o.z-ez)>far)continue;drawHero({x:o.x,y:o.y,z:o.z,a:o.a,f:o.f,race:o.race,k:o.k,g:o.g,...appearance(o),sk:o.sk,hr:o.hr,bd:o.bd,hc:o.hc,wq:o.wq,wt:o.wt,aq:o.aq,gv:o.gv,gs:o.gs,spec:o.spec,wd:o.wd,bear:o.bear,t,walk:o.walk,move:o.move,atk:o.gt?1-((t*1.6)%1):o.atkT,gt:o.gt,eat:o.et,cast:o.castT>0?o.castT/.4:0,spin:o.spinT>0?1-o.spinT/.7:0,ride:o.rd,mk:o.mk,fly:o.fy,dead:o.dd?1:0})}
   for(const b of bots)if(Math.hypot(b.x-ex,b.z-ez)<far)drawHero(botLook(b));
   if(!INST)for(const b of WAI)if(Math.hypot(b.x-ex,b.z-ez)<far&&!b.dead)drawHero(wLook(b));
   if(!INST||INST.kind==='realm'){const rl=!!INST,nt=ENV.night||0;for(const L of LAMPS.values()){if(L.realm!==rl)continue;const g=lampGlowPos(L);if(Math.hypot(g[0]-CAM.eye[0],g[2]-CAM.eye[2])>70)continue;const fl=.92+Math.sin(t*9+L.x)*.05+Math.sin(t*23+L.z)*.03;vfx(g[0],g[1],g[2],(.45+nt*.6)*fl,[1,.72,.34],(.04+nt*.13)*fl,0)}}

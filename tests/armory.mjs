@@ -42,9 +42,60 @@ try{
   await batch([['bandc'],['cultist']]);
   const jobs=['warrior','mage','druid','reaper','necro','ranger','shaman','cleric','warlock','rogue'];
   for(const [i,race]of Object.keys(RACES).entries())await batch([[race,jobs[i%10],0,'4444444',1.24],[race,jobs[(i+3)%10],1,'0--0---',1.75]]);
+  const {armory}=await import('/fantasy.mjs');
+  const T=await import('/three-runtime.mjs');
+  const kit=armory(T);
+  const pawn=(race,job,f,type,gv='3333333',spec='')=>{
+   const h=heroOpts({...state,race,k:job,g:f,gv,spec,wt:type});
+   return kit.make({race,job,f,weapon:h.held,shield:!!h.shield,slots:h.gear.q})
+  };
+  for(const type of ['greataxe','greatsword']){
+   const item=validItem({...P.eq.weapon,wt:type},'warrior');
+   check(item?.wt===type,'lost weapon '+type);
+   const a=await pawn('ogre','warrior',0,item.wt,'3333333',type==='greataxe'?'arms':'fury');
+   check(a.tool===type&&!a.shield,'two-handed weapon selection');
+   for(const walk of [0,1.5,3,-1]){
+    kit.pose(a,{walk,move:1});a.pivot.updateMatrixWorld(true);
+    const grip=a.j.focus.worldToLocal(a.j.second.getWorldPosition(new T.Vector3()));
+    check(Math.hypot(grip.x,grip.y)<.002&&grip.z<0&&grip.z>-.36,'offhand grip '+grip.toArray())
+   }
+  }
+  const unarmed=await pawn('human','warrior',1,'','---0---');
+  check(!unarmed.shield&&!unarmed.j.focus.children.length,'empty weapon slot');
+  const expected={warrior:'sword',rogue:'dagger',ranger:'bow',druid:'wood',mage:'staff',necro:'bonestaff',shaman:'axe',reaper:'runeblade',cleric:'mace',warlock:'dark'};
+  const v=new T.Vector3();let poses=0,drift=0;
+  for(const [i,race]of Object.keys(RACES).entries())for(const f of [0,1]){
+   const job=jobs[(i+f)%10],a=await pawn(race,job,f,expected[job]);
+   check(a.tool===expected[job],race+' '+job+' type');
+   check(a.j.focus.children.length>0||a.tool==='bow',job+' missing weapon mesh');
+   check(!!a.j.second.children.length===['bow','dagger'].includes(a.tool),'offhand '+job);
+   const boots=a.root.getObjectByName((f?'Female':'Male')+'_Ranger_Feet_Boots');
+   const pos=boots.geometry.attributes.position,indices=[];
+   for(let i=0;i<pos.count;i++)if(pos.getY(i)<.045)indices.push(i);
+   let last=null;
+   for(let frame=0;frame<48;frame++){
+    const walk=(frame-24)*Math.PI/12;
+    kit.pose(a,{t:frame/24,walk,move:frame<24?1:(frame%8)/7,strafe:frame<24?0:1.22,cast:frame>37?1:0,bowD:frame>37?1:0,atk:frame>28&&frame<37?(37-frame)/9:0});
+    a.pivot.updateMatrixWorld(true);
+    let low=Infinity;
+    for(const k of indices)low=Math.min(low,boots.getVertexPosition(k,v).applyMatrix4(boots.matrixWorld).y);
+    drift=Math.max(drift,Math.abs(low));
+    check(Math.abs(low)<.012,race+' foot '+f+' '+frame+' '+low);
+    const head=a.j.Head.getWorldPosition(v).y;
+    if(last&&frame<24)check(Math.abs(head-last)<.062,'stride snap '+race);
+    last=head;
+    if(a.tool==='bow'&&frame>37)check(a.j.arrow.visible,'arrow missing');
+    a.pivot.traverse(n=>{if(n.isBone)check(n.matrixWorld.elements.every(Number.isFinite),'joint '+n.name)});
+    poses++
+   }
+  }
+  console.log('Checked '+poses+' poses. Largest absolute sole error '+drift.toFixed(5));
   check(!info.failed,'fallback');return [line,mobs1,JSON.stringify(info)]
  }
  const client=html.replace(/<link [^>]*>/g,'').replace(/  setTimeout\(\(\)=>\{try\{genWorld\(\);buildMap\(\);spawnMobs.*?\},40\);/,()=> 'window.tryArmory='+exercise.toString()+';');
+ // Expose the private factory only inside this local Playwright page.
+ const moduleCode=await readFile(new URL('../fantasy.mjs',import.meta.url),'utf8');
+ await page.route('**/fantasy.mjs*',r=>r.fulfill({contentType:'text/javascript',body:moduleCode+'\nexport {armory};'}));
  await page.route(host+'/',r=>r.fulfill({contentType:'text/html',body:client}));await page.goto(host+'/');
  const [line,mobs,log]=await page.evaluate(()=>window.tryArmory());
  if(process.env.PREVIEW_DIR)await writeFile(process.env.PREVIEW_DIR+'/armory.jpg',Buffer.from(line.split(',')[1],'base64'));if(process.env.PREVIEW_DIR)await writeFile(process.env.PREVIEW_DIR+'/mobs.jpg',Buffer.from(mobs.split(',')[1],'base64'));

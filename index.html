@@ -664,7 +664,7 @@ function genWorld(){setupFlats();duneTop.fill(0);
     else if(zn===4&&(top===1||(top===3&&t<22))&&hr<(top===1?.42:.22))tree(x,t+1,z,5+((hr*9)|0)%3,1);
     else if(zn===6&&(top===22||top===17)&&hr<.2)tree(x,t+1,z,3+((hr*9)|0)%3,2)}
   // ruins
-  for(let k=0;k<520;k++){const x=8+((R()*(X-16))|0),z=8+((R()*(Z-16))|0),zn=zoneMap[z*X+x];if((zn!==5&&zn!==6)||roadMap[z*X+x]||ridgeMap[z*X+x]||townAt(x,z,8)||Math.hypot(x-GATE.x,z-GATE.z)<20)continue;const t=topY(x,z);if(t<SEA-1)continue;const b=zn===5?10:14,w=3+((R()*4)|0),d=3+((R()*4)|0);
+  for(let k=0;k<520;k++){const x=8+((R()*(X-16))|0),z=8+((R()*(Z-16))|0),zn=zoneMap[z*X+x];if((zn<2||zn===4)||roadMap[z*X+x]||ridgeMap[z*X+x]||townAt(x,z,8)||Math.hypot(x-GATE.x,z-GATE.z)<20)continue;const t=topY(x,z);if(t<SEA-1)continue;const b=zn===5?10:zn===2?3:zn===3?10:14,w=3+((R()*4)|0),d=3+((R()*4)|0);
     for(let a=0;a<=w;a++)for(let c=0;c<=d;c++){if(a&&c&&a<w&&c<d)continue;const base=groundTopY(x+a,z+c);if(base<SEA-1)continue;const hh=1+((hash2(x+a,z+c,93)*4)|0);for(let y=1;y<=hh;y++)set(x+a,base+y,z+c,b)}}
   // quest camps + landmark beacons
   for(const t of TOWNS)buildOutpost(t);for(const w of TOWERS)buildTower(w);buildGate(GATE.x,GATE.z,GATE.g,1);
@@ -792,11 +792,28 @@ function smoothSurface(x0,z0,V,Ix){const W=CH+5,H=new Int16Array(W*W);for(let j=
   // Average coverage at shared corners, including across chunk seams.
   const paving=(x,z)=>x<0||z<0||x>=X||z>=Z?0:roadMap[z*X+x]?1:0;
   const coverage=(x,z)=>(paving(x-1,z-1)+paving(x,z-1)+paving(x-1,z)+paving(x,z))*.25;
+  // The soft texture layer of a cell, matching how `lay` is chosen below. Used to find
+  // what a cell's neighbours are made of, so the shader can fade between the two
+  // instead of stopping dead on the cell edge.
+  const layOf=(gx,gz)=>{const r=hRaw(gx,gz);if(r<0)return-1;const hh=sH(r),vid=vox[(hh*Z+gz)*X+gx],sl=SOFT[vid];
+    if(sl===undefined)return-1;
+    return vid===4?(INST?33:[28,31,28,32,30,31,36][zoneMap[gz*X+gx]]||29):sl};
   for(let z=z0;z<z0+CH;z++)for(let x=x0;x<x0+CH;x++){if(hRaw(x,z)<0)continue;const h=hAt(x,z),id=vox[(h*Z+z)*X+x],L=SOFT[id];if(L===undefined)continue;
     const c=[corner(x,z,0,0,h),corner(x,z,1,0,h),corner(x,z,0,1,h),corner(x,z,1,1,h)];
     const dx=((c[1]-c[0])+(c[3]-c[2]))/2,dz=((c[2]-c[0])+(c[3]-c[1]))/2,nl=Math.hypot(dx,1,dz),n=[-dx/nl,1/nl,-dz/nl];
     const d=Math.max(0,n[0]*SLIGHT[0]+n[1]*SLIGHT[1]+n[2]*SLIGHT[2]),sh=(n[1]<.75?.94:1),b=V.length/11,lay=id===4?(INST?33:[28,31,28,32,30,31,36][zoneMap[z*X+x]]||29):L;
-    for(const[k,ax,az]of[[0,0,0],[1,1,0],[3,1,1],[2,0,1]]){const vx=x+ax,vz=z+az,N=gn(vx,vz,c[k]);V.push(vx,c[k],vz,coverage(vx,vz),-1,lay,sh*(1-.035*((hash2(vx,vz,31)*3)|0)),0,N[0],N[1],N[2])}
+    // Pick the neighbouring material to blend toward: whichever different layer is most
+    // common around this cell. t.y stays below -0.9 so it still marks smooth ground.
+    let lay2=-1,best=0;const tally={};
+    for(const[nx,nz]of[[x-1,z],[x+1,z],[x,z-1],[x,z+1],[x-1,z-1],[x+1,z-1],[x-1,z+1],[x+1,z+1]]){
+      const q=layOf(nx,nz);if(q<0||q===lay)continue;tally[q]=(tally[q]||0)+1;if(tally[q]>best){best=tally[q];lay2=q}}
+    const ty=lay2<0?-1:-1-lay2;
+    // Per corner, how much of the material meeting there is the neighbour's. The cell is
+    // always one of the four, so this tops out at .75 and the middle stays its own texture.
+    const cw=(vx,vz)=>{if(lay2<0)return 0;let n=0;
+      for(const[ox,oz]of[[vx-1,vz-1],[vx,vz-1],[vx-1,vz],[vx,vz]])if(layOf(ox,oz)===lay2)n++;
+      return n*.25};
+    for(const[k,ax,az]of[[0,0,0],[1,1,0],[3,1,1],[2,0,1]]){const vx=x+ax,vz=z+az,N=gn(vx,vz,c[k]);V.push(vx,c[k],vz,coverage(vx,vz),ty,lay,sh*(1-.035*((hash2(vx,vz,31)*3)|0)),cw(vx,vz),N[0],N[1],N[2])}
     if(Math.abs(c[0]-c[3])<Math.abs(c[1]-c[2]))Ix.push(b,b+2,b+1,b,b+3,b+2);else Ix.push(b,b+3,b+1,b+1,b+3,b+2)}
   return hRaw}
 // the height of the smooth ground at a point, so feet sit on the hills instead of the hidden blocks
@@ -1612,7 +1629,12 @@ void main(){vec3 t=vT,n=normalize(vN);
   if(L<28.5)c=mix(tri(28.),tri(29.),sl);
   else if(L>35.5&&L<36.5)c=mix(tri(36.),tri(34.),sl);
   else if(L>29.5&&L<30.5||L>34.5&&L<35.5){float j=sin(vW.x*.71+sin(vW.z*.53)*2.)*.7+sin(vW.z*.37)*.5,sn=L>34.5?smoothstep(.6,.8,n.y+j*.06):smoothstep(22.4,25.6,vW.y+j)*smoothstep(.58,.8,n.y);c=mix(tri(30.),tri(35.),sn);}
-  else c=tri(L);}else if(t.z>39.5){
+  else c=tri(L);
+  float l2=-t.y-1.;
+  if(l2>27.5&&l2<37.5&&vL.y>.002){
+    float bw=clamp(vL.y*1.15+(mist(vW.xz*1.63)-.5)*.38+(mist(vW.xz*5.1)-.5)*.18,0.,.92);
+    c=mix(c,tri(l2),bw);}
+  }else if(t.z>39.5){
     float m=floor(t.z+.5);
     vec3 base=vec3(.29,.18,.116);
     if(m==40.||m==41.){
@@ -5357,7 +5379,8 @@ function capsuleTouches(x,y,z,r,h,xx,yy,zz){
   return dx*dx+dy*dy+dz*dz<r*r-1e-8
 }
 function collides(x,y,z){const {radius:PW,height:PH}=bodyOf(P);const x0=Math.floor(x-PW),x1=Math.floor(x+PW),y0=Math.floor(y),y1=Math.floor(y+PH-1e-7),z0=Math.floor(z-PW),z1=Math.floor(z+PW);
-  for(let yy=y0;yy<=y1;yy++)for(let zz=z0;zz<=z1;zz++)for(let xx=x0;xx<=x1;xx++)if(opaque(get(xx,yy,zz))&&capsuleTouches(x,y,z,PW,PH,xx,yy,zz))return true;return false}
+  for(let yy=y0;yy<=y1;yy++)for(let zz=z0;zz<=z1;zz++)for(let xx=x0;xx<=x1;xx++)if(opaque(get(xx,yy,zz))&&capsuleTouches(x,y,z,PW,PH,xx,yy,zz))return true;
+  return hitsBoulder(x,y,z,PW,PH)}
 function physics(dt,mx,mz,jump,fly){
   if(P.isDevoured){
     confineStomach();
@@ -5803,8 +5826,8 @@ function spawnMobs(){const R=mulberry(777);mobs=[];
   const add=(t,n,flt,lvf)=>{const pts=spawnCols.filter(flt);for(let k=0;k<n*MOBX&&pts.length;k++){const c=pts[(R()*pts.length)|0];const T=MOBS[t];mobs.push(mkMob(t,c.x,c.y,c.z,clamp(Math.round(lvf(c,R())),T.lv[0],T.lv[1])))}};
   const band=(d,a,b,T)=>lerp(T.lv[0],T.lv[1]+.99,clamp((d-a)/(b-a),0,1));
   const B=(a,b)=>[a*WS*WK,b*WS*WK];const[w0,w1]=B(17,34),[b0,b1]=B(32,48),[c0,c1]=B(46,60);
-  add('wolf',32,c=>c.zn===2&&c.d0>w0&&c.d0<w1,c=>band(c.d0,w0,w1,MOBS.wolf));add('boar',28,c=>c.zn===2&&c.d0>=b0&&c.d0<b1,c=>band(c.d0,b0,b1,MOBS.boar));add('bandc',30,c=>c.zn===2&&c.d0>=c0,c=>band(c.d0,c0,c1,MOBS.bandc));
-  add('jackal',32,c=>c.zn===3&&c.d1>w0&&c.d1<w1,c=>band(c.d1,w0,w1,MOBS.jackal));add('scorp',28,c=>c.zn===3&&c.d1>=b0&&c.d1<b1,c=>band(c.d1,b0,b1,MOBS.scorp));add('bandw',30,c=>c.zn===3&&c.d1>=c0,c=>band(c.d1,c0,c1,MOBS.bandw));
+  add('wolf',52,c=>c.zn===2&&c.d0>w0&&c.d0<w1,c=>band(c.d0,w0,w1,MOBS.wolf));add('boar',46,c=>c.zn===2&&c.d0>=b0&&c.d0<b1,c=>band(c.d0,b0,b1,MOBS.boar));add('bandc',48,c=>c.zn===2&&c.d0>=c0,c=>band(c.d0,c0,c1,MOBS.bandc));
+  add('jackal',52,c=>c.zn===3&&c.d1>w0&&c.d1<w1,c=>band(c.d1,w0,w1,MOBS.jackal));add('scorp',46,c=>c.zn===3&&c.d1>=b0&&c.d1<b1,c=>band(c.d1,b0,b1,MOBS.scorp));add('bandw',48,c=>c.zn===3&&c.d1>=c0,c=>band(c.d1,c0,c1,MOBS.bandw));
   add('wraith',30,c=>c.zn===5&&!c.road&&Math.hypot(c.x-MID,c.z-MID)<27*WK,(c,r)=>10+r*7);add('stalker',28,c=>c.zn===5&&!c.road&&Math.hypot(c.x-MID,c.z-MID)>=24*WK,(c,r)=>15+r*8);
   add('golem',30,c=>c.zn===4&&!c.road&&c.y<20&&c.z>60*WK,(c,r)=>22+r*9);add('frost',26,c=>c.zn===4&&!c.road&&c.y>=20,(c,r)=>30+r*9);add('drake',16,c=>c.zn===4&&Math.abs(c.x-MID)<15*WK&&c.z>LAIR_DOOR.z-22&&c.z<LAIR_DOOR.z+12,(c,r)=>55+r*6);
   add('skel',30,c=>c.zn===6&&c.top!==WATER&&c.z<195*WK,(c,r)=>38+r*9);add('knight',26,c=>c.zn===6&&c.top!==WATER&&c.z>=195*WK,(c,r)=>46+r*10);
@@ -8924,14 +8947,40 @@ function drawLampPost(d){const w=C('#3a2818'),dk=C('#1c140c'),st=C('#6a6660');
   for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])box(.95+a*.15,2.43,b*.15,.04,.44,.04,dk);
   box(.95,2.43,0,.25,.4,.25,C('#e8a040'),.45);box(.95,2.43,0,.1,.18,.1,C('#ffe2a0'),.6);box(.95,2.73,0,.2,.08,.2,dk)}
 const sceneCells=new Map();
+// Boulders are decor, so the voxel collision test never saw them and you walked
+// straight through. This indexes the ones big enough to be an obstacle into 4x4
+// cells; collides() checks it alongside the blocks.
+const BCELL=new Map();
+const bcKey=(x,z)=>((x>>2)*4096+(z>>2));
 function rebuildDecor(){
-  DEC.n=0;CUR=DEC;sceneCells.clear();
+  DEC.n=0;CUR=DEC;sceneCells.clear();BCELL.clear();
   for(const d of decor){
     const id=(d.x>>4)*1024+(d.z>>4);
     if(!sceneCells.has(id))sceneCells.set(id,[]);
-    sceneCells.get(id).push(d)
+    sceneCells.get(id).push(d);
+    // Ankle-high pebbles stay walk-over; anything knee-high or bigger blocks. The
+    // collision top is held just above a block so movement's auto-step-up (which lifts
+    // the player a whole block when blocked) can't turn every rock into a kerb.
+    if((d.k==='boulder'||d.k==='ashrock')&&(d.s||0)>=.95){
+      const r=.5*d.s,o={x:d.x,z:d.z,y0:d.y-.25,y1:d.y+Math.max(.62*d.s,1.15),r};
+      for(let cx=(Math.floor(d.x-r))>>2;cx<=((Math.floor(d.x+r))>>2);cx++)
+        for(let cz=(Math.floor(d.z-r))>>2;cz<=((Math.floor(d.z+r))>>2);cz++){
+          const k=cx*4096+cz;let L=BCELL.get(k);if(!L){L=[];BCELL.set(k,L)}L.push(o)}
+    }
   }
   CUR=IO
+}
+// true when the capsule at (x,y,z) overlaps a boulder
+function hitsBoulder(x,y,z,PW,PH){
+  if(!BCELL.size)return false;
+  for(let cx=(Math.floor(x-PW))>>2;cx<=((Math.floor(x+PW))>>2);cx++)
+    for(let cz=(Math.floor(z-PW))>>2;cz<=((Math.floor(z+PW))>>2);cz++){
+      const L=BCELL.get(cx*4096+cz);if(!L)continue;
+      for(const b of L){
+        if(y>=b.y1||y+PH<=b.y0)continue;
+        const dx=x-b.x,dz=z-b.z,rr=b.r+PW;
+        if(dx*dx+dz*dz<rr*rr)return true}}
+  return false
 }
 function localDecor(ex,ez,far,t){
   const original=CUR;
@@ -8943,7 +8992,7 @@ function localDecor(ex,ez,far,t){
       CUR=IO;
       if(d.k==='ashrock'||d.k==='boulder'){
         MS.reset().t(d.x,d.y,d.z).ry(d.r);
-        outcrop(d.s||.84,null,t)
+        outcrop(d.s||.84,null,t,d.x*7.13+d.z*3.71)
       }else if(d.k==='flower'){
         if(r<900){MS.reset().t(d.x,d.y,d.z).ry(d.r);fieldFlower(C(d.c),.83)}
       }else{
@@ -8979,12 +9028,31 @@ function crag(x,y,z,w,h,d,c){
   if(!SMOOTH||!smVAO){blob(x,y,z,w,h,d,c,.94);return}
   MS.push().t(x,y,z).s(w,h,d);pushI(IS,MS.m,c,0,2.61);MS.pop()
 }
-function outcrop(scale,ore,time){
+function outcrop(scale,ore,time,seed){
   const dark=C('#494554'),pale=C('#817973'),vein=C('#685f61');
+  // Every rock used to be the same three blobs at the same angles, which reads as a
+  // pebble. Seeding off world position gives each one its own proportions and tilt,
+  // so the silhouette has corners instead of being an egg.
+  const S=seed===undefined?0:seed;
+  const rnd=k=>{const v=Math.sin(S*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
+  const a0=rnd(1)*6.283,tilt=(rnd(2)-.5)*.62,lean=(rnd(3)-.5)*.52;
+  const wide=.86+rnd(4)*.46,high=.58+rnd(5)*.74,deep=.78+rnd(6)*.34;
   MS.push().s(scale,scale,scale);
-  crag(0,.156,0,1.06,.853,.88,vein);
-  crag(-.34,.098,.18,.54,.44,.59,dark);
-  crag(.36,.096,-.182,.72,.4,.64,pale);
+  MS.push().ry(a0).rz(tilt).rx(lean);
+  crag(0,.156,0,1.06*wide,.853*high,.88*deep,vein);
+  MS.pop();
+  MS.push().ry(a0+1.9+rnd(7)*1.4).rz(-tilt*1.4);
+  crag(-.34,.098,.18,.54*(.8+rnd(8)*.6),.44*(.7+rnd(9)*.8),.59*(.8+rnd(10)*.5),dark);
+  MS.pop();
+  MS.push().ry(a0-2.2-rnd(11)*1.3).rx(tilt*1.2);
+  crag(.36,.096,-.182,.72*(.8+rnd(12)*.5),.4*(.7+rnd(13)*.9),.64*(.8+rnd(14)*.5),pale);
+  MS.pop();
+  if(scale>.86){
+    MS.push().ry(a0+rnd(15)*6.283).rz(.74+rnd(16)*.5);
+    crag(.1+rnd(17)*.3,.02,.42,.3,.44,.26,dark);MS.pop();
+    MS.push().ry(a0-rnd(18)*6.283).rz(-.66-rnd(19)*.5);
+    crag(-.36,.03,-.3-rnd(20)*.2,.28,.4,.24,pale);MS.pop();
+  }
   if(ore)for(let j=0;j<7;j++){
     MS.push().ry(j*2.4).t(0,.37+.106*Math.sin(j*2.1),.32).rx(.5+j*.091);
     const h=.245+(j%3)*.086;

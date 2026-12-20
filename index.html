@@ -1364,6 +1364,39 @@ const DUNGEONS={
 // ================= WebGL2 renderer =================
 const view=$('view'),ov=$('ov'),octx=ov.getContext('2d');
 const gl=view.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:typeof window!=='undefined'&&!!window.__DRK_TEST});
+// ---- WebGL context loss ----------------------------------------------------
+// The GPU can drop the drawing context at any time: a driver reset, the device
+// running low on video memory, or the tab being starved in the background. When
+// that happens every GL call silently does nothing, so the world turns black
+// while the 2D nameplate canvas and the HUD keep drawing normally and the frame
+// loop keeps running at full speed. Without preventDefault() below the browser
+// will never hand the context back, so the canvas stays black until a reload.
+let GLLOST=false;
+function glLostCard(){
+  if(document.getElementById('glLost'))return;
+  const d=document.createElement('div');d.id='glLost';
+  d.style.cssText='position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;'+
+    'background:rgba(8,7,11,.92);color:#f4e8c8;font:15px/1.5 Georgia,serif;text-align:center;padding:24px';
+  d.innerHTML='<div style="max-width:430px"><div style="font:700 21px Georgia,serif;color:#d9a03a;margin-bottom:10px">'+
+    'Graphics connection lost</div><p style="margin:0 0 14px">Your device dropped the game\'s graphics context, '+
+    'so the world stopped drawing. Your progress has been saved.</p>'+
+    '<button id="glReload" style="font:700 15px Georgia,serif;color:#1a1006;background:linear-gradient(#ffe7a0,#d9a03a);'+
+    'border:1px solid #6a4a10;border-radius:8px;padding:10px 20px;cursor:pointer">Reload the game</button>'+
+    '<p id="glCount" style="margin:12px 0 0;opacity:.7;font-size:13px"></p></div>';
+  document.body.appendChild(d);
+  document.getElementById('glReload').onclick=()=>location.reload();
+  let n=10;const c=document.getElementById('glCount');
+  const tick=()=>{c.textContent='Reloading automatically in '+n+'s';if(n--<=0)location.reload();else setTimeout(tick,1000)};
+  tick();
+}
+view.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();            // required, or the context can never come back
+  GLLOST=true;
+  try{save()}catch(_){}
+  try{if(AU&&AU.ac&&AU.ac.state==='running')AU.ac.suspend()}catch(_){}
+  glLostCard();
+},false);
+view.addEventListener('webglcontextrestored',()=>{location.reload()},false);
 let VW=1,VH=1,DPR=1,RS=1;var GFXV=1,GFXPM=1500,GFXG=1,BOOSTL=0,FPSCAP=0,RSMAX=1,FPSNOW=0,SCRHZ=60;
 function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
 function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
@@ -9299,6 +9332,7 @@ function backToSelect(){if(INST)exitInstance();save();started=false;dead=false;P
 // ================= loop =================
 let last=performance.now(),hudT=0,netT=0,chatT=0,fireT=0,slowF=0;
 function frame(now){{const rd=now-(window.__rawL||now);window.__rawL=now;if(rd>2&&rd<100)SCRHZ+=((1000/rd)-SCRHZ)*.02}
+  if(GLLOST||(gl&&gl.isContextLost&&gl.isContextLost())){if(!GLLOST){GLLOST=true;try{save()}catch(_){}glLostCard()}requestAnimationFrame(frame);return}
   if(FPSCAP&&now-last<1000/FPSCAP-1.5){requestAnimationFrame(frame);return}
   const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;if(BST.rz){BST.rz=0;resize()}
   try{try{pollPad(dt)}catch(e){padBlocked=true}
